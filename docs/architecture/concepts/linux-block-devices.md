@@ -4,20 +4,19 @@ description: "How simplyblock clusters use arbitrary Linux block devices, such a
 weight: 30650
 ---
 
-{{ experimental }}
-
 Storage is onboarded by a simplyblock storage cluster as NVMe PCIe devices by default. At deployment,
 NVMe controllers are detected on the PCI bus, unbound from the kernel driver, and attached natively to
 the simplyblock storage plane container.
 
 The Linux block device mode (`lblk`) is an alternative, cluster-global device mode. In it, any Linux
 block device is accepted and no NVMe hardware is required at all: SAS or SATA SSDs behind an HBA,
-virtualized disks (virtio, Xen), or cloud volumes such as Amazon EBS.
+virtualized disks (virtio, Xen), or cloud volumes such as EBS.
 
-!!! warning
-    Linux block device support is experimental. It is intended for evaluation, for test environments,
-    and for deployments where NVMe devices are unavailable. For production-grade performance, local
-    NVMe devices are recommended.
+!!! info
+    Linux block devices are attached through the kernel block layer, which adds latency compared with the native
+    NVMe path. Where the lowest latency matters, local NVMe devices are recommended.
+
+LUNs of an FC, iSCSI, or NVMe-oF storage array are used the same way, see [Storage Arrays](storage-arrays.md).
 
 ## Device Modes
 
@@ -101,6 +100,27 @@ window (30 seconds by default) is detected by queue-depth sampling and marked un
 the same recovery machinery. The watchdog is the safety net for devices that hang without erroring,
 because device stalls are typically converted into I/O errors by kernel-level SCSI and NVMe timeouts
 well before it fires.
+
+## Settings by Device Class
+
+Some settings apply to one device class only. A cluster uses either NVMe devices or Linux block devices, so a
+setting of the other class has no use in it.
+
+| Setting                                                                | NVMe | Linux block devices |
+|------------------------------------------------------------------------|------|---------------------|
+| Discovery: `pcieAllowList`, `pcieDenyList`, `pcieModel`                | Yes  | No                  |
+| Discovery: `enableLogicalBlockDevices` (selects the Linux block class) | No   | Yes                 |
+| Discovery: `blockAllowList`, `blockDenyList`                           | No   | Yes                 |
+| Discovery: `enablePartitionedDevices`                                  | No   | Yes                 |
+| Discovery: `driveSizeRange`                                            | Yes  | Yes                 |
+| Device group: `devices.nvme` (PCI addresses)                           | Yes  | No                  |
+| Device group: `devices.block` (device paths)                           | No   | Yes                 |
+| Migration: `newSsdPcie`                                                | Yes  | No                  |
+| CLI: `sn configure --lblk`, `--blk-names`, `--blk-serials`             | No   | Yes                 |
+| SMART health telemetry                                                 | Yes  | No                  |
+
+The discovery settings are the `spec.discover.deviceFilter` fields of an `OperatorOps` run and the `discovery.*`
+Helm values, see [Create a Storage Cluster](../../kubernetes/installation/k8s-storage-plane.md#device-filters).
 
 ## Restrictions
 

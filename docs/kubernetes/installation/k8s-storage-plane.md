@@ -45,19 +45,26 @@ If deploying onto an OpenShift cluster, there are additional environment-specifi
 If deploying onto a Talos cluster, there are additional environment-specific steps in the [Talos](talos.md) guide
 before continuing here.
 
-### Amazon EKS
+### EKS
 
-If deploying onto Amazon EKS with dedicated, tainted node groups, the discovery has to tolerate the taint of the
-storage node group. The [Amazon EKS](eks.md) guide shows the values and the discovery run.
+If deploying onto EKS with dedicated, tainted node groups, the discovery has to tolerate the taint of the
+storage node group. The [EKS](eks.md) guide shows the values and the discovery run.
+
+### GKE
+
+On GKE with dedicated, tainted node pools, the same applies: the discovery tolerates the taint of the storage node
+pool, as shown in the [EKS](eks.md) guide. The node pools are prepared as described in
+[GKE](gke.md).
 
 ### Networking
 
-Multiple ports must be open on storage node hosts.
+Multiple ports must be open on storage node hosts. The VLAN layout and the ports are listed in
+[Network](../../deployment-preparation/network.md#ports).
 
-It is required to use one or more separate VLANs for simplyblock. Ports within the same VLAN do not require extra
-firewall rules, but ports between the control plane and storage networks typically do.
-
-{% include 'network-port-table.md' %}
+The SPDK pods serve the volumes on the host network, on the pod network, or on dedicated interfaces that Multus
+attaches. The choice is declared in `spec.cluster.network` of the `ClusterDeploymentConfig` and cannot be changed after
+the cluster is created. The options, their requirements, and the production recommendations are described in
+[Storage Network](storage-network/index.md).
 
 ## Discover Workers and Devices
 
@@ -99,7 +106,6 @@ spec:
       pcieDenyList:
         - "0000:00:1f.0"
       driveSizeRange: 1T-4T
-      enablePartitionedDevices: true
 ```
 
 ```bash title="Run the discovery"
@@ -116,6 +122,8 @@ kubectl -n simplyblock get operatorops discover-rack-b -w
 | `nodeSelector`            | Labels               | The workers to inspect, by label instead of by name.                                                                                             |
 | `tolerations`             | Up to 32             | What the probe pods tolerate. They reach the draft as well, because the taints a run probed through are the taints the cluster has to live with. |
 | `enableControlPlaneNodes` | Off                  | Also considers nodes running the API server and etcd.                                                                                            |
+| `failureDomainLabel`      | Node label           | The label whose value becomes each worker's failure domain. Defaults to `topology.kubernetes.io/zone`, see [Failure Domains](#failure-domains).  |
+| `enableFailureDomains`    | On / off / unset     | Overrides whether the draft proposes failure-domain mode, see [Failure Domains](#failure-domains). Unset lets the run decide from the topology.  |
 | `deviceFilter`            | —                    | Narrows the devices that reach the draft, see below.                                                                                             |
 | `clusterRef`              | —                    | Writes a growth draft for an existing cluster instead of a new one.                                                                              |
 
@@ -137,7 +145,12 @@ narrowed run is never silently un-narrowed.
 | `enableLogicalBlockDevices`       | Block | Scans Linux block devices instead of NVMe.                  |
 | `blockAllowList`, `blockDenyList` | Block | Select or exclude devices by path, for example, `/dev/sdb`. |
 | `driveSizeRange`                  | Both  | For example, `1T-4T`.                                       |
-| `enablePartitionedDevices`        | Both  | Includes devices that already carry a partition table.      |
+| `enablePartitionedDevices`        | Block | Includes devices that already carry a partition table.      |
+
+`enablePartitionedDevices` works with Linux block devices only, not in an NVMe setup. The Helm value
+`discovery.enablePartitionedDevices` therefore only takes effect together with `discovery.enableLogicalBlockDevices`.
+All settings that depend on the device class are listed in
+[Settings by Device Class](../../architecture/concepts/linux-block-devices.md#settings-by-device-class).
 
 On a fleet that is uniform about which slot holds the boot device, one deny list keeps that device out of every
 group of every draft, which is the difference between correcting one document and correcting each of twenty groups.
@@ -205,10 +218,18 @@ reads it again.
 | `Talos`                     | Disables `enableKubeletConfiguration`, as Talos has no writable kubelet config |
 | `Vanilla`, `Rancher`, `K3s` | `enableKubeletConfiguration`                                                   |
 
+The table lists what the environment decides when the document states nothing. `enableCpuTopology` and
+`enableKubeletConfiguration` can also be stated in `spec.cluster` on every environment, and a stated value replaces
+the decision of the environment. This is how the CPU topology is enabled outside of OpenShift, as described for
+[RKE2 and K3s](rancher.md#dedicated-cpus-for-storage-nodes) and for [GKE](gke.md#dedicated-cpus-for-storage-nodes).
+With `enableKubeletConfiguration: true` on an environment whose kubelet configuration is not writable, the storage
+nodes fail to configure it.
+
 ### Cluster Template
 
 `spec.cluster` is the template of the storage cluster to create. It is ignored when `spec.clusterRef` names an
-existing cluster, because a growth document adds nodes to a cluster whose settings are already decided.
+existing cluster, because a growth document adds nodes to a cluster whose settings are already decided. The options
+and which of them can change later are explained in [Cluster Deployment Options](cluster-deployment-options.md).
 
 !!! warning "This is the last chance to change these"
     Most of the fields below are immutable on the created `StorageCluster`. `enableDriveFormat` is also
@@ -219,7 +240,7 @@ existing cluster, because a growth document adds nodes to a cluster whose settin
 |---------------------------------------------------------------|-------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | `name`                                                        | Required, at most 63 characters     | Name of the `StorageCluster`. Discovery proposes `<draft name>-cluster`.                                                             |
 | `maxSubsystemCount`                                           | Required, 10 to 500                 | NVMe subsystems the cluster serves.                                                                                                  |
-| `vcpuCount`                                                   | Required, at least 4                | vCPUs per storage node.                                                                                                              |
+| `vcpuCount`                                                   | Required, at least 4                | vCPUs per storage node. Discovery proposes 10% of a socket, at least 5, see [vCPU Count](#vcpu-count).                               |
 | `minHugePagesSize`                                            | For example, `16G`                  | Minimum huge page memory per storage node.                                                                                           |
 | `stripe`                                                      | `dataChunks` and `parityChunks`     | The [erasure coding scheme](../../deployment-preparation/erasure-coding-scheme.md). Allowed: 1+0, 1+1, 2+1, 4+1, 1+2, 2+2, 4+2.      |
 | `fabricType`                                                  | For example, `tcp`                  | The NVMe-oF transport.                                                                                                               |
@@ -234,6 +255,39 @@ existing cluster, because a growth document adds nodes to a cluster whose settin
 | `backup`                                                      | —                                   | The S3 store backups go to, see [Backup and Recovery](../operations/data-protection/backup-recovery.md).                             |
 | `ports`                                                       | —                                   | Overrides the NVMe-oF, RPC, and node-agent ports.                                                                                    |
 | `tolerations`, `containerResources`, `initContainerResources` | —                                   | Placement and sizing of the storage node workload.                                                                                   |
+
+### vCPU Count
+
+`vcpuCount` is the number of vCPUs every storage node of the cluster dedicates to the data plane. The value is the same
+for all storage nodes of a cluster, and it is fixed when the cluster is created.
+
+When the deployment document states no `vcpuCount`, discovery proposes one from the smallest worker it found:
+
+- 10% of the logical CPUs (vCPUs) of the socket the storage node runs on, rounded down.
+- At least 5 vCPUs.
+- With several storage nodes per socket (`nodesPerSocket`), the 10% are shared among them.
+- Never more than the socket provides beyond the two vCPUs reserved for the kubelet and the operating system, and never
+  less than 4.
+
+For example, a socket with 64 vCPUs gets 6, and a socket with 320 vCPUs gets 32. The proposal suits hyper-converged
+workers, which share their CPUs with applications. Dedicated storage workers and I/O-intensive workloads benefit from a
+higher count; see [Storage Node CPU](../../deployment-preparation/sizing.md#storage-node-cpu) for the guidance. The
+note in `status.message` of the draft states how the value was derived.
+
+!!! warning "Version 26.4.0-beta4 and earlier"
+    Up to version 26.4.0-beta4, discovery proposes all logical CPUs of the socket except two, for example, 318 on a
+    socket with 320 vCPUs. On large workers, such a storage node cannot be scheduled and its addition to the cluster
+    fails. The value must be checked and lowered in the draft before approval.
+
+The proposal is changed in the draft before approval:
+
+```bash title="Setting the vCPU count of the draft"
+kubectl -n simplyblock patch cdc discovered-initial-discovery     --type=merge -p '{"spec":{"cluster":{"vcpuCount":16}}}'
+```
+
+After approval, the vCPU count can no longer be changed. A cluster created with a wrong value, which holds no volumes
+yet, is removed as described in [Cleaning Up a Failed Deployment](#cleaning-up-a-failed-deployment). The new discovery
+run writes a new draft, whose `vcpuCount` is corrected before approval.
 
 ### Node Groups and Devices
 
@@ -255,7 +309,7 @@ Each group carries:
 | Field                             | Purpose                                                                                                                            |
 |-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | `workers`                         | The Kubernetes node names.                                                                                                         |
-| `mgmtInterface`, `dataInterfaces` | The management and data network interfaces, up to 32 data interfaces.                                                              |
+| `mgmtInterface`, `dataInterfaces` | The management and data network interfaces, up to 32 data interfaces. `dataInterfaces` only with `spdkOnHostNetwork`.              |
 | `devices`                         | Either `nvme` (PCI addresses) or `block` (for example, `/dev/sdb`), up to 128 each. Every group of a node set uses the same class. |
 | `failureDomain`                   | The failure domain of all workers in the group, see [below](#failure-domains).                                                     |
 | `spdkSystemMemory`                | Huge page memory for the storage nodes of this group, for example, `8G`.                                                           |
@@ -268,7 +322,83 @@ before approving.
 A storage cluster holds at most 32 storage nodes: the workers of a node set times the storage nodes per worker. A node
 set above the limit is refused with `MemberTooLarge`.
 
+### Storage Array LUNs
+
+On a [storage array](../../architecture/concepts/storage-arrays.md), the devices are the LUNs of each worker, listed
+under `devices.block`. Block devices require `enableJournalDevice`, which dedicates the smallest LUN of each worker
+to the journal. A discovery run with `enableLogicalBlockDevices` and `forceJournalDevice` drafts the document, or it
+is written by hand.
+
+Every worker has its own LUNs with their own WWNs, so the persistent device paths differ per worker. Each worker
+then gets a group of its own:
+
+```yaml title="Deployment document for LUNs of a storage array"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: ClusterDeploymentConfig
+metadata:
+  name: array-cluster
+  namespace: simplyblock
+spec:
+  approved: false
+  cluster:
+    name: array-cluster
+    enableJournalDevice: true
+    vcpuCount: 8
+    minHugePagesSize: 8G
+    stripe:
+      dataChunks: 4
+      parityChunks: 1
+  nodeSets:
+    - name: array
+      groups:
+        - name: worker-01
+          workers: [worker-01]
+          devices:
+            block:
+              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a01   # journal LUN, the smallest
+              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a02   # data LUN
+        - name: worker-02
+          workers: [worker-02]
+          devices:
+            block:
+              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a11
+              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a12
+        # ... one group per worker, at least six workers for 4+1
+```
+
+The LUN layout, the erasure coding scheme, and the multipathing requirements are described in
+[Storage Arrays](../../deployment-preparation/storage-arrays.md).
+
 ### Failure Domains
+
+Discovery decides failure-domain mode from the workers' topology: it proposes the mode on when every worker carries a
+failure-domain label in a layout the control plane accepts, and off otherwise. By default, the label is the zone
+(`topology.kubernetes.io/zone`), so a fleet spread over availability zones is drafted with failure domains on, one
+group per zone.
+
+A run overrides that decision with `spec.discover.enableFailureDomains`:
+
+| Value   | Effect                                                                                                                                                                                                        |
+|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| unset   | The run decides from the topology, as above.                                                                                                                                                                  |
+| `false` | No topology is read. The fleet is grouped by hardware alone into one cluster, and the draft states `enableFailureDomains: false`, whatever zones the workers are in.                                          |
+| `true`  | The mode is proposed on. The layout must still pass the activation rules below; a run that forces it onto too few domains gets the mode and a note that the cluster will not activate until there are enough. |
+
+To use failure domains that are not zones, for example, racks within one zone, label the nodes with the boundary and
+name that label in `failureDomainLabel`. Discovery reads those values into one group per domain; it never splits a
+fleet along a boundary the nodes do not carry.
+
+```bash title="Failure domains by rack within one zone"
+kubectl label node worker-1 worker-2 storage.simplyblock.io/rack=rack-a
+kubectl label node worker-3 worker-4 storage.simplyblock.io/rack=rack-b
+kubectl label node worker-5 worker-6 storage.simplyblock.io/rack=rack-c
+```
+```yaml title="A run that reads racks as failure domains"
+spec:
+  action: Discover
+  discover:
+    failureDomainLabel: storage.simplyblock.io/rack
+```
 
 With `spec.cluster.enableFailureDomains: true`, every group must carry a `failureDomain` label, for example, a rack
 name. The label is copied to each generated `StorageNode` and cannot be changed afterward.
@@ -424,6 +554,77 @@ and `status.message` explains them. The storage nodes report `Online` in their p
 
 The operator also writes the cluster credentials for the CSI driver into the Secret `simplyblock-csi-secret-v2` in the
 operator's namespace. The Secret is maintained by the operator and does not need to be managed manually.
+
+## Cleaning Up a Failed Deployment
+
+A deployment that never reached `Online` (for example, because a storage node could not be added) is cleaned up in
+one of two ways:
+
+- **Resource cleanup** removes only the storage cluster and its documents. The operator, the control plane,
+  FoundationDB, the CSI driver, and the certificates stay in place, and discovery and deployment are run again. It
+  is the faster way and is tried first.
+- **Full cleanup** removes the whole installation, including the operator, and is followed by a new installation. It
+  is used when the resource cleanup does not complete, or when the installation itself is broken.
+
+Both apply only to a cluster that holds no volumes yet.
+
+The reason of the failure is found and fixed first, otherwise the next attempt fails the same way. Typical signs are a
+`StorageCluster` that stays in the phase `Provisioning`, a `node_add` task with the status `suspended`, and
+`NodeAddFailing` events on the storage nodes:
+
+```bash title="Finding the reason of a failed deployment"
+kubectl -n simplyblock get storagecluster -o yaml | grep -A12 "^  status:"
+kubectl -n simplyblock get events --field-selector reason=NodeAddFailing
+kubectl -n simplyblock get events --field-selector reason=FailedScheduling
+```
+
+### Resource Cleanup for Rerunning Discovery and Deployment
+
+The resources are removed in order, each one after the previous is gone. Deleting the `StorageCluster` also deletes
+the cluster in the control plane:
+
+```bash title="Removing the resources of a failed deployment"
+NS=simplyblock
+
+kubectl -n $NS delete storagenodes --all --wait=true --timeout=10m
+kubectl -n $NS delete storagenodesets --all --wait=true --timeout=10m
+kubectl -n $NS delete storagecluster --all --wait=true --timeout=10m
+kubectl -n $NS delete clusterdeploymentconfigs --all --wait=true
+kubectl -n $NS delete operatorops --all --wait=true
+
+kubectl -n $NS get storagecluster,storagenodes,storagenodesets,clusterdeploymentconfigs,operatorops
+```
+
+On OpenShift, the machine configuration of the failed storage nodes is removed as well (see
+[Machine Configuration of a Failed Deployment](openshift.md#machine-configuration-of-a-failed-deployment)).
+
+With no `StorageCluster`, `ClusterDeploymentConfig`, or `OperatorOps` left, the operator starts the
+[initial discovery](#automatic-initial-discovery) again and writes a new draft. The draft is corrected (for example,
+its [vCPU count](#vcpu-count)) and approved as described above.
+
+A resource that stays in `Terminating` after the timeout has a finalizer the operator cannot clear, typically because
+the control plane refused to delete the cluster or a half-added storage node. The operator log names the reason. If it
+cannot be resolved, the full cleanup is used instead.
+
+### Full Cleanup for Redeployment
+
+The whole installation is removed with the cleanup script of the Simplyblock Operator (see
+[Removing a Previous Installation](k8s-control-plane.md#removing-a-previous-installation)), which deletes the custom
+resources, their finalizers, the operator, node labels, and persistent volumes:
+
+```bash title="Removing the whole installation"
+curl -sO https://raw.githubusercontent.com/simplyblock/simplyblock-operator/main/helm-charts/scripts/cleanup-simplyblock.sh
+chmod +x cleanup-simplyblock.sh
+
+export KUBECONFIG=/path/to/kubeconfig
+./cleanup-simplyblock.sh simplyblock
+```
+
+The script does not remove machine configuration on OpenShift, which is removed as described in
+[Machine Configuration of a Failed Deployment](openshift.md#machine-configuration-of-a-failed-deployment).
+
+The operator is then installed again (see [Installing the Operator](k8s-control-plane.md#installing-the-operator)).
+The initial discovery runs as on a new installation and writes a new draft, which is corrected and approved.
 
 ## Create a Storage Pool
 
