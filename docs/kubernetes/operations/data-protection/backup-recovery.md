@@ -13,7 +13,7 @@ operation.
 
 | Kind                  | Short name | Written by            | Purpose                                                                                 |
 |-----------------------|------------|-----------------------|-----------------------------------------------------------------------------------------|
-| `StorageCluster`      | `stc`      | Administrator         | `spec.backup` names the S3 location and its credentials.                                |
+| `StorageCluster`      | `stc`      | Operator              | `spec.backup` holds the S3 location, copied from the deployment document.               |
 | `StorageBackupPolicy` | `sbp`      | Administrator         | Schedule and retention for the claims its selector matches, or for a consistency group. |
 | `StorageBackup`       | `sb`       | Operator, or a user   | A record of one backup the control plane holds, or a user's request for one backup.     |
 | `StorageGroupBackup`  | `sgb`      | Administrator or user | A request for one backup of a whole consistency group.                                  |
@@ -69,30 +69,46 @@ stringData:
 A deployment on Amazon EKS can skip this Secret entirely and authenticate through the cluster's own IAM role instead.
 See [Keyless S3 Backup Credentials on Amazon EKS](../../installation/eks.md#keyless-s3-backup-credentials-irsa) below.
 
-### Backup Store of the StorageCluster
+### Backup Store
 
-The backup store is set in `StorageCluster.spec.backup`, and it has to be set when the cluster is created. The operator
-passes the store to the control plane only in the request that creates the cluster, and the control plane offers no
-call to change it afterward. The field can still be edited, but a store added or changed later is not applied. Backups
-of a cluster created without a store fail with `Cluster <UUID> has no backup configuration`.
+The backup store is set in `spec.cluster.backup` of the `ClusterDeploymentConfig`, the deployment document described in
+[Create a Storage Cluster](../../installation/k8s-storage-plane.md). The operator copies the block unchanged into
+`StorageCluster.spec.backup` of the cluster it creates.
 
-```yaml title="Example of the backup store of a StorageCluster"
+!!! warning "Set the backup store before the cluster is created"
+    The operator passes the store to the control plane only in the request that creates the cluster, and the control
+    plane offers no call to change it afterward. Add the block to the draft before setting `spec.approved: true`. A
+    store added to the document after approval, or added or changed in `StorageCluster.spec.backup` later, is not
+    applied, and backups of a cluster created without a store fail with `Cluster <UUID> has no backup configuration`.
+
+```yaml title="Example of the backup store in a deployment document"
 apiVersion: storage.simplyblock.io/v1alpha2
-kind: StorageCluster
+kind: ClusterDeploymentConfig
 metadata:
   name: production
   namespace: simplyblock
 spec:
-  # ... other fields ...
-  backup:
-    endpoint: http://minio.minio.svc.cluster.local:9000
-    bucket: simplyblock-backups
-    region: us-east-1
-    credentials:
-      source: Secret
-      secretRef:
-        name: production-backup
+  approved: false
+  cluster:
+    # ... other fields ...
+    backup:
+      endpoint: http://minio.minio.svc.cluster.local:9000
+      bucket: simplyblock-backups
+      region: us-east-1
+      credentials:
+        source: Secret
+        secretRef:
+          name: production-backup
+  # ... nodeSets ...
 ```
+
+The `StorageCluster` shows the store the cluster was created with:
+
+```bash title="Showing the backup store of a cluster"
+kubectl -n simplyblock get storagecluster <cluster name> -o jsonpath='{.spec.backup}'
+```
+
+The fields are the same in the document and in the `StorageCluster`:
 
 | Field                                    | Required                                                              | Description                                                                                                                                                                                                                                                                                                                                                     |
 |------------------------------------------|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -100,8 +116,11 @@ spec:
 | `bucket`                                 | yes                                                                   | Bucket the backups are written to and read from.                                                                                                                                                                                                                                                                                                                |
 | `region`                                 | no                                                                    | Region of the bucket, for endpoints that do not imply one.                                                                                                                                                                                                                                                                                                      |
 | `credentials.source`                     | yes, unless the deprecated `credentialsSecretRef` is set instead      | `Secret` (the default) reads a static key from `secretRef`. `ProviderChain` takes no static key at all and authenticates through the AWS SDK's default credential provider chain, which on Amazon EKS resolves through the cluster's IAM role. See [Keyless S3 Backup Credentials on Amazon EKS](../../installation/eks.md#keyless-s3-backup-credentials-irsa). |
-| `credentials.secretRef.name`             | required with `source: Secret`, rejected with `source: ProviderChain` | Secret in the same namespace with the keys `access_key_id` and `secret_access_key`.                                                                                                                                                                                                                                                                             |
+| `credentials.secretRef.name`             | required with `source: Secret`, rejected with `source: ProviderChain` | Secret in the namespace of the deployment document with the keys `access_key_id` and `secret_access_key`.                                                                                                                                                                                                                                                       |
 | `credentialsSecretRef.name` (deprecated) | yes, unless `credentials` is set instead                              | The pre-`credentials` way to name the same Secret. Still accepted, but set `credentials` instead: this spelling cannot express `ProviderChain`.                                                                                                                                                                                                                 |
+
+The Secret is not checked when the document is approved. It is read when the cluster is created, and a missing Secret
+or a missing key stops the creation with a `BackupCredentialsError` event on the `StorageCluster`.
 
 The store has no key prefix, and the object keys inside the bucket are fixed (see
 [Contents of the Bucket](#contents-of-the-bucket)).
@@ -263,7 +282,7 @@ A request stays `Pending` while
 
 - the claim does not exist or is not bound yet,
 - no `StorageCluster` reports the cluster that provisioned the volume,
-- that cluster has no `spec.backup`, or
+- that cluster has no `spec.backup` because it was created without a backup store, or
 - the operator has not yet received the current snapshot and backup state of the cluster from the control plane.
 
 `status.message` gives the reason, and a `Pending` request emits a `BackupRequestBlocked` event. A request that is

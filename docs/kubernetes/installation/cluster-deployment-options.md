@@ -26,6 +26,7 @@ cluster.
 | `socketsToUse`, `nodesPerSocket`           | The NUMA sockets used on each worker and the number of storage nodes per socket (see [NUMA Considerations](../../deployment-preparation/sizing.md)).                                   |
 | `enableNodeAffinity`                       | Serves a volume's I/O from the devices of its own node where possible (see [Configuring Node Affinity](../operations/cluster/node-affinity.md)).                                       |
 | `kms`                                      | An external key management system for the volume encryption keys (see [External Key Management](../../architecture/concepts/external-key-management.md)).                              |
+| `backup`                                   | The S3 store backups are written to (see [Backup and Recovery](../operations/data-protection/backup-recovery.md#backup-store)).                                                        |
 
 ## Sizing Options
 
@@ -41,12 +42,11 @@ cluster.
 
 The following options are set in the deployment document or later on the `StorageCluster`:
 
-| Option                                  | Where                         | Description                                                                                                                                                                                                                                                          |
-|-----------------------------------------|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `backup`                                | Document and `StorageCluster` | The S3 store backups are written to (see [Backup and Recovery](../operations/data-protection/backup-recovery.md)).                                                                                                                                                   |
-| `warningThreshold`, `criticalThreshold` | `StorageCluster`              | Capacity thresholds in percent: `capacity` for the used capacity and `provisionedCapacity` for the provisioned capacity. Above the critical used capacity, the cluster turns read-only. Above the critical provisioned capacity, volumes cannot be created or grown. |
-| Service classes                         | `StorageCluster`              | The relative share of the cluster's I/O per class of volumes (see [Service Classes](../usage/service-classes.md)).                                                                                                                                                   |
-| `maxConcurrentWorkerRestarts`           | `StorageCluster`              | How many workers the operator drains and restarts at once during maintenance.                                                                                                                                                                                        |
+| Option                                  | Where            | Description                                                                                                                                                                                                                                                          |
+|-----------------------------------------|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `warningThreshold`, `criticalThreshold` | `StorageCluster` | Capacity thresholds in percent: `capacity` for the used capacity and `provisionedCapacity` for the provisioned capacity. Above the critical used capacity, the cluster turns read-only. Above the critical provisioned capacity, volumes cannot be created or grown. |
+| Service classes                         | `StorageCluster` | The relative share of the cluster's I/O per class of volumes (see [Service Classes](../usage/service-classes.md)).                                                                                                                                                   |
+| `maxConcurrentWorkerRestarts`           | `StorageCluster` | How many workers the operator drains and restarts at once during maintenance.                                                                                                                                                                                        |
 
 ```yaml title="Capacity thresholds on the StorageCluster"
 apiVersion: storage.simplyblock.io/v1alpha2
