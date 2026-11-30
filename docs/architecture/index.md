@@ -8,10 +8,19 @@ Simplyblock is a cloud-native, software-defined storage platform built for high 
 resilience. It is deployed and operated through Kubernetes, and it serves three kinds of storage from the same
 NVMe-oF infrastructure and the same storage clusters:
 
-- **Block storage:** Logical volumes over NVMe/TCP and NVMe/RoCE.
-- **Shared file storage:** `ReadWriteMany` volumes through [parallel NFS (pNFS)](concepts/pnfs.md), whose clients
-  read and write the data directly over NVMe-oF.
-- **Object storage:** An S3-compatible interface (beta).
+!!! Info
+    In addition to NVMe-over-Fabric block storage, simplyblock now also provides high-performance file and object storage (S3).
+    All storage interfaces are built over the same distributed, high-performance, scale-out storage platform with the
+    same capabilities for data protection, distributed erasure coding, security, encryption, asynchronous or synchronous
+    replication and disaster recovery, built-in backup and restore - including automated cyber-attack recovery- and optional
+    compression and deduplication. Because the high-speed data path is decoupled from the meta-data path for file- and
+    object storage, the performance (latency, IOPS and throughput) is similar to the native block storage performance.
+
+Understanding the architecture, key concepts, and common terminology is
+essential for effectively deploying and managing simplyblock across different infrastructure setups, including
+Kubernetes clusters, virtualized environments, and bare-metal deployments. This documentation provides a comprehensive
+overview of simplyblock's internal architecture, the components that power it, and recommended practices for
+integrating it into an existing storage infrastructure.
 
 File and object storage are built on top of the block layer, so all three share the benefits of the storage
 architecture:
@@ -23,6 +32,14 @@ architecture:
 - Granular encryption with end-to-end key management through an external KMS
 - True QoS and performance isolation
 - Compression and deduplication
+
+Additional information on the different data access options:
+
+- **Block storage:** Logical volumes over NVMe/TCP and NVMe/RoCE.
+- **Shared file storage:** `ReadWriteMany` volumes through [parallel NFS (pNFS)](concepts/pnfs.md), whose clients
+  read and write the data directly over NVMe-oF.
+- **Object storage:** An S3-compatible interface (beta).
+
 
 This section explains how simplyblock works internally. Understanding the architecture helps with planning a
 deployment, sizing a cluster, and choosing between the available protection and placement options.
