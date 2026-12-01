@@ -21,8 +21,7 @@ Before a site joins, the following must be in place on the site cluster:
   csi-addons VolumeReplication, and VolumeGroupReplication when consistency groups are enabled in the protection plan.
 - **Snapshot support:** The snapshot controller and the VolumeSnapshot and VolumeGroupSnapshot CRDs. They are
   installed together with simplyblock by the Simplyblock Operator Helm chart (`snapshotcontroller.create`, enabled by
-  default). On OpenShift, the platform provides them, and the VolumeGroupSnapshot CRDs only from OpenShift 5.0 (see
-  [OpenShift](../../kubernetes/installation/openshift.md#prerequisite-add-ons)).
+  default).
 - **csi-addons:** The csi-addons controller and CRDs. They are installed together with simplyblock storage.
 - **Protected StorageClasses:** The StorageClasses and VolumeSnapshotClasses to be protected carry a selectable label,
   for example, `simplyblock.io/replicated: "true"`. The protection plan selects the classes by this label (see

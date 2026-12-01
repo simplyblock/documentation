@@ -109,10 +109,9 @@ A crash-consistent snapshot of the whole group is taken with a Kubernetes `Volum
 matches exactly the members of the group. A VolumeGroupSnapshotClass for the simplyblock driver is created once:
 
 !!! info
-    The `apiVersion` of the two objects is the version of `groupsnapshot.storage.k8s.io` the cluster serves, which
-    `kubectl api-versions` lists. The simplyblock Helm chart installs `v1beta1` where the cluster serves none. On
-    OpenShift, the chart installs no version: OpenShift serves `v1` from version 5.0, and serves none by default on
-    OpenShift 4 (see [OpenShift](../installation/openshift.md#prerequisite-add-ons)).
+    The CRDs installed by simplyblock serve `groupsnapshot.storage.k8s.io` at `v1`, `v1beta2`, and `v1beta1`. A
+    cluster whose platform provides the CRDs serves the versions of the platform: OpenShift 5 serves `v1` only, and
+    the `apiVersion` in the example below has to be `groupsnapshot.storage.k8s.io/v1` there.
 
 ```yaml title="Example of a VolumeGroupSnapshotClass and a VolumeGroupSnapshot"
 apiVersion: groupsnapshot.storage.k8s.io/v1beta1

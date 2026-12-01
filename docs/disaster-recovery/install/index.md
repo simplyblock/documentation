@@ -47,7 +47,7 @@ clusters connect to the hub API server. The hub never connects to a site cluster
 | Ramen Recipe CRD                                             | No  | Yes          | Pinned                     |
 | Velero with velero-plugin-for-aws and kubevirt-velero-plugin | No  | Yes          | v1.16.1, v1.12.0, v0.8.0   |
 | Simplyblock storage, Simplyblock Operator, and CSI driver    | No  | Yes          | Installed separately       |
-| Snapshot controller and snapshot CRDs (with group snapshots) | No  | Yes          | Installed with simplyblock, or provided by OpenShift |
+| Snapshot controller and snapshot CRDs (with group snapshots) | No  | Yes          | Installed with simplyblock |
 | csi-addons CRDs and controller                               | No  | Yes          | Installed with simplyblock |
 
 The exact versions of a release can be printed from the hub image:

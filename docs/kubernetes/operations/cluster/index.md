@@ -23,7 +23,7 @@ The operation pattern that every Ops kind shares is described in [Operations](..
 | [Restarting a Storage Cluster](restarting-a-cluster.md)       | Sequencing a shutdown and a start in one operation.                              |
 | [Rolling Restart](rolling-restart.md)                         | Restarting every storage node of a cluster, one node at a time.                  |
 | [Upgrading a Cluster](cluster-upgrade.md)                     | Upgrading the operator, the control plane, and the storage plane.                |
-| [Upgrading OpenShift to Version 5](openshift-upgrade.md)      | Removing the volume group snapshot CRDs of an earlier chart before the upgrade.  |
+| [Upgrading OpenShift to Version 5](openshift-upgrade.md)      | Upgrading simplyblock first, so that the volume group snapshot CRDs are migrated. |
 | [Managing Failure Domains](failure-domains.md)                | Grouping storage nodes into fault groups, so that chunks are spread across them. |
 | [Configuring Node Affinity](node-affinity.md)                 | Keeping the data of a logical volume on the storage node that owns it.           |
 | [Operating on Storage Arrays](storage-arrays.md)              | Capacity, growth, failures, and data protection of a cluster on array LUNs.      |

@@ -185,15 +185,13 @@ from manifests built into the operator only when it is missing:
 | FoundationDB CRDs (v2.13.0)      | `apps.foundationdb.org/v1beta2` is served                   | always                                                     |
 | cert-manager (v1.16.2)           | `cert-manager.io/v1` is served                              | TLS is on and issued by cert-manager                       |
 | local-path-provisioner (v0.0.30) | a StorageClass uses the `rancher.io/local-path` provisioner | `spec.source.local.foundationDB.storageClassName` is empty |
-| CSI snapshot controller (v8.2.0) | `snapshot.storage.k8s.io/v1` is served                      | always, without holding the control plane                  |
+| CSI snapshot controller (v8.7.0) | `snapshot.storage.k8s.io/v1` is served                      | always, without holding the control plane                  |
 
-OpenShift ships its own snapshot controller, so the operator does not install one there. The same holds for the
-snapshot CRDs: OpenShift owns the API groups `snapshot.storage.k8s.io` and `groupsnapshot.storage.k8s.io`.
+OpenShift ships its own snapshot controller, so the operator does not install one there.
 
-Volume group snapshots (see
-[Snapshotting a Group of Volumes](../usage/snapshotting.md#snapshotting-a-group-of-volumes)) need the kinds of
-`groupsnapshot.storage.k8s.io`. OpenShift serves them from version 5.0. On OpenShift 4 they are not served by default,
-and simplyblock does not install them there.
+!!! warning
+    Simplyblock has to be upgraded before a cluster is upgraded from OpenShift 4 to OpenShift 5. See
+    [Upgrading OpenShift to Version 5](../operations/cluster/openshift-upgrade.md).
 
 An add-on that is already present is left as it is. Every object the operator installs carries the label
 `storage.simplyblock.io/installed-prerequisite`, and no owner reference: add-ons are cluster-wide, other workloads
@@ -255,7 +253,7 @@ mirror:
     - name: quay.io/simplyblock-io/minio-client:RELEASE.2024-01-16T16-06-34Z
     - name: quay.io/simplyblock-io/prometheus:v2.51.0
     - name: quay.io/simplyblock-io/thanos:v0.31.0
-    - name: quay.io/simplyblock-io/snapshot-controller:v8.2.0
+    - name: quay.io/simplyblock-io/snapshot-controller:v8.7.0
     - name: quay.io/simplyblock-io/cert-manager-controller:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-cainjector:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-webhook:v1.16.2
@@ -504,12 +502,3 @@ helm install simplyblock-operator simplyblock/simplyblock-operator \
     --set tls.provider=openshift \
     --set tls.mutual_enabled=false
 ```
-
-On OpenShift, the chart does not install the volume group snapshot CRDs. On OpenShift 4, they are installed with
-`--set snapshotcontroller.groupSnapshotCRDs=true`, and they have to be removed again before the cluster is upgraded
-to OpenShift 5.
-
-!!! warning
-    A cluster on OpenShift 4 that was installed with an earlier chart carries volume group snapshot CRDs that stop
-    the upgrade to OpenShift 5. See [Upgrading OpenShift to Version 5](../operations/cluster/openshift-upgrade.md) before
-    upgrading such a cluster.

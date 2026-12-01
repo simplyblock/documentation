@@ -127,11 +127,9 @@ Every site cluster must provide:
 - **Storage devices:** The storage cluster of a site may use NVMe devices or Linux block devices, for example, cloud
   volumes such as EBS in a `LogicalBlock` storage cluster (see
   [Linux Block Devices](../../architecture/concepts/linux-block-devices.md)). Disaster recovery works the same on both.
-- **Snapshot support:** The external snapshot controller with the VolumeSnapshot and VolumeGroupSnapshot CRDs. The
-  Simplyblock Operator Helm chart installs them by default (`snapshotcontroller.create`), independent of DR. On
-  OpenShift, the platform provides the snapshot controller and the CRDs. It serves the VolumeGroupSnapshot kinds from
-  OpenShift 5.0. On OpenShift 4, they are not available by default (see
-  [OpenShift](../../kubernetes/installation/openshift.md#prerequisite-add-ons)).
+- **Snapshot support:** The external snapshot controller with the VolumeSnapshot and VolumeGroupSnapshot CRDs. They
+  are part of every simplyblock installation: the Simplyblock Operator Helm chart installs them by default
+  (`snapshotcontroller.create`), independent of DR.
 - **csi-addons:** The csi-addons controller and CRDs, which the simplyblock CSI driver uses for replication, fencing,
   and space reclamation. They are installed together with simplyblock storage, independent of DR.
 - **Unique cluster name:** Every site joins the hub under a cluster name that is unique on the hub. The same name is
