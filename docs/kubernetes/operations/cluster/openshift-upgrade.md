@@ -1,6 +1,6 @@
 ---
 title: "Upgrading OpenShift to Version 5"
-description: "Upgrade simplyblock before upgrading OpenShift from 4 to 5, so that the volume group snapshot CRDs installed by an earlier release are migrated and the OpenShift upgrade can complete."
+description: "Upgrade simplyblock before upgrading OpenShift from 4 to 5, so that the volume group snapshot CRDs of an earlier release are migrated and the upgrade can complete."
 weight: 10136
 ---
 
@@ -31,12 +31,12 @@ oc get crd \
     -o custom-columns='NAME:.metadata.name,STORED:.status.storedVersions,VERSIONS:.spec.versions[*].name'
 ```
 
-| `STORED`        | Meaning                                                                                                 |
-|-----------------|---------------------------------------------------------------------------------------------------------|
-| `NotFound`      | The cluster does not carry the CRDs. Nothing has to be done.                                            |
-| `[v1]`          | The CRDs are migrated, or they are the ones of OpenShift 5. The upgrade is not held by them.            |
-| `[v1beta1 v1]`  | The migration is running. It finishes within a few minutes.                                             |
-| `[v1beta1]`     | The CRDs are not migrated. The upgrade to OpenShift 5 stops on them.                                    |
+| `STORED`       | Meaning                                                                                      |
+|----------------|----------------------------------------------------------------------------------------------|
+| `NotFound`     | The cluster does not carry the CRDs. Nothing has to be done.                                 |
+| `[v1]`         | The CRDs are migrated, or they are the ones of OpenShift 5. The upgrade is not held by them. |
+| `[v1beta1 v1]` | The migration is running. It finishes within a few minutes.                                  |
+| `[v1beta1]`    | The CRDs are not migrated. The upgrade to OpenShift 5 stops on them.                         |
 
 A cluster that has already been started on the upgrade and is affected stays at about three quarters of it.
 `oc get clusterversion` reports that the new version cannot be applied, and `oc get clusteroperator
