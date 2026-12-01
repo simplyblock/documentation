@@ -590,14 +590,12 @@ volumes. Both are off by default. See [Installing Disaster Recovery](../../disas
 ## Transport Security
 
 The `tls` block is copied into the `tls` blocks of `ControlPlane/simplyblock` and `SimplyblockDriver/simplyblock`. TLS
-requires cert-manager or OpenShift. Mutual TLS is only allowed with cert-manager, so both the `openshift` provider and
-turning TLS off require `tls.mutual_enabled: false`. See
+requires cert-manager, the only certificate issuer this chart supports. See
 [Securing the Control Plane](../../kubernetes/installation/security.md).
 
 | Value | Type | Default | Description |
 |-------|------|---------|-------------|
 | `tls.enabled` | bool | `true` |  |
-| `tls.provider` | string | `"cert-manager"` | One of `openshift` or `cert-manager`. |
 | `tls.cert-manager.createSelfSignedIssuer` | bool | `true` |  |
 | `tls.cert-manager.cluster-issuer` | string | `"selfsigned"` |  |
 | `tls.cert-manager.namespace` | string | `"cert-manager"` |  |

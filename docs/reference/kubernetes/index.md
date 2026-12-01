@@ -39,7 +39,7 @@ Besides the operator itself, the following objects are rendered when their value
 | `OperatorOps` with the `Discover` action | `standalone` profile and `discovery.enabled` is `true`         | The first discovery run, which writes a draft `ClusterDeploymentConfig`.                                |
 | Secret `simplyblock-csi-secret-v2`       | `externallyManagedSecret.create` is `true`                     | Credentials of clusters the operator did not create, from `csiConfig`, `csiSecret`, and `multiCluster`. |
 | Block StorageClass                       | A pool is set in `csiConfig.simplybk.pool` or `multiCluster`   | A StorageClass for a cluster that has no `StoragePool` object to write one.                             |
-| cert-manager `ClusterIssuer`             | `tls.provider` is `cert-manager` with `createSelfSignedIssuer` | The self-signed issuer the chart mints its CA certificate from.                                         |
+| cert-manager `ClusterIssuer`             | `tls.enabled` with `createSelfSignedIssuer`                    | The self-signed issuer the chart mints its CA certificate from.                                         |
 | Observability stack                      | `controlplane.observability.enabled` is `true`                 | Graylog, Grafana, Thanos, Fluent Bit, and the MongoDB and OpenSearch subcharts.                         |
 | Prometheus                               | `prometheus.enabled` is `true`                                 | The instance the control plane pushes metrics to.                                                       |
 | Reloader                                 | `reloader.enabled` is `true`                                   | Rolls the workloads that mount the FoundationDB cluster file when the coordinators move.                |
@@ -176,21 +176,11 @@ deployment:
 
 ### Transport Security
 
-TLS is on by default and requires cert-manager or OpenShift. Mutual TLS is on by default as well, but its client
-certificates are only issued by cert-manager. An existing cert-manager `ClusterIssuer` is used as shown in
+TLS is on by default and requires cert-manager, the only certificate issuer the chart supports. Mutual TLS is on by
+default as well. An existing cert-manager `ClusterIssuer` is used as shown in
 [Securing the Control Plane](../../kubernetes/installation/security.md#enabling-mtls-with-an-existing-issuer).
 
-With the `openshift` provider, the service CA of OpenShift issues the server certificates, and mutual TLS is turned
-off. The values schema rejects the file otherwise.
-
-```yaml title="Example of values for TLS on OpenShift (values.yaml)"
-tls:
-  enabled: true
-  provider: openshift
-  mutual_enabled: false
-```
-
-On a cluster with neither provider, TLS is turned off, and mutual TLS has to be turned off with it.
+On a cluster without cert-manager, TLS is turned off, and mutual TLS has to be turned off with it.
 
 ```yaml title="Example of values turning off TLS (values.yaml)"
 tls:

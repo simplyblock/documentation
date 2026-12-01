@@ -222,9 +222,6 @@ operator installs it and creates the issuer chain the control plane's certificat
 root, the certificate authority, the `simplyblock-certificate-authority-issuer` ClusterIssuer, and the client
 certificate the operator itself presents. An existing `simplyblock-certificate-authority-issuer` is left as it is.
 
-cert-manager is the provider for an OperatorHub installation. The OpenShift service CA (`provider: OpenShift`)
-provides one-way TLS only, and it relies on objects that only the Helm chart creates.
-
 TLS cannot be changed once the `ControlPlane` exists. For details, see [Securing the Control Plane](security.md).
 
 ## Air-Gapped Installation
@@ -490,11 +487,5 @@ on them.
 The operator can also be installed with the Helm chart. With Helm, the SCC commands in
 [Prerequisites](#prerequisites) apply unchanged, and the instructions to [install the
 operator](k8s-control-plane.md) and to [create a storage cluster](k8s-storage-plane.md) are followed as on any other
-Kubernetes distribution. The chart supports the OpenShift service CA as a TLS provider:
-
-```bash title="Installing the operator with Helm and the OpenShift service CA"
-helm install simplyblock-operator simplyblock/simplyblock-operator \
-    --namespace simplyblock \
-    --set tls.provider=openshift \
-    --set tls.mutual_enabled=false
-```
+Kubernetes distribution, including TLS, which requires cert-manager the same way it does everywhere else. See
+[Securing the Control Plane](security.md).
