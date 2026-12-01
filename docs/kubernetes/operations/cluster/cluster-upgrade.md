@@ -7,7 +7,7 @@ weight: 10130
 A simplyblock deployment on Kubernetes upgrades in three parts. The Simplyblock Operator and its CRDs come from the
 Helm chart. The control plane is installed by the operator from the `ControlPlane` resource, and it is moved to a new
 version with a `ControlPlaneOps` operation. The storage plane runs from the storage-node image of each
-`StorageCluster`, and it is rolled node by node with a rolling restart.
+`StorageCluster`, and it is rolled with a rolling restart, one storage node or one failure domain at a time.
 
 A control plane that is newer than its storage planes is the only combination that is supported during the
 transition. The control plane is therefore upgraded before the storage plane, and a control plane that manages several

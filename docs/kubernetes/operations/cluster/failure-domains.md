@@ -171,3 +171,20 @@ taking one out, [Removing a Storage Node](../storage-nodes/removing-a-storage-no
 !!! note
     Domain membership does not change on a live node, since `spec.config.failureDomain` is immutable once set. A
     worker that has to move to a different domain is drained and removed, then added again with the new domain.
+
+## Maintenance and Restarts
+
+On a cluster with at least as many failure domains as a stripe has chunks, data and parity together, a failure domain
+holds one chunk of a stripe at most. The loss of a whole domain then costs a stripe what the loss of one storage node
+costs it, and maintenance treats a domain as one unit:
+
+- **Worker maintenance:** all workers of one failure domain can be cordoned and drained together. See
+  [Coordinated Worker Node Drain](../storage-nodes/node-drain-coordination.md#failure-domains).
+- **Rolling restart:** the storage nodes of one failure domain are restarted as one batch. See
+  [Rolling Restart](rolling-restart.md#batches).
+- **OpenShift:** the MachineConfigPool of the storage nodes is sized to the workers of one failure domain. See
+  [OpenShift](../../installation/openshift.md#workers-updated-at-once).
+
+With fewer domains than a stripe has chunks, storage nodes are taken one at a time, as on a cluster without failure
+domains. `spec.maxConcurrentWorkerRestarts` of the `StorageCluster` limits the number of workers down at once in every
+case.

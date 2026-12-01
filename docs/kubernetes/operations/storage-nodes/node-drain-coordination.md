@@ -64,15 +64,21 @@ node is safely offline.
 
 ## Concurrent Maintenance Windows
 
-How many workers may be in maintenance at the same time is capped by the `StorageCluster`. A window that has passed
-`Holding` holds a slot, counted by distinct worker, so the storage nodes of a multi-socket worker share one slot. A
-window that has to wait holds in `Holding` with a `MaintenanceQueued` event, and it continues once a slot frees up.
+How many workers may be in maintenance at the same time is decided in `Holding` by two limits, which are applied
+separately. The stricter one decides. A window that has to wait holds in `Holding` with a `MaintenanceQueued` event,
+whose message names the limit, and it continues once the limit allows it.
 
-| Field                                | Description                                                                         |
-|--------------------------------------|-------------------------------------------------------------------------------------|
-| `spec.maxConcurrentWorkerRestarts`   | The number of workers that may be in maintenance at once. Minimum `1`, default `1`. |
-| `status.maxFaultTolerance`           | The fault tolerance the control plane reports for the cluster.                      |
-| `status.maxConcurrentWorkerRestarts` | The effective cap: the smaller of the two values above.                             |
+| Limit                         | Field                              | Counted in                               | Description                                                                         |
+|-------------------------------|------------------------------------|------------------------------------------|-------------------------------------------------------------------------------------|
+| What the storage can afford   | `status.maxFaultTolerance`         | Failure domains, or workers without them | Reported by the control plane from the erasure coding scheme. It is not configured. |
+| What the cluster owner allows | `spec.maxConcurrentWorkerRestarts` | Workers                                  | Optional, minimum `1`, no default. A cluster that sets none has no such limit.      |
+
+A window that has passed `Holding` counts toward both limits. The storage nodes of a multi-socket worker are one
+worker, so they go into maintenance together and count once.
+
+`spec.maxConcurrentWorkerRestarts` exists for the sake of whatever else runs on the workers. It only narrows what the
+storage can afford and never widens it. `status.maxConcurrentWorkerRestarts` repeats the value as set and is absent on
+a cluster that sets none.
 
 ```yaml title="Example of allowing two workers in maintenance at a time"
 apiVersion: storage.simplyblock.io/v1alpha2
@@ -84,16 +90,39 @@ spec:
   maxConcurrentWorkerRestarts: 2
 ```
 
-```bash title="Reading the effective number of concurrent maintenance windows"
+```bash title="Reading the two limits"
 kubectl get storagecluster simplyblock-cluster -n simplyblock \
-    -o jsonpath='{.status.maxConcurrentWorkerRestarts}{" of ftt="}{.status.maxFaultTolerance}{"\n"}'
+    -o jsonpath='{"workers="}{.spec.maxConcurrentWorkerRestarts}{" faultTolerance="}{.status.maxFaultTolerance}{"\n"}'
 ```
 
-A value of `1` is the safest setting. The effective value never exceeds the number of simultaneous node outages the
-erasure coding scheme of the cluster tolerates, so a higher setting only takes effect on a cluster that can afford it.
+!!! note
+    The field had a default of `1` in earlier releases. A cluster created with such a release has the value `1`
+    stored, and keeps one worker at a time until the field is removed from its `StorageCluster`.
 
-Like the other node operations, a maintenance window also holds with a `ClusterNotReady` event while the cluster is not
-`active` or is rebalancing.
+### Failure Domains
+
+On a cluster with [failure domains](../cluster/failure-domains.md), a whole failure domain is one unit of what the
+storage can afford. All workers of one domain can be in maintenance together, and at a fault tolerance of `1` no
+worker of a second domain enters maintenance until the first domain is back. This applies when three conditions hold:
+`spec.enableFailureDomains` is set, every storage node registered with the control plane is assigned to a domain, and
+there are at least as many domains as a stripe has chunks, data and parity together. With fewer domains, a domain
+holds more than one chunk of a stripe, and workers are counted individually.
+
+The storage nodes of one domain are still shut down one after another, because the control plane takes one node
+through a shutdown at a time. A window therefore waits in `Holding` while another node of the cluster is being shut
+down or restarted.
+
+Which workers are cordoned together is decided by whatever cordons them. A worker cordoned from a second failure
+domain stays cordoned, with its drain blocked by the `PodDisruptionBudget`, until its domain's turn comes.
+
+### Cluster State
+
+Like the other node operations, a maintenance window holds with a `ClusterNotReady` event while the cluster is not
+`active` or is rebalancing. One exception exists on a cluster where a failure domain is the unit: a window is admitted
+to a `degraded` cluster when the cluster is degraded by the window's own failure domain alone. This is the case when a
+storage node of that domain is down, no storage node of another domain is, and no device of another domain is
+`unavailable`, `failed`, `read_only`, or `cannot_allocate`. Without the exception, the first worker of a domain to go
+down would hold back every other worker of the same domain.
 
 ## Aborting a Maintenance Window
 

@@ -327,6 +327,47 @@ pool, so whatever machine configuration its previous pool carried is lost unless
 `spec.storageNodes.openshift.machineConfigPool` for the new one to select as well. It defaults to `worker`, the role
 every pool already selects, which makes it a no-op for a fleet whose workers are ordinary workers.
 
+### Workers Updated at Once
+
+How many storage workers are cordoned together during a MachineConfig rollout or an OpenShift update is the
+`maxUnavailable` of `storage-<cluster>`. While storage nodes are being added, it is the number of nodes added in
+parallel. When the cluster is activated, it is set to what the storage can afford:
+
+- **With failure domains:** the number of workers in the largest failure domain, provided the cluster has at least as
+  many domains as a stripe has chunks, data and parity together.
+- **Otherwise:** the fault tolerance of the cluster, counted in workers. This includes a stretched cluster, where a
+  failure domain is a site.
+
+`spec.maxConcurrentWorkerRestarts` of the `StorageCluster`, where set, narrows the value.
+
+A limit the workers were under before is kept. When the pool a worker comes from sets `maxUnavailable`, the value is
+recorded on `storage-<cluster>` in the annotation `storage.simplyblock.io/inherited-max-unavailable`, and
+`maxUnavailable` of `storage-<cluster>` never exceeds it. Where workers come from pools with different values, the
+smallest one is kept. A percentage is resolved against the number of machines in the pool it was set on. A pool that
+does not set `maxUnavailable` passes on no limit, so one worker at a time, which is what OpenShift applies to such a
+pool, has to be set explicitly to be kept.
+
+```bash title="Keeping storage workers to one at a time"
+oc patch machineconfigpool worker --type merge -p '{"spec":{"maxUnavailable":1}}'
+```
+
+The patch is applied before the first storage node is added. The value is read when a worker joins
+`storage-<cluster>`, and a later change to the original pool is not picked up.
+
+```bash title="Reading the value and the recorded limit of the storage pool"
+oc get machineconfigpool storage-<cluster> \
+    -o jsonpath='{.spec.maxUnavailable}{" inherited="}{.metadata.annotations.storage\.simplyblock\.io/inherited-max-unavailable}{"\n"}'
+```
+
+!!! note
+    The value is set when the cluster is activated. A later change to `spec.maxConcurrentWorkerRestarts`, or to the
+    size of the failure domains, does not change the pool. A lower limit is still enforced on the workers themselves,
+    as described in [Coordinated Worker Node Drain](../operations/storage-nodes/node-drain-coordination.md).
+
+The Machine Config Operator does not know the failure domains. With `maxUnavailable` at the size of a domain, it can
+cordon workers of several domains at once. The storage nodes of one domain are then taken down, and the other workers
+stay cordoned, with their drain blocked, until their domain's turn comes.
+
 ### Machine Configuration of a Failed Deployment
 
 The pool `storage-<cluster>` is named after the first six characters of the cluster's UUID. It comes with the
