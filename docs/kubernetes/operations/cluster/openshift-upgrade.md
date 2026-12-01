@@ -50,7 +50,19 @@ in this state.
 2. Wait until all three CRDs report `[v1]` as their stored version, with the command above. The operator starts the
    migration when it starts, and the snapshot controller of simplyblock is restarted once at its end.
 
-3. Upgrade OpenShift.
+3. Verify that the snapshot controller of simplyblock runs the image of the new chart.
+
+    ```bash title="Reading the image of the snapshot controller"
+    oc get deployment simplyblock-snapshot-controller -n kube-system         -o jsonpath='{.spec.template.spec.containers[0].image}{"
+"}'
+    ```
+
+    `helm upgrade --reuse-values` keeps the image tags of the chart the release was installed with. If the tag is
+    still the earlier one, set `image.csiSnapshotterController.tag` to the tag in the `values.yaml` of the new chart
+    and run `helm upgrade` again. A snapshot controller of the earlier release stops working once OpenShift has taken
+    the CRDs over.
+
+4. Upgrade OpenShift.
 
 Nothing has to be deleted, and the volume group snapshots, their contents, and their classes are kept.
 
