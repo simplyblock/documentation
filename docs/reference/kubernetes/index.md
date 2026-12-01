@@ -32,21 +32,21 @@ a `ControlPlane` or `SimplyblockDriver` created by the release still exists.
 
 Besides the operator itself, the following objects are rendered when their values say so.
 
-| Object                                   | Rendered when                                                  | Purpose                                                                                                 |
-|------------------------------------------|----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
-| `ControlPlane/simplyblock`               | `deployment.profile` is `standalone` or `managed`              | The control plane, installed locally or reached remotely.                                               |
-| `SimplyblockDriver/simplyblock`          | `deployment.profile` is `standalone` or `managed`              | The CSI driver, deployed from the `driver` block.                                                       |
-| `OperatorOps` with the `Discover` action | `standalone` profile and `discovery.enabled` is `true`         | The first discovery run, which writes a draft `ClusterDeploymentConfig`.                                |
-| Secret `simplyblock-csi-secret-v2`       | `externallyManagedSecret.create` is `true`                     | Credentials of clusters the operator did not create, from `csiConfig`, `csiSecret`, and `multiCluster`. |
-| Block StorageClass                       | A pool is set in `csiConfig.simplybk.pool` or `multiCluster`   | A StorageClass for a cluster that has no `StoragePool` object to write one.                             |
-| cert-manager `ClusterIssuer`             | `tls.enabled` with `createSelfSignedIssuer`                    | The self-signed issuer the chart mints its CA certificate from.                                         |
-| Observability stack                      | `controlplane.observability.enabled` is `true`                 | Graylog, Grafana, Thanos, Fluent Bit, and the MongoDB and OpenSearch subcharts.                         |
-| Prometheus                               | `prometheus.enabled` is `true`                                 | The instance the control plane pushes metrics to.                                                       |
-| Reloader                                 | `reloader.enabled` is `true`                                   | Rolls the workloads that mount the FoundationDB cluster file when the coordinators move.                |
-| CSI snapshot controller                  | `snapshotcontroller.create` is `true`                          | The snapshot controller and the snapshot CRDs a cluster does not serve yet.                             |
-| CSI-Addons                               | `csiaddons.create` is `true`                                   | The CSI-Addons CRDs and controller. See [Ramen and CSI-Addons Values](#ramen-and-csi-addons-values).    |
-| Control Center                           | `controlCenter.enabled` is `true`                              | The web console. See [Control Center](../../disaster-recovery/control-center.md).                       |
-| Ramen operators                          | `ramen.hub.enabled` or `ramen.drCluster.enabled` is `true`     | The upstream Ramen operators. See [Ramen and CSI-Addons Values](#ramen-and-csi-addons-values).          |
+| Object                                   | Rendered when                                                | Purpose                                                                                                 |
+|------------------------------------------|--------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
+| `ControlPlane/simplyblock`               | `deployment.profile` is `standalone` or `managed`            | The control plane, installed locally or reached remotely.                                               |
+| `SimplyblockDriver/simplyblock`          | `deployment.profile` is `standalone` or `managed`            | The CSI driver, deployed from the `driver` block.                                                       |
+| `OperatorOps` with the `Discover` action | `standalone` profile and `discovery.enabled` is `true`       | The first discovery run, which writes a draft `ClusterDeploymentConfig`.                                |
+| Secret `simplyblock-csi-secret-v2`       | `externallyManagedSecret.create` is `true`                   | Credentials of clusters the operator did not create, from `csiConfig`, `csiSecret`, and `multiCluster`. |
+| Block StorageClass                       | A pool is set in `csiConfig.simplybk.pool` or `multiCluster` | A StorageClass for a cluster that has no `StoragePool` object to write one.                             |
+| cert-manager `ClusterIssuer`             | `tls.enabled` with `createSelfSignedIssuer`                  | The self-signed issuer the chart mints its CA certificate from.                                         |
+| Observability stack                      | `controlplane.observability.enabled` is `true`               | Graylog, Grafana, Thanos, Fluent Bit, and the MongoDB and OpenSearch subcharts.                         |
+| Prometheus                               | `prometheus.enabled` is `true`                               | The instance the control plane pushes metrics to.                                                       |
+| Reloader                                 | `reloader.enabled` is `true`                                 | Rolls the workloads that mount the FoundationDB cluster file when the coordinators move.                |
+| CSI snapshot controller                  | `snapshotcontroller.create` is `true`                        | The snapshot controller and the snapshot CRDs a cluster does not serve yet.                             |
+| CSI-Addons                               | `csiaddons.create` is `true`                                 | The CSI-Addons CRDs and controller. See [Ramen and CSI-Addons Values](#ramen-and-csi-addons-values).    |
+| Control Center                           | `controlCenter.enabled` is `true`                            | The web console. See [Control Center](../../disaster-recovery/control-center.md).                       |
+| Ramen operators                          | `ramen.hub.enabled` or `ramen.drCluster.enabled` is `true`   | The upstream Ramen operators. See [Ramen and CSI-Addons Values](#ramen-and-csi-addons-values).          |
 
 The `tls`, `driver`, `discovery`, and `controlplane.observability.grafana.notifications` blocks are validated by the
 chart's values schema. A key that is misspelled in one of them fails the render instead of being ignored.
