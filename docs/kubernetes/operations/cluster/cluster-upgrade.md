@@ -31,13 +31,51 @@ helm pull simplyblock/simplyblock-operator --untar --untardir /tmp/simplyblock-c
 kubectl apply --server-side -f /tmp/simplyblock-chart/simplyblock-operator/crds/
 ```
 
-```bash title="Upgrading the Helm release"
-helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
-    -n simplyblock --reuse-values
+The release is upgraded with `--reset-then-reuse-values`, which requires Helm 3.14 or later. It keeps the values
+that were set when the release was installed, such as the TLS configuration, and takes every other value from the new
+chart.
+
+```bash title="Reading the image the control plane runs"
+kubectl get controlplane simplyblock -n simplyblock \
+    -o jsonpath='{.spec.source.local.image}{"\n"}'
 ```
 
-`--reuse-values` keeps the values the release was installed with. Without it, every value that was set at install time
-falls back to the chart default, which silently reverts settings such as the TLS configuration.
+```bash title="Upgrading the Helm release"
+helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
+    -n simplyblock --reset-then-reuse-values \
+    --set image.simplyblock.repository=<REPOSITORY_OF_THE_RUNNING_IMAGE> \
+    --set image.simplyblock.tag=<TAG_OF_THE_RUNNING_IMAGE>
+```
+
+The image of the control plane is stated explicitly, as the control plane runs it at this point. Otherwise, the
+upgrade takes the image of the new chart, and the control plane is moved by the chart instead of by the `Upgrade`
+operation of the next step (see the warning below).
+
+!!! danger
+    `--reuse-values` is not suited for an upgrade to a new chart version. It reuses all values of the previous
+    release, the defaults of the previous chart included. The image tags of the new chart are among the values that
+    are not taken: the operator, the snapshot controller, and the other components the chart deploys stay on the
+    images of the previous chart, and a value that the new chart introduces is missing. Without any of the two
+    options, every value that was set at install time falls back to the chart default, which silently reverts
+    settings such as the TLS configuration.
+
+With a Helm version earlier than 3.14, the values the release was installed with are passed again as a file, without
+`--reuse-values`:
+
+```bash title="Upgrading the Helm release with Helm earlier than 3.14"
+helm get values simplyblock-operator -n simplyblock -o yaml > simplyblock-values.yaml
+helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
+    -n simplyblock -f simplyblock-values.yaml \
+    --set image.simplyblock.repository=<REPOSITORY_OF_THE_RUNNING_IMAGE> \
+    --set image.simplyblock.tag=<TAG_OF_THE_RUNNING_IMAGE>
+```
+
+Afterward, the operator has to run the image of the new chart:
+
+```bash title="Verifying the image of the operator"
+kubectl get deployment simplyblock-operator -n simplyblock \
+    -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+```
 
 !!! warning
     The chart renders `ControlPlane/simplyblock` and writes `spec.source.local.image` from the values
