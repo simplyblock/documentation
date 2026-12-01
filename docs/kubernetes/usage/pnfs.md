@@ -10,8 +10,9 @@ server, while the data is read and written directly over NVMe-oF on every node t
 [client requirements](#requirements). This keeps a shared volume close to the performance of a block volume. The architecture is described in
 [ReadWriteMany (pNFS)](../../architecture/concepts/pnfs.md).
 
-`ReadWriteMany` is served only by pNFS volumes. A `ReadWriteMany` claim on any other StorageClass is refused,
-including a claim with `volumeMode: Block`.
+A `ReadWriteMany` filesystem is served only by pNFS volumes. A `ReadWriteMany` claim with `volumeMode: Filesystem` on
+any other StorageClass is refused. A `ReadWriteMany` claim with `volumeMode: Block` is accepted, and its writers are
+coordinated by the application.
 
 ## Requirements
 
@@ -23,19 +24,51 @@ The CSI node plugin checks `/dev/kvm` on every node and labels the nodes that pa
 **Client nodes:** Every worker node that runs a pod using a pNFS volume needs
 a kernel with the pNFS block layout driver (`CONFIG_PNFS_BLOCK`), including its support for NVMe devices: the
 driver finds the device a layout names through a `/dev/disk/by-id/nvme-eui.` link, which the CSI node plugin creates. This
-is a property of the kernel build, not of its version number. Red Hat Enterprise Linux 9.8 (kernel 5.14.0-687) is
-validated. Debian and Ubuntu are not validated yet. No NFS packages are required on the host, because the NFS
-client tools ship with the CSI node plugin.
+is a property of the kernel build, not of its version number. Upstream Linux added it in 6.11. Red Hat Enterprise
+Linux 9 backported it into its 5.14.0 kernel: the 9.6, 9.7, and 9.8 kernels below have it, and the 9.5 kernel does
+not.
+
+| Client                       | Kernel                | Direct data path |
+|------------------------------|-----------------------|------------------|
+| Linux                        | 6.11 and later        | Supported        |
+| Red Hat Enterprise Linux 9.8 | 5.14.0-687.13.1.el9_8 | Supported        |
+| Red Hat Enterprise Linux 9.7 | 5.14.0-611.13.1.el9_7 | Supported        |
+| Red Hat Enterprise Linux 9.6 | 5.14.0-570.21.1.el9_6 | Supported        |
+| Red Hat Enterprise Linux 9.5 | 5.14.0-503.22.1.el9_5 | Not supported    |
+| Debian 13                    | 6.12.117+deb13-cloud  | Supported        |
+| Debian 12                    | 6.1.0-56-cloud        | Not supported    |
+| Ubuntu 26.04 and 24.04       | 7.0.0-1017-gcp        | Supported        |
+| Ubuntu 22.04                 | 6.8.0-1073-gcp        | Not supported    |
+
+The following command, run as root on a worker node, shows whether its kernel has the support. It prints `nvme-eui.`
+when the driver can find NVMe devices, and nothing when it cannot. The module is decompressed first, because
+Red Hat Enterprise Linux and Debian 13 ship it as `.ko.xz` and Ubuntu 24.04 and later as `.ko.zst`, and a search of
+the compressed file finds nothing even on a kernel that has the support.
+
+```bash title="Checking a client node's pNFS block layout driver for NVMe support"
+f=$(modinfo -n blocklayoutdriver)
+case "$f" in *.xz) xz -dc "$f" ;; *.zst) zstd -dc "$f" ;; *) cat "$f" ;; esac | grep -ao 'nvme-eui\.' | head -1
+```
+
+No NFS packages are required on the host, because the NFS client tools ship with the CSI node plugin. The host
+kernel must provide the `nvme-tcp` module, without which the CSI node plugin does not start. On Ubuntu 22.04 with
+the `6.8.0-1073-gcp` kernel, the module is in the `linux-modules-extra-$(uname -r)` package.
 
 A client node that does not meet the requirements still mounts the volume, but all data is routed through the
-metadata server (see [Verifying the Direct Data Path](#verifying-the-direct-data-path)).
+metadata server (see [Verifying the Direct Data Path](#verifying-the-direct-data-path)). Throughput is then
+limited to what the single metadata server can carry, shared by every client of every pNFS volume it serves.
 
 ## Enabling pNFS
 
-pNFS is enabled on the `SimplyblockDriver` resource, by setting `spec.pnfs.mds`. Without it, every pNFS volume waits
-in `Pending`. An empty object enables the metadata server with its defaults.
+pNFS is enabled by default when the `SimplyblockDriver` is created by the Helm chart. The metadata server is configured
+in `spec.pnfs.mds` of the `SimplyblockDriver` resource, or at installation time through the `driver.pnfs.mds`
+[Helm values](../../reference/kubernetes/helm-values.md).
 
-```yaml title="Example of a SimplyblockDriver with pNFS enabled"
+A `SimplyblockDriver` created manually, as in an [OperatorHub installation](../installation/openshift.md) or with the
+[`empty` profile](../../reference/kubernetes/index.md#operator-only), has to set `spec.pnfs.mds`. An empty object
+enables the metadata server with its defaults. Without it, every pNFS volume stays `Pending`.
+
+```yaml title="Example of a SimplyblockDriver with metadata server settings"
 apiVersion: storage.simplyblock.io/v1alpha2
 kind: SimplyblockDriver
 metadata:
@@ -52,23 +85,19 @@ spec:
       stateSize: 1Gi
 ```
 
-```bash title="Enabling pNFS with default settings"
-kubectl patch simplyblockdriver simplyblock -n simplyblock \
-    --type merge \
-    -p '{"spec":{"pnfs":{"mds":{}}}}'
-```
-
 One metadata server is started per storage cluster, when the first pNFS volume of that cluster is provisioned. Its
 pod runs in the operator's namespace and must be allowed to run privileged.
 
-| Field                   | Description                                                                                                                                                   | Default                                                    |
-|-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------|
-| `image`                 | Metadata server image.                                                                                                                                        | The image matching the operator release.                   |
-| `resources`             | Requests and limits of the metadata server pod. The virtual machine gets the whole CPU cores of the CPU limit (at least one) and the memory limit less 256Mi. | CPU limit `2`, memory limit `2Gi`, memory request `512Mi`. |
-| `nodeSelector`          | Additional node labels the pod is scheduled by, added to `storage.simplyblock.io/kvm-capable=true`.                                                           | -                                                          |
-| `tolerations`           | Tolerations for tainted nodes.                                                                                                                                | -                                                          |
-| `stateSize`             | Size of the state disk holding the NFS client-recovery database.                                                                                              | `1Gi`                                                      |
-| `stateStorageClassName` | StorageClass of the state disk. It must be a simplyblock StorageClass and must not be a pNFS class. Only read when the metadata server is first created.      | A class created per storage cluster.                       |
+| Field                   | Description                                                                                                                                                                                        | Default                                                    |
+|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------|
+| `image`                 | Metadata server image.                                                                                                                                                                             | The image matching the operator release.                   |
+| `resources`             | Requests and limits of the metadata server pod. The virtual machine gets the whole CPU cores of the CPU limit (at least one) and the memory limit less 256Mi.                                      | CPU limit `2`, memory limit `2Gi`, memory request `512Mi`. |
+| `nodeSelector`          | Additional node labels the pod is scheduled by, added to `storage.simplyblock.io/kvm-capable=true`.                                                                                                | -                                                          |
+| `tolerations`           | Tolerations for tainted nodes.                                                                                                                                                                     | -                                                          |
+| `stateSize`             | Size of the state disk holding the NFS client-recovery database.                                                                                                                                   | `1Gi`                                                      |
+| `stateStorageClassName` | StorageClass of the state disk. It must be a simplyblock StorageClass and must not be a pNFS class. Only read when the metadata server is first created.                                           | A class created per storage cluster.                       |
+| `dataNetwork`           | Storage data network the metadata server is attached to, set as `subnet`, `rangeStart`, and `rangeEnd`. Requires Multus and the whereabouts IPAM plugin. Changing it restarts the metadata server. | The pod network.                                           |
+| `unhealthyDeadline`     | Time the metadata server may stay unhealthy before it is restarted. A restart pauses all pNFS volumes of the storage cluster. `0s` disables the restart.                                           | `90s`                                                      |
 
 A memory limit below `512Mi` is refused.
 
@@ -137,8 +166,8 @@ kubectl get nfsexports -n team-a
 ```
 
 ```plain title="Example output of the export list"
-NAME                                          VOLUME                                                                                        MDS                                                      MDSPOD                                                   PHASE   AGE
-nfsexp-3c81a0f4-1d2b-4e77-9a01-5f6c8b2d0e13   0f2ac1d3-7a51-4c8e-b2e9-6d1f0a3b9c47:production-default:3c81a0f4-1d2b-4e77-9a01-5f6c8b2d0e13   simplyblock-pnfs-mds-0f2ac1d3-7a51-4c8e-b2e-8d3b9c10-0   simplyblock-pnfs-mds-0f2ac1d3-7a51-4c8e-b2e-8d3b9c10-0   Ready   12m
+NAME                                          VOLUME                                                                                        MDS                                                      MDSPOD                                                   PHASE   MDSREADY   AGE
+nfsexp-3c81a0f4-1d2b-4e77-9a01-5f6c8b2d0e13   0f2ac1d3-7a51-4c8e-b2e9-6d1f0a3b9c47:production-default:3c81a0f4-1d2b-4e77-9a01-5f6c8b2d0e13   simplyblock-pnfs-mds-0f2ac1d3-7a51-4c8e-b2e-8d3b9c10-0   simplyblock-pnfs-mds-0f2ac1d3-7a51-4c8e-b2e-8d3b9c10-0   Ready   True       12m
 ```
 
 | Phase        | Meaning                                                                                                   |
@@ -147,6 +176,9 @@ nfsexp-3c81a0f4-1d2b-4e77-9a01-5f6c8b2d0e13   0f2ac1d3-7a51-4c8e-b2e9-6d1f0a3b9c
 | `Assembling` | The metadata server is attaching, formatting, and exporting the volume.                                   |
 | `Ready`      | The volume can be mounted.                                                                                |
 | `Degraded`   | Exporting the volume did not finish within five minutes. The operator takes no further action on its own. |
+
+`MDSREADY` shows whether the metadata server currently serves the volume. It is `False` while clients cannot be
+served, and the condition message names the failure. The phase stays `Ready` meanwhile.
 
 The events on the `NFSExport` resource explain a volume that does not become `Ready`:
 
@@ -160,6 +192,9 @@ kubectl describe nfsexport nfsexp-3c81a0f4-1d2b-4e77-9a01-5f6c8b2d0e13 -n team-a
 | `NoKVMCapableNode`    | No node with `storage.simplyblock.io/kvm-capable=true` (and the configured node selector) can take the pod. |
 | `MDSStateUnavailable` | No StorageClass qualifies for the state disk, or the state disk did not bind.                               |
 | `MDSResourcesInvalid` | The memory limit of the metadata server is below `512Mi`.                                                   |
+| `MDSUnavailable`      | The metadata server cannot be started. The event message names the cause.                                   |
+| `NoAllowedClients`    | No Kubernetes node publishes an internal address, so the volume cannot be exported to any client.           |
+| `MDSUnhealthy`        | The volume failed the health check of the metadata server. `MDSREADY` turns `False`.                        |
 | `AssembleTimeout`     | The metadata server did not finish exporting the volume in time. The export turns `Degraded`.               |
 | `ExportReady`         | The volume is exported and can be mounted.                                                                  |
 | `MDSResynced`         | The metadata server restarted and the volume was exported again.                                            |
@@ -174,8 +209,18 @@ kubectl get pods -n simplyblock | grep pnfs-mds
 ## Verifying the Direct Data Path
 
 A client that cannot use the direct NVMe-oF path still reads and writes correctly, but through the metadata server,
-with much lower throughput. Nothing in Kubernetes reports this. It is visible in the NFS mount statistics of the
-worker node, `/proc/self/mountstats`, in two places.
+with much lower throughput. When a mount's data has gone through the metadata server for five minutes, the CSI node
+plugin records a `PNFSDataThroughMDS` warning event on its PersistentVolumeClaim, or on its PersistentVolume when it
+has no claim. A pause of 30 seconds or more in that traffic starts the five minutes again, so a client whose I/O
+through the metadata server is slow or intermittent may never be reported. Events also expire, by default after one
+hour. A missing event therefore does not prove that a client uses the direct path. A client kernel without NVMe
+support also logs the failed device lookup in the kernel log of the worker node about every two minutes:
+
+```plain title="Example kernel log of a client that cannot open the device"
+pNFS: failed to open device /dev/disk/by-id/wwn-0x664878626336536637346445674b6e4f (-2)
+```
+
+The fallback is also visible in the NFS mount statistics of the worker node, `/proc/self/mountstats`, in two places.
 
 The `nfsv4:` line of a mount shows the layout type the node negotiated. A mount that can use the direct path reports
 `pnfs=LAYOUT_SCSI`, and `pnfs=not configured` means that the node's kernel lacks the pNFS block layout driver.

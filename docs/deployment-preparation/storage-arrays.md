@@ -1,12 +1,14 @@
 ---
-title: "Storage Arrays"
+title: "Storage Arrays: Pass-Through Mode"
 description: "Plan a simplyblock deployment on FC, iSCSI, or NVMe-oF storage array LUNs: LUN layout per host, RAID and erasure coding, thin pools, and multipathing."
 weight: 29990
 ---
 
 Simplyblock can be deployed on the LUNs of an existing Fibre Channel, iSCSI, or NVMe-oF storage array instead of
 local NVMe devices. The architecture and the division of tasks between the array and simplyblock are described in
-[Storage Arrays](../architecture/concepts/storage-arrays.md). This page lists what has to be prepared.
+[Storage Arrays: Pass-Through Mode](../architecture/concepts/storage-arrays.md). This page lists what has to be
+prepared when the array administrator presents each host its own LUNs. A cluster whose LUNs simplyblock creates
+through an array plug-in is prepared as described in [Unified DataStore](unified-datastore.md).
 
 ## Recommended Array Configuration
 
@@ -29,24 +31,27 @@ Every host that runs a storage node gets its own LUNs, which are not shared with
 |-----------|-----------|-----------------------------------------------------------------------------------------------------------------------|
 | Data LUNs | 1 or more | Large and equal in size, on all hosts. Thin LUNs are sized for the expected growth, so that they never need resizing. |
 
-No separate journal LUN is required. When a storage node is configured, simplyblock partitions the smallest of the
-node's LUNs (or its only one) into a journal partition and a data partition. The journal partition takes 3% of the
-node's LUN capacity by default, at least 2 GiB, and the rest of that LUN carries data like every other LUN. With
-several storage nodes on one host, every node carves its journal from its own LUNs.
+No separate journal LUN is required. When a storage node is configured, each of the node's LUNs is partitioned into
+a journal partition and a data partition. Every journal partition takes 3% of the node's smallest LUN by default, at
+least 2 GiB, and the rest of each LUN carries data. The journal partitions of a node are mirrored: two LUNs form a
+mirror, more LUNs a mirror of striped groups. With a single LUN, the journal is one partition. With several storage
+nodes on one host, every node carves its journal from its own LUNs.
 
-Because the array's RAID already protects the LUN, a journal on the same LUN as data is sufficient. In addition,
-every write is journaled on other storage nodes as well, so the journal survives the loss of a host or its LUN.
+The array's RAID already protects every LUN, and every write is journaled on other storage nodes as well, so the
+journal survives the loss of a host or its LUN.
 
 !!! info "Dedicated journal LUN"
-    A small dedicated journal LUN can still be used instead, with `enableJournalDevice` (see
+    A small dedicated journal LUN can be used instead, with `enableJournalDevice` (see
     [Storage Array LUNs](../kubernetes/installation/k8s-storage-plane.md#storage-array-luns)). The smallest LUN of
-    each storage node is then the journal and carries no data, so every node needs at least two LUNs.
+    each storage node is then the journal and carries no data, no LUN is partitioned, and every node needs at least
+    two LUNs. The journal LUN takes about 3% of the node's data LUN capacity, at least 2 GiB. This layout is required
+    for [growing the LUNs online](../kubernetes/operations/cluster/storage-arrays.md#growing-the-luns).
 
 !!! important
-    LUNs cannot be resized after a storage node uses them, and a LUN cannot be added to a running storage node yet.
-    Capacity is added with new storage nodes and their LUNs (see
-    [Operating on Storage Arrays](../kubernetes/operations/cluster/storage-arrays.md#adding-capacity)). Large thin
-    LUNs avoid the need for either.
+    Data LUNs that are used whole, with a dedicated journal LUN, can be grown online. A LUN is never shrunk. All data
+    devices grow by the same factor, the smallest growth of any data LUN, so grow every data LUN by the same factor. A LUN cannot be added to a running storage node yet. See
+    [Operating on Storage Arrays](../kubernetes/operations/cluster/storage-arrays.md#adding-capacity). Large thin
+    LUNs make either step rare.
 
 ## Erasure Coding Scheme
 
