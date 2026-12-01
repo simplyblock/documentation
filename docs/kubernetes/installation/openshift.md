@@ -187,7 +187,13 @@ from manifests built into the operator only when it is missing:
 | local-path-provisioner (v0.0.30) | a StorageClass uses the `rancher.io/local-path` provisioner | `spec.source.local.foundationDB.storageClassName` is empty |
 | CSI snapshot controller (v8.2.0) | `snapshot.storage.k8s.io/v1` is served                      | always, without holding the control plane                  |
 
-OpenShift ships its own snapshot controller, so the operator does not install one there.
+OpenShift ships its own snapshot controller, so the operator does not install one there. The same holds for the
+snapshot CRDs: OpenShift owns the API groups `snapshot.storage.k8s.io` and `groupsnapshot.storage.k8s.io`.
+
+Volume group snapshots (see
+[Snapshotting a Group of Volumes](../usage/snapshotting.md#snapshotting-a-group-of-volumes)) need the kinds of
+`groupsnapshot.storage.k8s.io`. OpenShift serves them from version 5.0. On OpenShift 4 they are not served by default,
+and simplyblock does not install them there.
 
 An add-on that is already present is left as it is. Every object the operator installs carries the label
 `storage.simplyblock.io/installed-prerequisite`, and no owner reference: add-ons are cluster-wide, other workloads
@@ -498,3 +504,12 @@ helm install simplyblock-operator simplyblock/simplyblock-operator \
     --set tls.provider=openshift \
     --set tls.mutual_enabled=false
 ```
+
+On OpenShift, the chart does not install the volume group snapshot CRDs. On OpenShift 4, they are installed with
+`--set snapshotcontroller.groupSnapshotCRDs=true`, and they have to be removed again before the cluster is upgraded
+to OpenShift 5.
+
+!!! warning
+    A cluster on OpenShift 4 that was installed with an earlier chart carries volume group snapshot CRDs that stop
+    the upgrade to OpenShift 5. See [Upgrading OpenShift to Version 5](../operations/cluster/openshift-upgrade.md) before
+    upgrading such a cluster.
