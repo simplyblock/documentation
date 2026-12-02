@@ -80,15 +80,12 @@ replicas and whether the component is essential.
 | `simplyblock-tasks`                  | No        | The asynchronous task runner for operations such as node addition, migration, and backup. Work is queued in FoundationDB, so a stopped task runner defers work instead of dropping it.                                                                  |
 | `simplyblock-monitoring`             | No        | Monitors and collectors for node health, volume I/O statistics, capacity, device health, and events.                                                                                                                                                    |
 | `simplyblock-admin-control`          | No        | A long-lived administrative pod with the control plane tooling.                                                                                                                                                                                         |
-| `simplyblock-minio`                  | No        | The object store the control plane keeps long-term data in.                                                                                                                                                                                             |
+| `simplyblock-prometheus`             | No        | The control plane's Prometheus, a `Prometheus` resource run by the prometheus-operator. It keeps 90 days of metrics, capped at 18 GB of its 20 GiB volume.                                                                                              |
 | `simplyblock-fdb-exporter`           | No        | Exports FoundationDB status as Prometheus metrics.                                                                                                                                                                                                      |
 
 In addition, the Helm chart installs the `simplyblock-operator`, which reconciles the simplyblock custom resources into
 Management API calls, and, depending on its values, the following components:
 
-- **Prometheus (`prometheus.enabled`):** [Prometheus](https://prometheus.io/){:target="_blank" rel="noopener"} with a
-  [Thanos](https://thanos.io/){:target="_blank" rel="noopener"} sidecar that stores the metrics the control plane
-  pushes.
 - **Reloader (`reloader.enabled`):** [Stakater Reloader](https://github.com/stakater/Reloader){:target="_blank" rel="noopener"}
   rolls the workloads that mount the FoundationDB cluster file when the coordinators move.
 - **Observability stack (`controlplane.observability.enabled`):** The optional logging and dashboard stack with
