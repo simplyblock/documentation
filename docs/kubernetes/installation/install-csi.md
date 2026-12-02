@@ -315,8 +315,100 @@ control plane runs. A storage cluster whose storage nodes run in this Kubernetes
 
 For every `StorageCluster`, the operator writes the cluster ID, the endpoint, and the cluster secret into the Secret
 `simplyblock-csi-secret-v2`, which the CSI driver reads. A consumer cluster that only uses a remote storage cluster
-has no `StorageCluster`, and the Secret is written from the Helm values described in
-[Installing With the Managed Profile](#installing-with-the-managed-profile).
+has no `StorageCluster`. Its storage clusters are declared in `spec.remoteClusters` on the `SimplyblockDriver`, as
+described in [Declaring Remote Storage Clusters](#declaring-remote-storage-clusters), or written from the Helm
+values described in [Installing With the Managed Profile](#installing-with-the-managed-profile).
+
+## Declaring Remote Storage Clusters
+
+A storage cluster whose Management API runs outside the Kubernetes cluster is declared in `spec.remoteClusters` on
+the `SimplyblockDriver`. The operator writes one entry per item into `simplyblock-csi-secret-v2`, each with its own
+endpoint, and reports per cluster whether the Management API accepts the cluster secret. This works the same for a
+Helm and an OperatorHub installation, and it is the only way for an OperatorHub installation, which has no chart
+values. Several storage clusters behind different Management APIs can be listed.
+
+The cluster secret of each storage cluster is kept in an ordinary Secret in the operator's namespace, under the key
+`cluster_secret`. Such a Secret can be managed by External Secrets or Sealed Secrets:
+
+```yaml title="Credentials of a remote storage cluster (eu-west-creds.yaml)"
+apiVersion: v1
+kind: Secret
+metadata:
+  name: eu-west-creds
+  namespace: simplyblock
+stringData:
+  cluster_secret: <CLUSTER-SECRET>
+```
+
+```yaml title="SimplyblockDriver with two remote storage clusters (excerpt)"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: SimplyblockDriver
+metadata:
+  name: simplyblock
+  namespace: simplyblock
+spec:
+  driverName: csi.simplyblock.io
+  remoteClusters:
+    - clusterID: 7c1e5b0a-2f4d-4c8e-9a61-0d3b5e7f1a22
+      endpoint: https://storage-api-eu.example.com
+      credentialsSecretRef:
+        name: eu-west-creds
+    - clusterID: 3f9a2d11-8b7c-4e05-b2d4-6a1c9e0f4b37
+      endpoint: https://storage-api-us.example.com
+      credentialsSecretRef:
+        name: us-east-creds
+```
+
+| Field                  | Description                                                                                        |
+|------------------------|----------------------------------------------------------------------------------------------------|
+| `clusterID`            | The storage cluster's UUID. Each one can be listed only once.                                      |
+| `endpoint`             | The base URL of the Management API, `http` or `https`.                                             |
+| `credentialsSecretRef` | A Secret in the operator's namespace that holds the cluster secret under the key `cluster_secret`. |
+
+An HTTPS endpoint must present a certificate from a publicly trusted CA, which is verified against the system trust
+store. The CSI driver uses the system trust store only with its own TLS turned off (`spec.tls.enableTLS: false`), as
+in [Installing With the Managed Profile](#installing-with-the-managed-profile). Endpoints with a privately signed
+certificate are not supported yet. The TLS mode is driver-wide: with TLS on, the CSI driver connects to every
+endpoint over HTTPS, and a storage cluster served over plain HTTP cannot be used.
+
+Each cluster is checked when the `SimplyblockDriver` or a referenced Secret changes, and every two minutes:
+
+```bash title="Checking the remote storage clusters"
+kubectl -n simplyblock get simplyblockdriver simplyblock
+kubectl -n simplyblock get simplyblockdriver simplyblock \
+  -o jsonpath='{range .status.remoteClusters[*]}{.clusterID}{"\t"}{.state}{"\t"}{.message}{"\n"}{end}'
+```
+
+The columns `REMOTECLUSTERS` and `CONNECTED` count the listed clusters and those that are `Connected`. The state of
+each cluster is in `status.remoteClusters`:
+
+| State                | Meaning                                                                                 | Entry in the CSI Secret |
+|----------------------|-----------------------------------------------------------------------------------------|-------------------------|
+| `Connected`          | The Management API accepted the cluster secret.                                         | Written                 |
+| `Unreachable`        | The Management API did not answer.                                                      | Written                 |
+| `Unauthorized`       | The Management API refused the cluster secret.                                          | Written                 |
+| `CredentialsMissing` | The Secret or its `cluster_secret` key does not exist.                                  | Not written             |
+| `Conflict`           | A local `StorageCluster` already manages this cluster ID. The local entry stays in use. | Not written             |
+
+An unreachable or unauthorized cluster still has its entry written, so a transient outage does not remove it, and it does not
+change the phase of the `SimplyblockDriver`. Every change of state is recorded as an event on the
+`SimplyblockDriver` (`RemoteClusterConnected`, `RemoteClusterUnreachable`, `RemoteClusterUnauthorized`,
+`RemoteClusterCredentialsMissing`, or `RemoteClusterConflict`).
+
+A rotated cluster secret is written into the CSI Secret within one reconcile of the changed Secret. The CSI driver
+reads the CSI Secret from a mounted volume, so a new or changed entry takes up to about a minute to reach it, and
+the first provisioning attempts on a just-added cluster fail and are retried.
+
+Removing an item from `spec.remoteClusters` removes its entry, and deleting the `SimplyblockDriver` removes the
+entries of every listed cluster. An entry is removed even while volumes on that cluster still exist. The volumes keep
+their data, but they cannot be provisioned, expanded, or deleted through the CSI driver, and a
+`RemoteClusterRemovedWithVolumes` warning event names them. Such a cluster is retired by adding the item back,
+deleting its claims, and removing the item again.
+
+!!! warning
+    Entries written into `simplyblock-csi-secret-v2` by hand are not kept. On a cluster with a local
+    `StorageCluster`, the next sync of that `StorageCluster` removes every entry that is neither local nor listed in
+    `spec.remoteClusters`. Remote storage clusters are declared in `spec.remoteClusters` instead.
 
 ## Multi-Cluster Storage Classes
 
