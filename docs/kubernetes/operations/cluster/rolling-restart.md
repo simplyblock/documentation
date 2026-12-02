@@ -78,8 +78,9 @@ immediately.
 
 A batch is a single storage node unless the cluster can afford a whole failure domain down at once. That is the case
 when `spec.enableFailureDomains` is set on the `StorageCluster`, every storage node is assigned to a domain, and there
-are at least as many domains as a stripe has chunks, data and parity together. Each domain then holds one chunk of a
-stripe at most, and the batch is the storage nodes of one failure domain.
+are more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of the cluster.
+Each domain then holds one chunk of a stripe at most, enough domains stay online while one is down, and the batch is
+the storage nodes of one failure domain. With a 2+1 scheme and a fault tolerance of one, that is four domains.
 
 `spec.maxConcurrentWorkerRestarts` of the `StorageCluster` limits a batch as well. With the field set, a batch covers
 that many workers of a failure domain at most, and the remaining nodes of the domain form the next batch. The storage

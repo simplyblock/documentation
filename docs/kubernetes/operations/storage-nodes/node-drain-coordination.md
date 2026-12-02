@@ -105,8 +105,9 @@ On a cluster with [failure domains](../cluster/failure-domains.md), a whole fail
 storage can afford. All workers of one domain can be in maintenance together, and at a fault tolerance of `1` no
 worker of a second domain enters maintenance until the first domain is back. This applies when three conditions hold:
 `spec.enableFailureDomains` is set, every storage node registered with the control plane is assigned to a domain, and
-there are at least as many domains as a stripe has chunks, data and parity together. With fewer domains, a domain
-holds more than one chunk of a stripe, and workers are counted individually.
+there are more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of the
+cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains. With fewer domains, taking a whole domain
+down would leave too few domains online, and workers are counted individually.
 
 The storage nodes of one domain are still shut down one after another, because the control plane takes one node
 through a shutdown at a time. A window therefore waits in `Holding` while another node of the cluster is being shut

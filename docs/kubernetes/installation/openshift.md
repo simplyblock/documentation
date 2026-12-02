@@ -333,8 +333,9 @@ How many storage workers are cordoned together during a MachineConfig rollout or
 `maxUnavailable` of `storage-<cluster>`. While storage nodes are being added, it is the number of nodes added in
 parallel. When the cluster is activated, it is set to what the storage can afford:
 
-- **With failure domains:** the number of workers in the largest failure domain, provided the cluster has at least as
-  many domains as a stripe has chunks, data and parity together.
+- **With failure domains:** the number of workers in the largest failure domain, provided the cluster has a spare
+  domain: more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of the
+  cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains.
 - **Otherwise:** the fault tolerance of the cluster, counted in workers. This includes a stretched cluster, where a
   failure domain is a site.
 
