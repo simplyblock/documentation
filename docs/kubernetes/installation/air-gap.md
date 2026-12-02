@@ -29,10 +29,9 @@ release, the operator deploys the following images. All of them are synchronized
 quay.io/simplyblock-io/fdb-kubernetes-operator:v2.13.0
 quay.io/simplyblock-io/fdb-kubernetes-monitor:7.3.63
 quay.io/simplyblock-io/foundationdb-exporter:3.1.0
-quay.io/simplyblock-io/minio:RELEASE.2024-01-16T16-07-38Z
-quay.io/simplyblock-io/minio-client:RELEASE.2024-01-16T16-06-34Z
 quay.io/simplyblock-io/prometheus:v2.51.0
-quay.io/simplyblock-io/thanos:v0.31.0
+quay.io/simplyblock-io/prometheus-operator:v0.95.2
+quay.io/simplyblock-io/prometheus-config-reloader:v0.95.2
 quay.io/simplyblock-io/snapshot-controller:v8.2.0
 quay.io/simplyblock-io/cert-manager-controller:v1.16.2
 quay.io/simplyblock-io/cert-manager-cainjector:v1.16.2
@@ -42,9 +41,9 @@ quay.io/simplyblock-io/local-path-provisioner:v0.0.30
 quay.io/simplyblock-io/busybox:1.37.0
 ```
 
-The add-on images (the snapshot controller, cert-manager, and the local path provisioner) are needed only for the
-add-ons the operator installs. For OpenShift, the ImageSetConfiguration for `oc-mirror` is described in
-[Air-Gapped Installation](openshift.md#air-gapped-installation).
+The add-on images (the snapshot controller, cert-manager, the local path provisioner, and the prometheus-operator with
+its config reloader) are needed only for the add-ons the operator installs. For OpenShift, the ImageSetConfiguration
+for `oc-mirror` is described in [Air-Gapped Installation](openshift.md#air-gapped-installation).
 
 ## Local Container Repository
 
