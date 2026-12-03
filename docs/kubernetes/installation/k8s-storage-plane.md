@@ -160,6 +160,17 @@ NVMe run. In a run with `enableLogicalBlockDevices`, it selects partitions over 
 A device that carries only what an earlier simplyblock cluster left on it is proposed again by either setting,
 without wiping.
 
+!!! warning "Changed default for block-device runs"
+    In earlier versions, a run with `enableLogicalBlockDevices` proposed empty partitions and whole disks together,
+    and the Helm chart set `enablePartitionedDevices` for every run. A run now proposes whole disks only, unless
+    `enablePartitionedDevices` is set to `true` in the Helm value `discovery.enablePartitionedDevices` or in
+    `spec.discover.enablePartitionedDevices` of the OperatorOps object. A values file that does not set the key is
+    affected after `helm upgrade`. Configurations that are already approved and running clusters are not changed.
+
+    A whole disk for the journal beside partitions requires the control plane image of the same release as the
+    operator. Older control plane images do not support that selection.
+
+
 The journal is requested with `spec.discover.enableJournalDevice` (Helm value `discovery.enableJournalDevice`). Set
 to `true`, the run dedicates one device of each worker to the journal and sets `enableJournalDevice` in the draft.
 With partitions, that device is one whole disk per worker, proposed beside the partitions, which must not be larger
