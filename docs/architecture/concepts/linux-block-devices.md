@@ -65,8 +65,8 @@ A partition can be used when the rest of its disk belongs to the operating syste
   `/dev/disk/by-partuuid/<PARTUUID>` or by serial (`sn configure --lblk --blk-names` or `--blk-serials`).
 
 The automatic discovery of the Simplyblock Operator (`enableLogicalBlockDevices`) proposes whole disks by default and
-refuses a disk that carries a partition table. With `enablePartitionedDevices`, it proposes partitions instead and
-no whole disk: one partition of each disk, the largest, which has to be empty. With `enableJournalDevice` in
+refuses a disk that carries a partition table. With `blockDeviceUnit: Partitions`, it proposes partitions instead
+and no whole disk: one partition of each disk, the largest, which has to be empty. With `enableJournalDevice` in
 addition, one whole disk per worker is proposed beside the partitions, as the dedicated journal device.
 
 A device that carries only what an earlier simplyblock cluster left on it is proposed again without wiping. This
@@ -141,6 +141,7 @@ setting of the other class has no use in it.
 | Discovery: `enableLogicalBlockDevices` (selects the Linux block class) | No   | Yes                 |
 | Discovery: `blockAllowList`, `blockDenyList`                           | No   | Yes                 |
 | Discovery: `enablePartitionedDevices`                                  | Yes  | Yes                 |
+| Discovery: `blockDeviceUnit` (whole disks or partitions)               | No   | Yes                 |
 | Discovery: `driveSizeRange`                                            | Yes  | Yes                 |
 | Device group: `devices.nvme` (PCI addresses)                           | Yes  | No                  |
 | Device group: `devices.block` (device paths)                           | No   | Yes                 |

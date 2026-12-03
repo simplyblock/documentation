@@ -113,7 +113,7 @@ spec:
 
 With Linux block devices, every device of a node carries a journal partition by default, and `enableJournalDevice`
 has the run dedicate one whole disk of each worker to the journal instead. The discovery proposes whole disks. With
-`enablePartitionedDevices`, it proposes partitions instead, one of each disk, for disks that are shared with the
+`blockDeviceUnit: Partitions`, it proposes partitions instead, one of each disk, for disks that are shared with the
 operating system, as described in
 [Linux Block Devices](../../architecture/concepts/linux-block-devices.md#partitions).
 

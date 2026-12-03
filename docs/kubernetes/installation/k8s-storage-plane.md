@@ -139,23 +139,29 @@ A run scans one class of device. The PCI filters select NVMe, which is the defau
 `enableLogicalBlockDevices`. A filter for the class the run is not scanning is refused rather than ignored, so a
 narrowed run is never silently un-narrowed.
 
-| Field                             | Class | Purpose                                                                          |
-|-----------------------------------|-------|----------------------------------------------------------------------------------|
-| `pcieAllowList`, `pcieDenyList`   | NVMe  | Select or exclude devices by PCI address.                                        |
-| `pcieModel`                       | NVMe  | Select by model string.                                                          |
-| `enableLogicalBlockDevices`       | Block | Scans Linux block devices instead of NVMe.                                       |
-| `blockAllowList`, `blockDenyList` | Block | Select or exclude devices by path, for example, `/dev/sdb`.                      |
-| `driveSizeRange`                  | Both  | For example, `1T-4T`.                                                            |
-| `enablePartitionedDevices`        | Both  | NVMe: includes devices that carry a partition table. Block: proposes partitions. |
+| Field                             | Class | Purpose                                                                  |
+|-----------------------------------|-------|--------------------------------------------------------------------------|
+| `pcieAllowList`, `pcieDenyList`   | NVMe  | Select or exclude devices by PCI address.                                |
+| `pcieModel`                       | NVMe  | Select by model string.                                                  |
+| `enableLogicalBlockDevices`       | Block | Scans Linux block devices instead of NVMe.                               |
+| `blockAllowList`, `blockDenyList` | Block | Select or exclude devices by path, for example, `/dev/sdb`.              |
+| `blockDeviceUnit`                 | Block | `Disks` (default) or `Partitions`: what the run proposes.                |
+| `driveSizeRange`                  | Both  | For example, `1T-4T`.                                                    |
+| `enablePartitionedDevices`        | Both  | Includes a disk that carries a stale partition table and takes it whole. |
 
-The meaning of `enablePartitionedDevices` depends on the class. In an NVMe run, a device that carries a partition
-table is reported and then taken whole. The Helm value `discovery.enablePartitionedDevices` is on by default for an
-NVMe run. In a run with `enableLogicalBlockDevices`, it selects partitions over whole disks and is off by default:
+A run with `enableLogicalBlockDevices` proposes either whole disks or partitions, never both, as set by
+`blockDeviceUnit` (Helm value `discovery.blockDeviceUnit`). The field is refused in an NVMe run, which takes every
+device whole.
 
-| `enablePartitionedDevices` | Devices proposed by a run with `enableLogicalBlockDevices`                       |
-|----------------------------|----------------------------------------------------------------------------------|
-| Off                        | Whole disks, and no partition. A disk that carries a partition table is refused. |
-| On                         | Partitions, and no whole disk: one empty partition of each disk, the largest.    |
+| `blockDeviceUnit` | Devices proposed by a run with `enableLogicalBlockDevices`                       |
+|-------------------|----------------------------------------------------------------------------------|
+| `Disks` or unset  | Whole disks, and no partition. A disk that carries a partition table is refused. |
+| `Partitions`      | Partitions, and no whole disk: one empty partition of each disk, the largest.    |
+
+`enablePartitionedDevices` includes a disk whose only problem is a stale partition table, and the disk is taken
+whole. It applies to an NVMe run and to a run of whole disks, and has no effect with `blockDeviceUnit: Partitions`.
+The Helm value `discovery.enablePartitionedDevices` is on by default for an NVMe run and off for a run with
+`enableLogicalBlockDevices`.
 
 A device that carries only what an earlier simplyblock cluster left on it is proposed again by either setting,
 without wiping.
@@ -163,8 +169,8 @@ without wiping.
 !!! warning "Changed default for block-device runs"
     In earlier versions, a run with `enableLogicalBlockDevices` proposed empty partitions and whole disks together,
     and the Helm chart set `enablePartitionedDevices` for every run. A run now proposes whole disks only, unless
-    `enablePartitionedDevices` is set to `true` in the Helm value `discovery.enablePartitionedDevices` or in
-    `spec.discover.enablePartitionedDevices` of the OperatorOps object. A values file that does not set the key is
+    `blockDeviceUnit` is set to `Partitions` in the Helm value `discovery.blockDeviceUnit` or in
+    `spec.discover.blockDeviceUnit` of the OperatorOps object. A values file that does not set the key is
     affected after `helm upgrade`. Configurations that are already approved and running clusters are not changed.
 
     A whole disk for the journal beside partitions requires the control plane image of the same release as the
