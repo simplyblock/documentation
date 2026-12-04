@@ -83,7 +83,9 @@ endpoint must meet two conditions:
 - **Its certificate is trusted by the consumer cluster.** The Management API's own certificate names only its
   in-cluster Service, so the exposed endpoint serves a certificate for its external hostname. With the installation
   below, the CSI driver verifies that certificate against the system trust store of its image, so a publicly
-  trusted certificate is required.
+  trusted certificate is required. A storage cluster declared in `spec.remoteClusters` can instead name the private
+  CA that signs the certificate, as described in
+  [Remote Storage Clusters With a Private CA](#remote-storage-clusters-with-a-private-ca).
 - **It satisfies the Management API's mutual TLS, when that is on.** With `tls.mutual_enabled` set on the storage
   cluster, which is the default, the Management API accepts only clients that present a certificate issued by the
   storage cluster's CA. The exposing component then connects to it with such a client certificate, as described below.
@@ -111,9 +113,10 @@ consumer cluster                          storage cluster
                                                                cert
 ```
 
-- **Hop 1, from the consumer cluster to the ingress:** ordinary HTTPS. The ingress presents its publicly trusted
-  certificate, and the consumer cluster presents none. The consumer cluster authenticates to the Management API with
-  the storage cluster's cluster secret, which the CSI driver sends with every request and the ingress passes on.
+- **Hop 1, from the consumer cluster to the ingress:** ordinary HTTPS. The ingress presents its certificate, which
+  is publicly trusted or signed by the CA named in `caBundleSecretRef`, and the consumer cluster presents none. The
+  consumer cluster authenticates to the Management API with the storage cluster's cluster secret, which the CSI
+  driver sends with every request and the ingress passes on.
 - **Hop 2, from the ingress to the Management API:** HTTPS with mutual TLS. The ingress presents the client
   certificate below, and verifies the Management API against the storage cluster's CA.
 
@@ -359,17 +362,21 @@ spec:
         name: us-east-creds
 ```
 
-| Field                  | Description                                                                                        |
-|------------------------|----------------------------------------------------------------------------------------------------|
-| `clusterID`            | The storage cluster's UUID. Each one can be listed only once.                                      |
-| `endpoint`             | The base URL of the Management API, `http` or `https`.                                             |
-| `credentialsSecretRef` | A Secret in the operator's namespace that holds the cluster secret under the key `cluster_secret`. |
+| Field                  | Description                                                                                                                                                                                                                |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `clusterID`            | The storage cluster's UUID. Each one can be listed only once.                                                                                                                                                              |
+| `endpoint`             | The base URL of the Management API, `http` or `https`.                                                                                                                                                                     |
+| `credentialsSecretRef` | A Secret in the operator's namespace that holds the cluster secret under the key `cluster_secret`.                                                                                                                         |
+| `caBundleSecretRef`    | Optional. A Secret in the operator's namespace that holds the PEM CA bundle for the endpoint, under `key` (default `ca.crt`). See [Remote Storage Clusters With a Private CA](#remote-storage-clusters-with-a-private-ca). |
 
-An HTTPS endpoint must present a certificate from a publicly trusted CA, which is verified against the system trust
-store. The CSI driver uses the system trust store only with its own TLS turned off (`spec.tls.enableTLS: false`), as
-in [Installing With the Managed Profile](#installing-with-the-managed-profile). Endpoints with a privately signed
-certificate are not supported yet. The TLS mode is driver-wide: with TLS on, the CSI driver connects to every
-endpoint over HTTPS, and a storage cluster served over plain HTTP cannot be used.
+Without `caBundleSecretRef`, an HTTPS endpoint must present a certificate from a publicly trusted CA, which is
+verified against the system trust store. The CSI driver uses the system trust store only with its own TLS turned off
+(`spec.tls.enableTLS: false`), as in [Installing With the Managed Profile](#installing-with-the-managed-profile). The
+TLS mode is driver-wide: with TLS on, the CSI driver connects to every endpoint over HTTPS, and a storage cluster
+served over plain HTTP cannot be used. An endpoint whose certificate a private CA signs is declared with
+`caBundleSecretRef`, as described in
+[Remote Storage Clusters With a Private CA](#remote-storage-clusters-with-a-private-ca). The driver's TLS mode does
+not apply to such a cluster.
 
 Each cluster is checked when the `SimplyblockDriver` or a referenced Secret changes, and every two minutes:
 
@@ -388,12 +395,13 @@ each cluster is in `status.remoteClusters`:
 | `Unreachable`        | The Management API did not answer.                                                      | Written                 |
 | `Unauthorized`       | The Management API refused the cluster secret.                                          | Written                 |
 | `CredentialsMissing` | The Secret or its `cluster_secret` key does not exist.                                  | Not written             |
+| `CABundleInvalid`    | The CA bundle Secret or its key does not exist, or the bundle is not usable.            | Not written, see below  |
 | `Conflict`           | A local `StorageCluster` already manages this cluster ID. The local entry stays in use. | Not written             |
 
 An unreachable or unauthorized cluster still has its entry written, so a transient outage does not remove it, and it does not
 change the phase of the `SimplyblockDriver`. Every change of state is recorded as an event on the
 `SimplyblockDriver` (`RemoteClusterConnected`, `RemoteClusterUnreachable`, `RemoteClusterUnauthorized`,
-`RemoteClusterCredentialsMissing`, or `RemoteClusterConflict`).
+`RemoteClusterCredentialsMissing`, `RemoteClusterCABundleInvalid`, or `RemoteClusterConflict`).
 
 A rotated cluster secret is written into the CSI Secret within one reconcile of the changed Secret. The CSI driver
 reads the CSI Secret from a mounted volume, so a new or changed entry takes up to about a minute to reach it, and
@@ -409,6 +417,67 @@ deleting its claims, and removing the item again.
     Entries written into `simplyblock-csi-secret-v2` by hand are not kept. On a cluster with a local
     `StorageCluster`, the next sync of that `StorageCluster` removes every entry that is neither local nor listed in
     `spec.remoteClusters`. Remote storage clusters are declared in `spec.remoteClusters` instead.
+
+### Remote Storage Clusters With a Private CA
+
+A Management API whose certificate a private CA signs, for example, an ingress certificate issued by an internal
+cert-manager issuer, is declared with `caBundleSecretRef`. It names a Secret in the operator's namespace that holds
+the PEM CA bundle, and the key of that bundle, which defaults to `ca.crt`, the key cert-manager writes. The Secret is
+created from the certificate of the CA that signs the ingress certificate:
+
+```bash title="CA bundle of a remote storage cluster"
+kubectl -n simplyblock create secret generic eu-west-ca --from-file=ca.crt=eu-west-ca.pem
+```
+
+```yaml title="SimplyblockDriver with a remote storage cluster behind a private CA (excerpt)"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: SimplyblockDriver
+metadata:
+  name: simplyblock
+  namespace: simplyblock
+spec:
+  driverName: csi.simplyblock.io
+  remoteClusters:
+    - clusterID: 7c1e5b0a-2f4d-4c8e-9a61-0d3b5e7f1a22
+      endpoint: https://storage-api-eu.example.com
+      credentialsSecretRef:
+        name: eu-west-creds
+      caBundleSecretRef:
+        name: eu-west-ca
+        key: ca.crt   # the default
+```
+
+The following rules apply:
+
+- **HTTPS only:** `caBundleSecretRef` requires an `https://` endpoint. Any other endpoint is rejected with the
+  message `caBundleSecretRef requires an https endpoint`.
+- **Only this bundle is trusted:** the operator and the CSI driver (controller plugin, node plugin, and MDS proxy)
+  verify the endpoint's certificate against this bundle alone. Neither the system trust store nor the CA of the local
+  control plane is used for this cluster, and the driver's `spec.tls` settings do not apply to it. The endpoint is
+  used as written.
+- **No client certificate:** no client certificate is presented to the endpoint. A Management API that requires
+  mutual TLS cannot be reached directly. Instead, an ingress or gateway in front of it terminates the TLS connection
+  and presents the client certificate to the Management API, as described in
+  [Presenting a Client Certificate to the Management API](#presenting-a-client-certificate-to-the-management-api).
+- **Certificates only:** the bundle may contain only `CERTIFICATE` PEM blocks, and at most 64 KiB. A bundle with a
+  private key or any other block is refused.
+
+The bundle is copied into the cluster's entry in `simplyblock-csi-secret-v2`. If the Secret or its key does not
+exist, or the bundle does not parse, the cluster is reported as `CABundleInvalid` with the reason in
+`status.remoteClusters[].message`, and the event `RemoteClusterCABundleInvalid` is recorded. No entry is written for
+the cluster. An entry written before, with a previous bundle, is kept, so a broken update does not remove a working
+cluster.
+
+A CA bundle is rotated by updating its Secret. The operator rewrites the cluster's entry, and the CSI plugins use the
+new bundle once the kubelet has synced the CSI Secret into their volume, usually after one to two minutes. The plugins
+are not restarted. To rotate a CA without an interruption, the bundle first contains the old and the new CA
+certificate, the endpoint then switches to a certificate from the new CA, and the old CA certificate is removed last:
+
+```bash title="CA bundle with the old and the new CA"
+cat eu-west-ca.pem eu-west-ca-new.pem > eu-west-ca-bundle.pem
+kubectl -n simplyblock create secret generic eu-west-ca --from-file=ca.crt=eu-west-ca-bundle.pem \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
 
 ## Multi-Cluster Storage Classes
 
