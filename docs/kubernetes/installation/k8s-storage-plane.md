@@ -164,7 +164,8 @@ The Helm value `discovery.enablePartitionedDevices` is on by default for an NVMe
 `enableLogicalBlockDevices`.
 
 A device that carries only what an earlier simplyblock cluster left on it is proposed again by either setting,
-without wiping.
+without wiping. A device that a running process holds open, such as a device of a running storage node, is never
+proposed.
 
 !!! warning "Changed default for block-device runs"
     In earlier versions, a run with `enableLogicalBlockDevices` proposed empty partitions and whole disks together,

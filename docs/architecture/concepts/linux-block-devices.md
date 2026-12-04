@@ -73,6 +73,10 @@ A device that carries only what an earlier simplyblock cluster left on it is pro
 applies to a partition with simplyblock data, and to a whole disk on which every partition is the journal or data
 partition of an earlier cluster.
 
+A device that a running process holds open is never proposed, whatever it carries. This keeps the devices of a
+running storage node out of every run, including a run in another namespace that scans the same worker. The check
+applies to each device on its own: a partition is still proposed when another partition of the same disk is in use.
+
 ### Journal
 
 The journal of a storage node is carved from the node's own devices by default. Every selected device, a whole disk
