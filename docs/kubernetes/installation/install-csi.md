@@ -362,12 +362,12 @@ spec:
         name: us-east-creds
 ```
 
-| Field                  | Description                                                                                                                                                                                                                |
-|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `clusterID`            | The storage cluster's UUID. Each one can be listed only once.                                                                                                                                                              |
-| `endpoint`             | The base URL of the Management API, `http` or `https`.                                                                                                                                                                     |
-| `credentialsSecretRef` | A Secret in the operator's namespace that holds the cluster secret under the key `cluster_secret`.                                                                                                                         |
-| `caBundleSecretRef`    | Optional. A Secret in the operator's namespace that holds the PEM CA bundle for the endpoint, under `key` (default `ca.crt`). See [Remote Storage Clusters With a Private CA](#remote-storage-clusters-with-a-private-ca). |
+| Field                  | Description                                                                                                                                                                                                       |
+|------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `clusterID`            | The storage cluster's UUID. Each one can be listed only once.                                                                                                                                                     |
+| `endpoint`             | The base URL of the Management API, `http` or `https`.                                                                                                                                                            |
+| `credentialsSecretRef` | A Secret in the operator's namespace that holds the cluster secret under the key `cluster_secret`.                                                                                                                |
+| `caBundleSecretRef`    | Optional. A Secret in the operator's namespace that holds the PEM CA bundle for the endpoint under the key `ca.crt`. See [Remote Storage Clusters With a Private CA](#remote-storage-clusters-with-a-private-ca). |
 
 Without `caBundleSecretRef`, an HTTPS endpoint must present a certificate from a publicly trusted CA, which is
 verified against the system trust store. The CSI driver uses the system trust store only with its own TLS turned off
@@ -389,19 +389,18 @@ kubectl -n simplyblock get simplyblockdriver simplyblock \
 The columns `REMOTECLUSTERS` and `CONNECTED` count the listed clusters and those that are `Connected`. The state of
 each cluster is in `status.remoteClusters`:
 
-| State                | Meaning                                                                                 | Entry in the CSI Secret |
-|----------------------|-----------------------------------------------------------------------------------------|-------------------------|
-| `Connected`          | The Management API accepted the cluster secret.                                         | Written                 |
-| `Unreachable`        | The Management API did not answer.                                                      | Written                 |
-| `Unauthorized`       | The Management API refused the cluster secret.                                          | Written                 |
-| `CredentialsMissing` | The Secret or its `cluster_secret` key does not exist.                                  | Not written             |
-| `CABundleInvalid`    | The CA bundle Secret or its key does not exist, or the bundle is not usable.            | Not written, see below  |
-| `Conflict`           | A local `StorageCluster` already manages this cluster ID. The local entry stays in use. | Not written             |
+| State                | Meaning                                                                                                             | Entry in the CSI Secret |
+|----------------------|---------------------------------------------------------------------------------------------------------------------|-------------------------|
+| `Connected`          | The Management API accepted the cluster secret.                                                                     | Written                 |
+| `Unreachable`        | The Management API did not answer.                                                                                  | Written                 |
+| `Unauthorized`       | The Management API refused the cluster secret.                                                                      | Written                 |
+| `CredentialsMissing` | The Secret or its `cluster_secret` key does not exist, or the CA bundle Secret holds no certificate under `ca.crt`. | Not written             |
+| `Conflict`           | A local `StorageCluster` already manages this cluster ID. The local entry stays in use.                             | Not written             |
 
 An unreachable or unauthorized cluster still has its entry written, so a transient outage does not remove it, and it does not
 change the phase of the `SimplyblockDriver`. Every change of state is recorded as an event on the
 `SimplyblockDriver` (`RemoteClusterConnected`, `RemoteClusterUnreachable`, `RemoteClusterUnauthorized`,
-`RemoteClusterCredentialsMissing`, `RemoteClusterCABundleInvalid`, or `RemoteClusterConflict`).
+`RemoteClusterCredentialsMissing`, or `RemoteClusterConflict`).
 
 A rotated cluster secret is written into the CSI Secret within one reconcile of the changed Secret. The CSI driver
 reads the CSI Secret from a mounted volume, so a new or changed entry takes up to about a minute to reach it, and
@@ -422,7 +421,7 @@ deleting its claims, and removing the item again.
 
 A Management API whose certificate a private CA signs, for example, an ingress certificate issued by an internal
 cert-manager issuer, is declared with `caBundleSecretRef`. It names a Secret in the operator's namespace that holds
-the PEM CA bundle, and the key of that bundle, which defaults to `ca.crt`, the key cert-manager writes. The Secret is
+the PEM CA bundle under the key `ca.crt`, the key cert-manager writes. The Secret is
 created from the certificate of the CA that signs the ingress certificate:
 
 ```bash title="CA bundle of a remote storage cluster"
@@ -444,13 +443,12 @@ spec:
         name: eu-west-creds
       caBundleSecretRef:
         name: eu-west-ca
-        key: ca.crt   # the default
 ```
 
 The following rules apply:
 
-- **HTTPS only:** `caBundleSecretRef` requires an `https://` endpoint. Any other endpoint is rejected with the
-  message `caBundleSecretRef requires an https endpoint`.
+- **HTTPS endpoints:** the bundle verifies an `https://` endpoint. An `http://` endpoint has no certificate to verify,
+  so the bundle has no effect on it.
 - **Only this bundle is trusted:** the operator and the CSI driver (controller plugin, node plugin, and MDS proxy)
   verify the endpoint's certificate against this bundle alone. Neither the system trust store nor the CA of the local
   control plane is used for this cluster, and the driver's `spec.tls` settings do not apply to it. The endpoint is
@@ -459,12 +457,10 @@ The following rules apply:
   mutual TLS cannot be reached directly. Instead, an ingress or gateway in front of it terminates the TLS connection
   and presents the client certificate to the Management API, as described in
   [Presenting a Client Certificate to the Management API](#presenting-a-client-certificate-to-the-management-api).
-- **Certificates only:** the bundle may contain only `CERTIFICATE` PEM blocks, and at most 64 KiB. A bundle with a
-  private key or any other block is refused.
 
-The bundle is copied into the cluster's entry in `simplyblock-csi-secret-v2`. If the Secret or its key does not
-exist, or the bundle does not parse, the cluster is reported as `CABundleInvalid` with the reason in
-`status.remoteClusters[].message`, and the event `RemoteClusterCABundleInvalid` is recorded. No entry is written for
+The bundle is copied into the cluster's entry in `simplyblock-csi-secret-v2`. If the Secret does not exist, or it
+holds no PEM certificate under `ca.crt`, the cluster is reported as `CredentialsMissing` with the reason in
+`status.remoteClusters[].message`, and the event `RemoteClusterCredentialsMissing` is recorded. No entry is written for
 the cluster. An entry written before, with a previous bundle, is kept, so a broken update does not remove a working
 cluster.
 
