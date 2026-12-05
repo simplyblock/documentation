@@ -194,7 +194,7 @@ In addition to the common operation events, a cluster operation emits the follow
 | `StripeNodesNotReady`   | An activation waits because the cluster has fewer storage nodes than its stripe needs.              |
 | `PeerNodeNotOnline`     | A rolling restart holds, because a peer node is not online.                                         |
 | `BatchShortened`        | A rolling restart ended a batch at the nodes already down.                                          |
-| `NodeRestarted`         | A rolling restart advanced to the next node.                                                        |
+| `NodeRestarted`         | A rolling restart brought a node back online. A batch reports one event per node.                   |
 | `NodeCurrent`           | An `OutOfDate` rolling restart passed over a node that already runs its desired images.             |
 | `ImageMismatch`         | A node came back from a rolling restart on images other than its desired ones, so the walk stopped. |
 | `TaskCanceled`          | The task named by a `CancelTask` operation is no longer running.                                    |

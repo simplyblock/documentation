@@ -345,9 +345,10 @@ How many storage workers are cordoned together during a MachineConfig rollout or
 parallel. When the cluster is activated, it is set to what the storage can afford:
 
 - **With failure domains:** the number of workers in the largest failure domains, as many domains as the fault
-  tolerance of the cluster. At a fault tolerance of one, that is the largest domain. This applies when the cluster has
-  a spare domain: more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of
-  the cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains.
+  tolerance of the cluster. At a fault tolerance of one, that is the largest domain. This applies when the scheme
+  has at least one parity chunk and the cluster has a spare domain: more domains than a stripe has chunks, data and
+  parity together, by at least the fault tolerance of the cluster. With a 2+1 scheme and a fault tolerance of one,
+  that is four domains.
 - **Otherwise:** the fault tolerance of the cluster, counted in workers. This includes a stretched cluster, where a
   failure domain is a site, and a cluster with synchronous replication.
 
@@ -370,7 +371,7 @@ The patch is applied before the first storage node is added. The value is read w
 
 ```bash title="Reading the value and the recorded limit of the storage pool"
 oc get machineconfigpool storage-<cluster> \
-    -o jsonpath='{.spec.maxUnavailable}{" inherited="}{.metadata.annotations.storage\.simplyblock\.io/inherited-max-unavailable}{"\n"}'
+    -o jsonpath='{.spec.maxUnavailable}{" inherited="}{.metadata.annotations.storage\.simplyblock\.io/inherited-max-unavailable}{" inherited-percent="}{.metadata.annotations.storage\.simplyblock\.io/inherited-max-unavailable-percent}{"\n"}'
 ```
 
 !!! note

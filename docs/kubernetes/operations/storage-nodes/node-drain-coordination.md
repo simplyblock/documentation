@@ -105,11 +105,12 @@ kubectl get storagecluster simplyblock-cluster -n simplyblock \
 
 On a cluster with [failure domains](../cluster/failure-domains.md), a whole failure domain is one unit of what the
 storage can afford. All workers of one domain can be in maintenance together, and at a fault tolerance of `1` no
-worker of a second domain enters maintenance until the first domain is back. This applies when three conditions hold:
-`spec.enableFailureDomains` is set, every storage node registered with the control plane is assigned to a domain, and
-there are more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of the
-cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains. With fewer domains, taking a whole domain
-down would leave too few domains online, and workers are counted individually.
+worker of a second domain enters maintenance until the first domain is back. This applies when four conditions hold:
+`spec.enableFailureDomains` is set, every storage node registered with the control plane is assigned to a domain, the
+scheme has at least one parity chunk, and there are more domains than a stripe has chunks, data and parity together,
+by at least the fault tolerance of the cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains.
+With fewer domains, taking a whole domain down would leave too few domains online, and workers are counted
+individually.
 
 The storage nodes of one domain are still shut down one after another, because the control plane takes one node
 through a shutdown at a time. A window therefore waits in `Holding` while another node of the cluster is being shut
@@ -121,11 +122,20 @@ domain stays cordoned, with its drain blocked by the `PodDisruptionBudget`, unti
 ### Cluster State
 
 Like the other node operations, a maintenance window holds with a `ClusterNotReady` event while the cluster is not
-`active` or is rebalancing. One exception exists on a cluster where a failure domain is the unit: a window is admitted
-to a `degraded` cluster when the cluster is degraded by the window's own failure domain alone. This is the case when a
-storage node of that domain is down, no storage node of another domain is, and no device of another domain is
-`unavailable`, `failed`, `read_only`, or `cannot_allocate`. Without the exception, the first worker of a domain to go
-down would hold back every other worker of the same domain.
+`active` or is rebalancing. Two exceptions admit a window to a `degraded` cluster:
+
+- **The window's own failure domain is down.** On a cluster where a failure domain is the unit, a window is admitted
+  when a storage node of its own domain is down, no storage node of another domain is, and no device of another
+  domain is out. Without this, the first worker of a domain to go down would hold back every other worker of the
+  same domain.
+- **A device of the window's own host is out.** On every cluster, a window is admitted when a device of its own
+  host is out and nothing else is, neither a device nor a storage node elsewhere. This is the host that has to be
+  drained for the device to be replaced. Where a failure domain is the unit, the device may be on any host of the
+  window's domain.
+
+A device is out when it holds data and does not serve it, for example, in the status `unavailable`, `failed`,
+`removed`, `read_only`, or `cannot_allocate`. A device that is `new` or `failed_and_migrated` holds no data and is
+not counted.
 
 ## Aborting a Maintenance Window
 

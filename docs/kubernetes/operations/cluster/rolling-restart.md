@@ -115,8 +115,9 @@ immediately.
 ## Batches
 
 A batch is a single storage node unless the cluster can afford a whole failure domain down at once. That is the case
-when `spec.enableFailureDomains` is set on the `StorageCluster`, every storage node is assigned to a domain, and there
-are more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of the cluster.
+when `spec.enableFailureDomains` is set on the `StorageCluster`, every storage node is assigned to a domain, the scheme
+has at least one parity chunk, and there are more domains than a stripe has chunks, data and parity together, by at
+least the fault tolerance of the cluster.
 Each domain then holds one chunk of a stripe at most, enough domains stay online while one is down, and the batch is
 the storage nodes of one failure domain. With a 2+1 scheme and a fault tolerance of one, that is four domains.
 

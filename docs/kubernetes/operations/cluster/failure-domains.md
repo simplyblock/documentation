@@ -188,7 +188,8 @@ On such a cluster:
   [Coordinated Worker Node Drain](../storage-nodes/node-drain-coordination.md#failure-domains).
 - **Rolling restart:** the storage nodes of one failure domain are restarted as one batch. See
   [Rolling Restart](rolling-restart.md#batches).
-- **OpenShift:** the MachineConfigPool of the storage nodes is sized to the workers of one failure domain. See
+- **OpenShift:** the MachineConfigPool of the storage nodes is sized to the workers of as many failure domains as
+  the fault tolerance of the cluster, which is one domain at a fault tolerance of one. See
   [OpenShift](../../installation/openshift.md#workers-updated-at-once).
 
 Without a spare domain, storage nodes are taken one at a time, as on a cluster without failure
