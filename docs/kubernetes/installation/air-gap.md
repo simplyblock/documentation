@@ -20,6 +20,9 @@ information.
 The general installation instructions are similar to non-air-gapped installations, with the need to update the
 container download locations to point to the local container repository.
 
+cert-manager must be installed before the operator, unless TLS is disabled. See
+[Install Simplyblock Operator](k8s-control-plane.md#prerequisites).
+
 ## Images Deployed by the Operator
 
 Besides the operator, the control plane (sbcli), and the storage plane (Ultra), whose tags follow the installed
@@ -39,7 +42,34 @@ quay.io/simplyblock-io/cert-manager-webhook:v1.16.2
 quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
 quay.io/simplyblock-io/local-path-provisioner:v0.0.30
 quay.io/simplyblock-io/busybox:1.37.0
+quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta6
+quay.io/simplyblock-io/spdkcsi:v26.4.0-beta6
+quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta6
+quay.io/simplyblock-io/numa-resource-plugin:v1.0.0
+quay.io/simplyblock-io/csi-provisioner:v5.1.0
+quay.io/simplyblock-io/csi-attacher:v4.7.0
+quay.io/simplyblock-io/csi-snapshotter:v8.2.0
+quay.io/simplyblock-io/csi-snapshotter:v8.4.0
+quay.io/simplyblock-io/csi-snapshotter:v8.7.0
+quay.io/simplyblock-io/csi-external-health-monitor-controller:v0.14.0
+quay.io/simplyblock-io/csi-node-driver-registrar:v2.12.0
+quay.io/simplyblock-io/csi-resizer:v1.14.0
+quay.io/simplyblock-io/csi-addons-k8s-sidecar:v0.15.0
+quay.io/simplyblock-io/kubectl:1.34.1
+quay.io/simplyblock-io/alpine:3.20
+quay.io/simplyblock-io/alpine-tools:3.21.3
+quay.io/simplyblock-io/ubuntu:22.04
+quay.io/simplyblock-io/fluentd-kubernetes-daemonset:v1.17.1-debian-graylog-1.2
+quay.io/simplyblock-io/talosctl:v1.14.3
 ```
+
+The `kubectl`, `alpine`, `alpine-tools`, and
+`ubuntu` images run the jobs that prepare a worker for a storage node, and `fluentd` runs beside every storage node.
+The `talosctl` image is needed only on Talos.
+
+Prometheus stores the control plane's metrics, such as capacity and I/O statistics, and is always installed, even when
+`enableMonitoring` is `false`. One `csi-snapshotter` is used, chosen by the group snapshot API the cluster serves. The
+CSI-Addons sidecar is needed only with `enableCSIAddons`.
 
 The add-on images (the snapshot controller, cert-manager, the local path provisioner, and the prometheus-operator with
 its config reloader) are needed only for the add-ons the operator installs. For OpenShift, the ImageSetConfiguration
