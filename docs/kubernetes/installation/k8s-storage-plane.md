@@ -125,6 +125,7 @@ kubectl -n simplyblock get operatorops discover-rack-b -w
 | `failureDomainLabel`      | Node label           | The label whose value becomes each worker's failure domain. Defaults to `topology.kubernetes.io/zone`, see [Failure Domains](#failure-domains).  |
 | `enableFailureDomains`    | On / off / unset     | Overrides whether the draft proposes failure-domain mode, see [Failure Domains](#failure-domains). Unset lets the run decide from the topology.  |
 | `deviceFilter`            | —                    | Narrows the devices that reach the draft, see below.                                                                                             |
+| `network`                 | Network mode         | Overrides the network discovery would draft, for example, `spdkOnHostNetwork: true` on workers without a data NIC.                               |
 | `clusterRef`              | —                    | Writes a growth draft for an existing cluster instead of a new one.                                                                              |
 
 `workers` and `nodeSelector` are mutually exclusive; a run that carries both is refused.
@@ -236,25 +237,25 @@ and which of them can change later are explained in [Cluster Deployment Options]
     destructive: it formats every device the document lists before a storage node takes it. Both are reasons the
     approval is a deliberate step rather than a formality.
 
-| Field                                                         | Value                               | Purpose                                                                                                                              |
-|---------------------------------------------------------------|-------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| `name`                                                        | Required, at most 63 characters     | Name of the `StorageCluster`. Discovery proposes `<draft name>-cluster`.                                                             |
-| `maxSubsystemCount`                                           | Required, 10 to 500                 | NVMe subsystems the cluster serves.                                                                                                  |
-| `vcpuCount`                                                   | Required, at least 4                | vCPUs per storage node. Discovery proposes 10% of a socket, at least 5, see [vCPU Count](#vcpu-count).                               |
-| `minHugePagesSize`                                            | For example, `16G`                  | Minimum huge page memory per storage node.                                                                                           |
-| `stripe`                                                      | `dataChunks` and `parityChunks`     | The [erasure coding scheme](../../deployment-preparation/erasure-coding-scheme.md). Allowed: 1+0, 1+1, 2+1, 4+1, 1+2, 2+2, 4+2.      |
-| `fabricType`                                                  | For example, `tcp`                  | The NVMe-oF transport.                                                                                                               |
-| `enableDriveFormat`                                           | Off                                 | Formats every listed device. **Destructive.**                                                                                        |
-| `enableJournalDevice`                                         | Off                                 | Dedicates each worker's smallest NVMe device to the journal manager.                                                                 |
-| `socketsToUse`, `nodesPerSocket`                              | Up to 16 sockets, 1 to 8 nodes each | How many storage nodes run per worker. Empty `socketsToUse` means socket 0 only.                                                     |
-| `nodeProvisioningBudget`                                      | At least 1                          | How many workers are provisioned in parallel, see [Parallel Storage Node Addition](../operations/scaling/parallel-node-addition.md). |
-| `enableChecksumValidation`, `enableAtomicity4K`               | Off                                 | Data integrity. `enableAtomicity4K` requires checksum validation.                                                                    |
-| `enableFailureDomains`                                        | Off                                 | Spreads data across failure domains, see [below](#failure-domains).                                                                  |
-| `enableNodeAffinity`                                          | Off                                 | Keeps a volume's data on the node that owns it, see [Configuring Node Affinity](../operations/cluster/node-affinity.md).             |
-| `kms`                                                         | —                                   | External KMS for volume encryption keys, see [Securing the Control Plane](security.md#external-key-management-kms).                  |
-| `backup`                                                      | —                                   | The S3 store backups go to, see [Backup and Recovery](../operations/data-protection/backup-recovery.md).                             |
-| `ports`                                                       | —                                   | Overrides the NVMe-oF, RPC, and node-agent ports.                                                                                    |
-| `tolerations`, `containerResources`, `initContainerResources` | —                                   | Placement and sizing of the storage node workload.                                                                                   |
+| Field                                                         | Value                               | Purpose                                                                                                                                                                                  |
+|---------------------------------------------------------------|-------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`                                                        | Required, at most 63 characters     | Name of the `StorageCluster`. Discovery proposes `<draft name>-cluster`.                                                                                                                 |
+| `maxSubsystemCount`                                           | Required, 10 to 500                 | NVMe subsystems the cluster serves.                                                                                                                                                      |
+| `vcpuCount`                                                   | Required, at least 4                | vCPUs per storage node. Discovery proposes 10% of a socket, at least 5, see [vCPU Count](#vcpu-count).                                                                                   |
+| `minHugePagesSize`                                            | For example, `16G`                  | Minimum huge page memory per storage node.                                                                                                                                               |
+| `stripe`                                                      | `dataChunks` and `parityChunks`     | The [erasure coding scheme](../../deployment-preparation/erasure-coding-scheme.md). Allowed: 1+0, 1+1, 2+1, 4+1, 1+2, 2+2, 4+2.                                                          |
+| `fabricType`                                                  | For example, `tcp`                  | The NVMe-oF transport.                                                                                                                                                                   |
+| `enableDriveFormat`                                           | Off                                 | Formats every listed device. **Destructive.**                                                                                                                                            |
+| `enableJournalDevice`                                         | Off                                 | Dedicates each worker's smallest NVMe device to the journal manager.                                                                                                                     |
+| `socketsToUse`, `nodesPerSocket`                              | Up to 16 sockets, 1 to 8 nodes each | How many storage nodes run per worker. Empty `socketsToUse` means socket 0 only.                                                                                                         |
+| `nodeProvisioningBudget`                                      | At least 1                          | How many workers are provisioned in parallel, see [Parallel Storage Node Addition](../operations/scaling/parallel-node-addition.md).                                                     |
+| `enableChecksumValidation`, `enableAtomicity4K`               | Off                                 | Data integrity. `enableAtomicity4K` requires checksum validation.                                                                                                                        |
+| `enableFailureDomains`                                        | Off                                 | Spreads data across failure domains, see [below](#failure-domains).                                                                                                                      |
+| `enableNodeAffinity`                                          | Off                                 | Keeps a volume's data on the node that owns it, see [Configuring Node Affinity](../operations/cluster/node-affinity.md).                                                                 |
+| `kms`                                                         | —                                   | External KMS for volume encryption keys, see [Securing the Control Plane](security.md#external-key-management-kms).                                                                      |
+| `backup`                                                      | —                                   | The S3 store backups go to. It can also be added later on the `StorageCluster`, but only once, see [Backup and Recovery](../operations/data-protection/backup-recovery.md#backup-store). |
+| `ports`                                                       | —                                   | Overrides the NVMe-oF, RPC, and node-agent ports.                                                                                                                                        |
+| `tolerations`, `containerResources`, `initContainerResources` | —                                   | Placement and sizing of the storage node workload.                                                                                                                                       |
 
 ### vCPU Count
 
@@ -369,6 +370,10 @@ spec:
 The LUN layout, the erasure coding scheme, and the multipathing requirements are described in
 [Storage Arrays](../../deployment-preparation/storage-arrays.md).
 
+In a [Unified DataStore](unified-datastore.md), the LUNs are created and presented by simplyblock itself while the
+storage nodes are added, so they are not listed in the deployment document. The array is stated in the discovery run
+instead, and every group names one local device per storage node as its journal.
+
 ### Failure Domains
 
 Discovery decides failure-domain mode from the workers' topology: it proposes the mode on when every worker carries a
@@ -434,7 +439,9 @@ spec:
 ```
 
 Failure-domain mode needs at least as many failure domains as parity chunks plus two, with the same number of
-workers in each. A document that does not meet this is refused with `FailureDomainLayout`.
+workers in each. A document that does not meet this is refused with `FailureDomainLayout`. Activation by the control
+plane also needs at least `data chunks + parity chunks` domains, which approval does not check: `4+1` needs five
+domains and `4+2` six.
 
 For details, see [Failure Domains](../operations/cluster/failure-domains.md).
 

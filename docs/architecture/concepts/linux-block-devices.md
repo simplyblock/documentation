@@ -16,7 +16,9 @@ virtualized disks (virtio, Xen), or cloud volumes such as EBS.
     Linux block devices are attached through the kernel block layer, which adds latency compared with the native
     NVMe path. Where the lowest latency matters, local NVMe devices are recommended.
 
-LUNs of an FC, iSCSI, or NVMe-oF storage array are used the same way, see [Storage Arrays](storage-arrays.md).
+LUNs of an FC, iSCSI, or NVMe-oF storage array are used the same way in pass-through mode, see
+[Storage Arrays](storage-arrays.md). In the [Unified DataStore](unified-datastore.md), the LUNs are instead created,
+presented, and taken over by simplyblock itself.
 
 ## Device Modes
 
@@ -127,7 +129,9 @@ Helm values, see [Create a Storage Cluster](../../kubernetes/installation/k8s-st
 The device mode is cluster-global and deploy-time only: `nvme` and `lblk` devices cannot be mixed
 within one cluster, and the mode cannot be changed after cluster creation. In `lblk` mode,
 the journal needs a dedicated device, or a journal partition split from the smallest selected partition. Growing a
-node's device set at restart time is not supported.
+node's device set at restart time is not supported. A device whose block device has grown, such as a resized LUN,
+takes its new size online (see
+[Operating on Storage Arrays](../../kubernetes/operations/cluster/storage-arrays.md#growing-the-luns)).
 
 SMART health telemetry is not available for AIO-backed devices. Device-level performance depends on
 the underlying block device and the kernel block layer, so higher latency than with SPDK-native NVMe

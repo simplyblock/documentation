@@ -177,7 +177,7 @@ StorageClass for it, named `simplyblock-<namespace>-<cluster>`, from which volum
 
 ## Prerequisite Add-ons
 
-The control plane depends on four cluster add-ons. Each is detected before the installation starts, and installed
+The control plane depends on five cluster add-ons. Each is detected before the installation starts, and installed
 from manifests built into the operator only when it is missing:
 
 | Add-on                           | Detected by                                                 | Required when                                              |
@@ -186,8 +186,18 @@ from manifests built into the operator only when it is missing:
 | cert-manager (v1.16.2)           | `cert-manager.io/v1` is served                              | TLS is on and issued by cert-manager                       |
 | local-path-provisioner (v0.0.30) | a StorageClass uses the `rancher.io/local-path` provisioner | `spec.source.local.foundationDB.storageClassName` is empty |
 | CSI snapshot controller (v8.2.0) | `snapshot.storage.k8s.io/v1` is served                      | always, without holding the control plane                  |
+| prometheus-operator (v0.95.2)    | the ClusterRole `simplyblock-prometheus-operator` exists    | always, without holding the control plane                  |
 
 OpenShift ships its own snapshot controller, so the operator does not install one there.
+
+The control plane's Prometheus is a `Prometheus` resource, run by a prometheus-operator. The platform's
+prometheus-operator watches only `openshift-monitoring`, so the operator installs a second one, named
+`simplyblock-prometheus-operator`, into the `simplyblock` namespace. It watches the `simplyblock` namespace only, runs on the monitoring CRDs the platform serves, installs no CRD of
+its own, and runs under the `restricted-v2` SCC. The operator labels the namespace
+`openshift.io/user-monitoring=false`, and a `PrometheusOperatorOverlap` warning event is raised when the platform's
+prometheus-operator is configured to reconcile the `simplyblock` namespace as well. With `installPrometheusOperator`
+set to `false` and no prometheus-operator installed separately, the control plane runs without Prometheus, and a
+`PrerequisiteMissing` warning event says so.
 
 An add-on that is already present is left as it is. Every object the operator installs carries the label
 `storage.simplyblock.io/installed-prerequisite`, and no owner reference: add-ons are cluster-wide, other workloads
@@ -213,6 +223,7 @@ spec:
         installCertManager: false
         installLocalPathProvisioner: false
         installSnapshotController: false
+        installPrometheusOperator: false
 ```
 
 ## TLS on OpenShift
@@ -245,10 +256,9 @@ mirror:
     - name: quay.io/simplyblock-io/fdb-kubernetes-operator:v2.13.0
     - name: quay.io/simplyblock-io/fdb-kubernetes-monitor:7.3.63
     - name: quay.io/simplyblock-io/foundationdb-exporter:3.1.0
-    - name: quay.io/simplyblock-io/minio:RELEASE.2024-01-16T16-07-38Z
-    - name: quay.io/simplyblock-io/minio-client:RELEASE.2024-01-16T16-06-34Z
     - name: quay.io/simplyblock-io/prometheus:v2.51.0
-    - name: quay.io/simplyblock-io/thanos:v0.31.0
+    - name: quay.io/simplyblock-io/prometheus-operator:v0.95.2
+    - name: quay.io/simplyblock-io/prometheus-config-reloader:v0.95.2
     - name: quay.io/simplyblock-io/snapshot-controller:v8.2.0
     - name: quay.io/simplyblock-io/cert-manager-controller:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-cainjector:v1.16.2
@@ -267,7 +277,8 @@ oc get csv -n simplyblock -l operators.coreos.com/simplyblock-operator.simplyblo
 ```
 
 The add-on images are needed only for the add-ons the operator installs. The snapshot controller is never
-installed on OpenShift, and cert-manager is installed only where the cluster runs none.
+installed on OpenShift, cert-manager is installed only where the cluster runs none, and the prometheus-operator
+images are needed unless `installPrometheusOperator` is `false`.
 
 The operator pulls every one of these images by digest, except the FoundationDB monitor image, to which the
 FoundationDB operator appends the version tag, and the FoundationDB exporter image, which is pulled by tag. On
@@ -477,9 +488,14 @@ add-ons it installed are found by their label:
 ```bash title="Listing the add-ons the operator installed"
 oc get crd,clusterrole,clusterrolebinding,storageclass,clusterissuer \
   -l storage.simplyblock.io/installed-prerequisite
-oc get deployment,serviceaccount,role,rolebinding,certificate -A \
+oc get deployment,service,serviceaccount,role,rolebinding,certificate -A \
   -l storage.simplyblock.io/installed-prerequisite
 ```
+
+The `simplyblock-prometheus-operator` runs in the `simplyblock` namespace and goes with it, but its ClusterRole and
+ClusterRoleBinding of the same name are cluster-scoped and stay behind. Both carry the label above, and the
+[cleanup script](k8s-control-plane.md#removing-a-previous-installation) removes them. The platform's monitoring
+CRDs and its `prometheus-operator` ClusterRole and ClusterRoleBinding are never touched.
 
 Deleting local-path-provisioner stops new local-path volumes for every workload that uses its StorageClass, and
 deleting cert-manager breaks every other certificate it issues, so both are removed only when nothing else depends
