@@ -74,7 +74,9 @@ whose message names the limit, and it continues once the limit allows it.
 | What the cluster owner allows | `spec.maxConcurrentWorkerRestarts` | Workers                                  | Optional, minimum `1`, no default. A cluster that sets none has no such limit.      |
 
 A window that has passed `Holding` counts toward both limits. The storage nodes of a multi-socket worker are one
-worker, so they go into maintenance together and count once.
+worker, so they go into maintenance together and count once. A failure domain or worker that is down for another
+reason, because a storage node failed or a device is out of service, counts toward what the storage can afford as
+well.
 
 `spec.maxConcurrentWorkerRestarts` exists for the sake of whatever else runs on the workers. It only narrows what the
 storage can afford and never widens it. `status.maxConcurrentWorkerRestarts` repeats the value as set and is absent on

@@ -178,7 +178,7 @@ kubectl get storageclusterops roll-simplyblock-cluster -n simplyblock \
 }
 ```
 
-A `NodeRestarted` event is emitted each time the walk advances to the next batch.
+A `NodeRestarted` event is emitted for each restarted node when the walk advances past its batch.
 
 ## Aborting a Rolling Restart
 

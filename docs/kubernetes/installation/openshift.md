@@ -344,20 +344,22 @@ How many storage workers are cordoned together during a MachineConfig rollout or
 `maxUnavailable` of `storage-<cluster>`. While storage nodes are being added, it is the number of nodes added in
 parallel. When the cluster is activated, it is set to what the storage can afford:
 
-- **With failure domains:** the number of workers in the largest failure domain, provided the cluster has a spare
-  domain: more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of the
-  cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains.
+- **With failure domains:** the number of workers in the largest failure domains, as many domains as the fault
+  tolerance of the cluster. At a fault tolerance of one, that is the largest domain. This applies when the cluster has
+  a spare domain: more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of
+  the cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains.
 - **Otherwise:** the fault tolerance of the cluster, counted in workers. This includes a stretched cluster, where a
-  failure domain is a site.
+  failure domain is a site, and a cluster with synchronous replication.
 
 `spec.maxConcurrentWorkerRestarts` of the `StorageCluster`, where set, narrows the value.
 
 A limit the workers were under before is kept. When the pool a worker comes from sets `maxUnavailable`, the value is
 recorded on `storage-<cluster>` in the annotation `storage.simplyblock.io/inherited-max-unavailable`, and
 `maxUnavailable` of `storage-<cluster>` never exceeds it. Where workers come from pools with different values, the
-smallest one is kept. A percentage is resolved against the number of machines in the pool it was set on. A pool that
-does not set `maxUnavailable` passes on no limit, so one worker at a time, which is what OpenShift applies to such a
-pool, has to be set explicitly to be kept.
+smallest one is kept. A percentage is recorded as it was set, in the annotation
+`storage.simplyblock.io/inherited-max-unavailable-percent`, and it is resolved against the number of machines in
+`storage-<cluster>` when the cluster is activated. A pool that does not set `maxUnavailable` passes on no limit, so
+one worker at a time, which is what OpenShift applies to such a pool, has to be set explicitly to be kept.
 
 ```bash title="Keeping storage workers to one at a time"
 oc patch machineconfigpool worker --type merge -p '{"spec":{"maxUnavailable":1}}'
