@@ -59,12 +59,11 @@ quay.io/simplyblock-io/kubectl:1.34.1
 quay.io/simplyblock-io/alpine:3.20
 quay.io/simplyblock-io/alpine-tools:3.21.3
 quay.io/simplyblock-io/ubuntu:22.04
-quay.io/simplyblock-io/fluentd-kubernetes-daemonset:v1.17.1-debian-graylog-1.2
 quay.io/simplyblock-io/talosctl:v1.14.3
 ```
 
 The `kubectl`, `alpine`, `alpine-tools`, and
-`ubuntu` images run the jobs that prepare a worker for a storage node, and `fluentd` runs beside every storage node.
+`ubuntu` images run the jobs that prepare a worker for a storage node.
 The `talosctl` image is needed only on Talos.
 
 Prometheus stores the control plane's metrics, such as capacity and I/O statistics, and is always installed, even when
