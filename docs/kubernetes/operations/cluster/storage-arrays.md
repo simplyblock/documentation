@@ -54,8 +54,8 @@ data device of the cluster grows by the same factor, the smallest growth of any 
 - **A smaller LUN:** Shrinking is not supported. The growth is refused for the whole cluster, the control plane raises
   a `device_shrunk` alert, and the LUN must be restored to at least its previous size.
 
-1. Grow every data LUN on the array by the same factor and wait until the array has finished. The journal LUNs do
-   not need to grow.
+1. Grow every data LUN on the array by the same factor and wait until the array has finished. A dedicated journal
+   LUN (`enableJournalDevice`) does not need to grow.
 2. Let the storage devices take their new size with a `StorageClusterOps` with the action `GrowDevices`, once for all
    LUNs.
 
