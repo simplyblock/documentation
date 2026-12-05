@@ -11,13 +11,13 @@ requested at any time by creating a `StorageBackup`, the way a `VolumeSnapshot` 
 plane holds appears as a `StorageBackup` object, and a copy is restored into a new claim with a `StorageBackupOps`
 operation.
 
-| Kind                  | Short name | Written by            | Purpose                                                                                 |
-|-----------------------|------------|-----------------------|-----------------------------------------------------------------------------------------|
-| `StorageCluster`      | `stc`      | Administrator         | `spec.backup` names the S3 location and its credentials.                                |
-| `StorageBackupPolicy` | `sbp`      | Administrator         | Schedule and retention for the claims its selector matches, or for a consistency group. |
-| `StorageBackup`       | `sb`       | Operator, or a user   | A record of one backup the control plane holds, or a user's request for one backup.     |
-| `StorageGroupBackup`  | `sgb`      | Administrator or user | A request for one backup of a whole consistency group.                                  |
-| `StorageBackupOps`    | `sbops`    | Administrator or user | Restores one backup, or one group backup, into new claims.                              |
+| Kind                  | Short name | Written by                | Purpose                                                                                 |
+|-----------------------|------------|---------------------------|-----------------------------------------------------------------------------------------|
+| `StorageCluster`      | `stc`      | Administrator or operator | `spec.backup` names the S3 location and its credentials. It is set once.                |
+| `StorageBackupPolicy` | `sbp`      | Administrator             | Schedule and retention for the claims its selector matches, or for a consistency group. |
+| `StorageBackup`       | `sb`       | Operator, or a user       | A record of one backup the control plane holds, or a user's request for one backup.     |
+| `StorageGroupBackup`  | `sgb`      | Administrator or user     | A request for one backup of a whole consistency group.                                  |
+| `StorageBackupOps`    | `sbops`    | Administrator or user     | Restores one backup, or one group backup, into new claims.                              |
 
 All five use the API version `storage.simplyblock.io/v1alpha2`. The policy and the backup records live in the namespace
 of the `StorageCluster`. A backup request lives in the namespace of its claim, and so does a restore.
@@ -69,21 +69,51 @@ stringData:
 A deployment on Amazon EKS can skip this Secret entirely and authenticate through the cluster's own IAM role instead.
 See [Keyless S3 Backup Credentials on Amazon EKS](../../installation/eks.md#keyless-s3-backup-credentials-irsa) below.
 
-### Backup Store of the StorageCluster
+### Backup Store
 
-The backup store is set in `StorageCluster.spec.backup`, and it has to be set when the cluster is created. The operator
-passes the store to the control plane only in the request that creates the cluster, and the control plane offers no
-call to change it afterward. The field can still be edited, but a store added or changed later is not applied. Backups
-of a cluster created without a store fail with `Cluster <UUID> has no backup configuration`.
+The backup store is set in `StorageCluster.spec.backup`, exactly once. A cluster gets its store in one of two ways:
 
-```yaml title="Example of the backup store of a StorageCluster"
+- **In the deployment document.** Set `spec.cluster.backup` in the `ClusterDeploymentConfig` (see
+  [Create a Storage Cluster](../../installation/k8s-storage-plane.md)) before approving it. The operator copies the
+  block unchanged into `StorageCluster.spec.backup` of the cluster it creates.
+- **Later, on the `StorageCluster`.** A cluster created without a store gets one when `spec.backup` is added to its
+  `StorageCluster`. Every backup already in the bucket then becomes visible. The deployment document is expanded only
+  once, so adding the block to the document after approval has no effect.
+
+When the operator sends the store to the control plane, it records a `BackupConfigured` event on the `StorageCluster`.
+If the control plane rejects the location or the credentials, the operator records a `BackupConfigRefused` event with
+the reason instead, and `spec.backup` can be corrected.
+
+!!! warning "The backup store cannot be changed once it is accepted"
+    Once the control plane has accepted a store, the store is fixed for the life of the cluster. Admission refuses a
+    change to `spec.backup` with `spec.backup cannot be changed: the control plane already holds a backup configuration
+    for this cluster`, and its removal with `spec.backup cannot be cleared once set`. Backups of a cluster that has
+    no store fail with `Cluster <UUID> has no backup configuration`.
+
+```yaml title="Example of the backup store in a deployment document"
 apiVersion: storage.simplyblock.io/v1alpha2
-kind: StorageCluster
+kind: ClusterDeploymentConfig
 metadata:
   name: production
   namespace: simplyblock
 spec:
-  # ... other fields ...
+  approved: false
+  cluster:
+    # ... other fields ...
+    backup:
+      endpoint: http://minio.minio.svc.cluster.local:9000
+      bucket: simplyblock-backups
+      region: us-east-1
+      credentials:
+        source: Secret
+        secretRef:
+          name: production-backup
+  # ... nodeSets ...
+```
+
+```bash title="Adding a backup store to a cluster created without one"
+kubectl -n simplyblock patch storagecluster <cluster name> --type merge -p '
+spec:
   backup:
     endpoint: http://minio.minio.svc.cluster.local:9000
     bucket: simplyblock-backups
@@ -92,7 +122,14 @@ spec:
       source: Secret
       secretRef:
         name: production-backup
+'
 ```
+
+```bash title="Showing the backup store of a cluster"
+kubectl -n simplyblock get storagecluster <cluster name> -o jsonpath='{.spec.backup}'
+```
+
+The fields are the same in the document and in the `StorageCluster`:
 
 | Field                                    | Required                                                              | Description                                                                                                                                                                                                                                                                                                                                                     |
 |------------------------------------------|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -100,8 +137,12 @@ spec:
 | `bucket`                                 | yes                                                                   | Bucket the backups are written to and read from.                                                                                                                                                                                                                                                                                                                |
 | `region`                                 | no                                                                    | Region of the bucket, for endpoints that do not imply one.                                                                                                                                                                                                                                                                                                      |
 | `credentials.source`                     | yes, unless the deprecated `credentialsSecretRef` is set instead      | `Secret` (the default) reads a static key from `secretRef`. `ProviderChain` takes no static key at all and authenticates through the AWS SDK's default credential provider chain, which on Amazon EKS resolves through the cluster's IAM role. See [Keyless S3 Backup Credentials on Amazon EKS](../../installation/eks.md#keyless-s3-backup-credentials-irsa). |
-| `credentials.secretRef.name`             | required with `source: Secret`, rejected with `source: ProviderChain` | Secret in the same namespace with the keys `access_key_id` and `secret_access_key`.                                                                                                                                                                                                                                                                             |
+| `credentials.secretRef.name`             | required with `source: Secret`, rejected with `source: ProviderChain` | Secret in the namespace of the `StorageCluster` with the keys `access_key_id` and `secret_access_key`.                                                                                                                                                                                                                                                          |
 | `credentialsSecretRef.name` (deprecated) | yes, unless `credentials` is set instead                              | The pre-`credentials` way to name the same Secret. Still accepted, but set `credentials` instead: this spelling cannot express `ProviderChain`.                                                                                                                                                                                                                 |
+
+The Secret is not checked when the document is approved or when `spec.backup` is set. It is read when the operator
+sends the store to the control plane. If the Secret or one of its keys is missing, the operator records a
+`BackupCredentialsError` event on the `StorageCluster`.
 
 The store has no key prefix, and the object keys inside the bucket are fixed (see
 [Contents of the Bucket](#contents-of-the-bucket)).
