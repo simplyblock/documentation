@@ -278,9 +278,6 @@ mirror:
     - name: quay.io/simplyblock-io/csi-node-driver-registrar:v2.12.0
     - name: quay.io/simplyblock-io/csi-resizer:v1.14.0
     - name: quay.io/simplyblock-io/csi-addons-k8s-sidecar:v0.15.0
-    - name: quay.io/simplyblock-io/minio:RELEASE.2024-01-16T16-07-38Z
-    - name: quay.io/simplyblock-io/minio-client:RELEASE.2024-01-16T16-06-34Z
-    - name: quay.io/simplyblock-io/thanos:v0.31.0
     - name: quay.io/simplyblock-io/kubectl:1.34.1
     - name: quay.io/simplyblock-io/alpine:3.20
     - name: quay.io/simplyblock-io/alpine-tools:3.21.3
@@ -297,7 +294,7 @@ oc get csv -n simplyblock -l operators.coreos.com/simplyblock-operator.simplyblo
   -o jsonpath='{.items[0].spec.install.spec.deployments[0].spec.template.spec.containers[0].env[?(@.name=="SB_NUMA_PLUGIN_IMAGE")].value}'
 ```
 
-MinIO and Thanos belong to the control plane and are always installed. The `kubectl`, `alpine`, `alpine-tools`, and
+The `kubectl`, `alpine`, `alpine-tools`, and
 `ubuntu` images run the jobs that prepare a worker for a storage node, and `fluentd` runs beside every storage node.
 The `talosctl` image is needed only on Talos.
 
