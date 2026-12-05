@@ -39,7 +39,7 @@ The operation lives in the namespace of its cluster. `spec.clusterRef` and `spec
 | `Shutdown`              | Shuts the whole cluster down.                                               | The cluster is no longer `active`. | [Shutting Down a Storage Cluster](shutting-down-a-cluster.md)          |
 | `Start`                 | Starts a previously shut down cluster.                                      | The cluster is `active`.           | [Starting a Storage Cluster](starting-a-cluster.md)                    |
 | `Restart`               | Runs a shutdown followed by a start.                                        | The cluster is `active`.           | [Restarting a Storage Cluster](restarting-a-cluster.md)                |
-| `RollingRestart`        | Restarts every storage node of the cluster, one after another.              | Every node has been restarted.     | [Rolling Restart](rolling-restart.md)                                  |
+| `RollingRestart`        | Restarts every storage node of the cluster, one batch after another.        | Every node has been restarted.     | [Rolling Restart](rolling-restart.md)                                  |
 | `CancelTask`            | Cancels one task of the control plane.                                      | The task is no longer running.     | [Canceling a Task](#canceling-a-task)                                  |
 | `SwitchWriteProtection` | Moves an upgraded cluster from v1 to v2 distrib write protection.           | The cluster reports `V2`.          | [Switching Write Protection](#switching-write-protection)              |
 
@@ -67,12 +67,12 @@ cluster is already in the state the call would produce, for example, a `Start` o
 This makes an operation safe to resume after a restart of the operator, and it makes a request against a cluster that
 is already in the target state succeed at once.
 
-| Action                                                  | Steps                                                                                                                 |
-|---------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| `Activate`, `Expand`, `Shutdown`, `Start`, `CancelTask` | `Requesting` → `Awaiting`                                                                                             |
-| `Restart`                                               | `ShuttingDown` → `Starting`                                                                                           |
-| `RollingRestart`                                        | Per node: `CheckingPeers` → `ShuttingDownNode` → [`RefreshingPod` → `AwaitingPod`] → `RestartingNode` → `Rebalancing` |
-| `SwitchWriteProtection`                                 | `CheckingPeers` → `Switching`                                                                                         |
+| Action                                                  | Steps                                                                                                                  |
+|---------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `Activate`, `Expand`, `Shutdown`, `Start`, `CancelTask` | `Requesting` → `Awaiting`                                                                                              |
+| `Restart`                                               | `ShuttingDown` → `Starting`                                                                                            |
+| `RollingRestart`                                        | Per batch: `CheckingPeers` → `ShuttingDownNode` → [`RefreshingPod` → `AwaitingPod`] → `RestartingNode` → `Rebalancing` |
+| `SwitchWriteProtection`                                 | `CheckingPeers` → `Switching`                                                                                          |
 
 A request that the control plane refuses with a transient error is retried, and the reason is written to
 `status.message`. The operation fails when a step outlives its deadline.
@@ -193,6 +193,7 @@ In addition to the common operation events, a cluster operation emits the follow
 | `FailureDomainNotReady` | An activation waits because the failure domains do not hold an equal number of hosts yet.           |
 | `StripeNodesNotReady`   | An activation waits because the cluster has fewer storage nodes than its stripe needs.              |
 | `PeerNodeNotOnline`     | A rolling restart holds, because a peer node is not online.                                         |
+| `BatchShortened`        | A rolling restart ended a batch at the nodes already down.                                          |
 | `NodeRestarted`         | A rolling restart advanced to the next node.                                                        |
 | `NodeCurrent`           | An `OutOfDate` rolling restart passed over a node that already runs its desired images.             |
 | `ImageMismatch`         | A node came back from a rolling restart on images other than its desired ones, so the walk stopped. |

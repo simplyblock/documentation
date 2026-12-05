@@ -205,6 +205,11 @@ instead of the whole node. The other devices of the node keep serving throughout
 `Restart`, `Fail`, described in [Failing a Storage Device](#failing-a-storage-device), and `CheckHealth`, described in
 [Device Health](../monitoring/device-health.md#checking-a-device-on-demand).
 
+A device that was removed from its host, for example, pulled and reinserted, is `removed` when it returns. The control
+plane tries to bring such a device back by itself for a limited time. When that does not succeed, the device stays
+`removed` and does not rejoin the data path. A `Restart` operation brings it back, and the device then catches up on
+the writes it missed.
+
 The target is a `StorageDevice`, the read-only mirror of one device that the operator keeps per device and names
 `<storage-node>-<first 8 characters of the device ID>`.
 

@@ -21,7 +21,7 @@ The operation pattern that every Ops kind shares is described in [Operations](..
 | [Shutting Down a Storage Cluster](shutting-down-a-cluster.md) | Suspending the whole cluster and taking all of its volumes offline.              |
 | [Starting a Storage Cluster](starting-a-cluster.md)           | Bringing a suspended cluster back into service.                                  |
 | [Restarting a Storage Cluster](restarting-a-cluster.md)       | Sequencing a shutdown and a start in one operation.                              |
-| [Rolling Restart](rolling-restart.md)                         | Restarting every storage node of a cluster, one node at a time.                  |
+| [Rolling Restart](rolling-restart.md)                         | Restarting every storage node of a cluster, one batch at a time.                 |
 | [Upgrading a Cluster](cluster-upgrade.md)                     | Upgrading the operator, the control plane, and the storage plane.                |
 | [Managing Failure Domains](failure-domains.md)                | Grouping storage nodes into fault groups, so that chunks are spread across them. |
 | [Configuring Node Affinity](node-affinity.md)                 | Keeping the data of a logical volume on the storage node that owns it.           |

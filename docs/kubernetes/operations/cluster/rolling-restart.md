@@ -1,12 +1,13 @@
 ---
 title: "Rolling Restart"
-description: "Restart every storage node of a simplyblock cluster in sequence with a RollingRestart operation, optionally replacing the storage-node pod on each worker."
+description: "Restart every storage node of a simplyblock cluster with a RollingRestart operation, one node or one failure domain at a time, optionally replacing the storage-node pods."
 weight: 10120
 ---
 
-A rolling restart restarts every backend storage node of a cluster, one node at a time, and waits for the cluster to
-finish rebalancing before it moves on. It is useful after a change to the storage-node configuration, and after a new
-storage-node container image has been rolled out.
+A rolling restart restarts every backend storage node of a cluster in batches, and waits for the cluster to finish
+rebalancing before it moves on to the next batch. A batch is one storage node, or, on a cluster with failure domains,
+the storage nodes of one failure domain. It is useful after a change to the storage-node configuration, and after a
+new storage-node container image has been rolled out.
 
 The operation is a `StorageClusterOps` with the action `RollingRestart`, like the other
 [Storage Cluster Actions](cluster-actions.md).
@@ -31,7 +32,7 @@ kubectl apply -f rolling-restart.yaml
 By default, a rolling restart shuts each backend node down and restarts it, which leaves the storage-node pod on the
 worker untouched. A pod that is already running keeps the image it started with.
 
-Setting `spec.rollingRestart.refreshSNodeAPI` to `true` adds a pod replacement to every node's turn. The storage-node
+Setting `spec.rollingRestart.refreshSNodeAPI` to `true` adds a pod replacement to every batch. The storage-node
 pod is deleted after the backend node has been shut down and before it is restarted, the DaemonSet recreates it, and
 the node comes back on the current image.
 
@@ -91,23 +92,42 @@ after it stay on the images they run until the cause is found.
 ## Steps
 
 When the operation starts, it lists the storage nodes of the cluster and writes their UUIDs, in the order they will be
-restarted, to `status.rollingRestart.nodes`. The list is not changed afterward: a node that joins the cluster during the
-walk is not restarted, and a node that leaves it is skipped when the walk reaches it. `status.rollingRestart.nodeIndex`
-is the position of the node currently being restarted.
+restarted, to `status.rollingRestart.nodes`. On a cluster with failure domains, the nodes of one domain are listed
+together. The list is not changed afterward: a node that joins the cluster during the walk is not restarted, and a
+node that leaves it is skipped when the walk reaches it. `status.rollingRestart.nodeIndex` is the position of the first
+node of the batch currently being restarted, and `status.rollingRestart.batchSize` is the number of nodes in it.
 
-Each node passes through the steps below, tracked in `status.step.state`.
+Each batch passes through the steps below, tracked in `status.step.state`.
 
-| Step               | Description                                                                                                |
-|--------------------|------------------------------------------------------------------------------------------------------------|
-| `CheckingPeers`    | The walk holds until every other storage node of the cluster is `online`. Nothing is changed in this step. |
-| `ShuttingDownNode` | The backend shutdown is requested, and the step holds until the node is `offline` or `in_restart`.         |
-| `RefreshingPod`    | The storage-node pod on the node's worker is deleted. Only entered when `refreshSNodeAPI` is `true`.       |
-| `AwaitingPod`      | The replacement pod is awaited until it is Ready. Only entered when `refreshSNodeAPI` is `true`.           |
-| `RestartingNode`   | The backend restart is requested, and the step holds until the node is `online`.                           |
-| `Rebalancing`      | The step holds until the cluster reports that rebalancing has finished.                                    |
+| Step               | Description                                                                                                      |
+|--------------------|------------------------------------------------------------------------------------------------------------------|
+| `CheckingPeers`    | The walk holds until every storage node outside the batch is `online`. Nothing is changed in this step.          |
+| `ShuttingDownNode` | The backend shutdowns are requested one after another, and the step holds until every node of the batch is down. |
+| `RefreshingPod`    | The storage-node pods on the workers of the batch are deleted. Only entered when `refreshSNodeAPI` is `true`.    |
+| `AwaitingPod`      | The replacement pods are awaited until they are Ready. Only entered when `refreshSNodeAPI` is `true`.            |
+| `RestartingNode`   | The backend restarts are requested together, and the step holds until every node of the batch is `online`.       |
+| `Rebalancing`      | The step holds until the cluster reports that rebalancing has finished.                                          |
 
-Once rebalancing is done, the index advances, and the next node starts at `CheckingPeers`. The operation succeeds when
-the index reaches the end of the list. A cluster without storage nodes completes immediately.
+Once rebalancing is done, the index advances by the size of the batch, and the next batch starts at `CheckingPeers`.
+The operation succeeds when the index reaches the end of the list. A cluster without storage nodes completes
+immediately.
+
+## Batches
+
+A batch is a single storage node unless the cluster can afford a whole failure domain down at once. That is the case
+when `spec.enableFailureDomains` is set on the `StorageCluster`, every storage node is assigned to a domain, and there
+are more domains than a stripe has chunks, data and parity together, by at least the fault tolerance of the cluster.
+Each domain then holds one chunk of a stripe at most, enough domains stay online while one is down, and the batch is
+the storage nodes of one failure domain. With a 2+1 scheme and a fault tolerance of one, that is four domains.
+
+`spec.maxConcurrentWorkerRestarts` of the `StorageCluster` limits a batch as well. With the field set, a batch covers
+that many workers of a failure domain at most, and the remaining nodes of the domain form the next batch. The storage
+nodes of a multi-socket worker count as one worker. A cluster that does not set the field restarts the whole domain
+together.
+
+A batch can end early. When the control plane refuses the shutdown of a later node of a batch, or a storage node
+outside the batch stops being `online` while the batch is being shut down, the batch ends at the nodes already down.
+They are restarted, a `BatchShortened` warning is emitted, and the remaining nodes are walked afterward.
 
 Every call is skipped when the node is already where the call would put it, so a resumed operation does not shut down
 or restart a node twice. A restart of the operator does not start the walk over, since the node list, the index, and
@@ -115,8 +135,9 @@ the step are persisted in the status of the operation.
 
 ## Holding for Peers
 
-Taking a node down while another one is already offline can exceed the fault tolerance of the cluster, so every
-shutdown is gated on all peers being `online`. While a peer is not, the walk holds in `CheckingPeers`, and a
+Taking a node down while a node outside its batch is already offline can exceed the fault tolerance of the cluster,
+so every shutdown is gated on all storage nodes outside the batch being `online`. The check is made in `CheckingPeers`
+for the batch and again before each shutdown of the batch. While a peer is not `online`, the walk holds, and a
 `PeerNodeNotOnline` warning names the peers it waits for.
 
 ```bash title="Checking why a rolling restart holds"
@@ -142,6 +163,7 @@ kubectl get storageclusterops roll-simplyblock-cluster -n simplyblock \
 {
   "phase": "Running",
   "rollingRestart": {
+    "batchSize": 1,
     "nodeIndex": 1,
     "nodes": [
       "114899a6-d708-499e-8051-bc9ca9713cf8",
@@ -156,13 +178,13 @@ kubectl get storageclusterops roll-simplyblock-cluster -n simplyblock \
 }
 ```
 
-A `NodeRestarted` event is emitted each time the walk advances to the next node.
+A `NodeRestarted` event is emitted for each restarted node when the walk advances past its batch.
 
 ## Aborting a Rolling Restart
 
 A rolling restart can be aborted in `CheckingPeers` and in `Rebalancing`, where no node is down on behalf of the
-operation. From `ShuttingDownNode` to `RestartingNode`, the node is offline and the operation is the only thing that
-brings it back, so an abort there is not honored, and the webhook refuses deleting the operation.
+operation. From `ShuttingDownNode` to `RestartingNode`, nodes of the batch are offline and the operation is the only
+thing that brings them back, so an abort there is not honored, and the webhook refuses deleting the operation.
 
 ```bash title="Aborting a rolling restart"
 kubectl patch storageclusterops roll-simplyblock-cluster -n simplyblock \
@@ -173,6 +195,6 @@ The abort takes effect at the next step boundary where it is allowed. A walk tha
 degraded cluster is the usual reason to abort one.
 
 !!! warning
-    A rolling restart takes one storage node down at a time, so the cluster runs degraded for the duration of each
-    node's turn. The cluster has to tolerate the loss of one node throughout, which the erasure coding scheme has to
-    allow for. See [Erasure Coding](../../../deployment-preparation/erasure-coding-scheme.md).
+    A rolling restart takes one storage node or one failure domain down at a time, so the cluster runs degraded for
+    the duration of each batch. The cluster has to tolerate that loss throughout, which the erasure coding scheme has
+    to allow for. See [Erasure Coding](../../../deployment-preparation/erasure-coding-scheme.md).
