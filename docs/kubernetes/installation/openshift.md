@@ -458,7 +458,7 @@ spec:
 `enableJournalDevice` dedicates the smallest NVMe device of every storage node in the cluster to the journal. It
 applies to all nodes, workers and control-plane nodes alike, costs one device of capacity per node, and cannot be
 changed once the cluster exists. The journal device is listed in the group's `devices` with the other devices. In
-discovery, `spec.discover.forceJournalDevice` (Helm value `discovery.forceJournalDevice`) asks for the same where
+discovery, `spec.discover.enableJournalDevice` (Helm value `discovery.enableJournalDevice`) asks for the same where
 the smallest device is not unique. It only acts on the nodes the run includes.
 
 ### Machine Configuration of Control-Plane Nodes

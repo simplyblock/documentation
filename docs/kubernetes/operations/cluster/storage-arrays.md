@@ -31,15 +31,19 @@ Capacity is added in one of three ways:
   the array's pool. Simplyblock is not involved.
 - **By growing the LUNs:** The data LUNs of all workers are grown on the array by the same factor, and the storage
   devices then take the new size online (see [Growing the LUNs](#growing-the-luns)).
-- **With new storage nodes:** New workers with their own journal and data LUNs are added to the cluster with a
-  growth deployment document (see [Expanding a Storage Cluster](../scaling/expanding-storage-cluster.md)). The data
-  is rebalanced onto the new LUNs.
+- **With new storage nodes:** New workers with their own LUNs are added to the cluster with a growth deployment
+  document (see [Expanding a Storage Cluster](../scaling/expanding-storage-cluster.md)). The data is rebalanced onto
+  the new LUNs.
 
 !!! warning
     Adding a LUN to a running storage node is not supported yet. A LUN must never be shrunk: the data beyond its new
     end is lost. Simplyblock refuses to take a smaller size and raises a `device_shrunk` alert.
 
 ### Growing the LUNs
+
+Online growth applies to data LUNs that are used whole, which is the layout with a dedicated journal LUN
+(`enableJournalDevice`). A LUN that was partitioned into a journal partition and a data partition does not take a new
+size online.
 
 Data is spread over the storage devices in proportion to their placement weights, which are fixed when a device
 enters the cluster and never change afterward. A growth therefore never moves data, and it is always uniform: every
@@ -99,6 +103,19 @@ new growth on the array, nothing changes.
 
 A storage node that is added after a growth gets weights on the same scale as the grown devices, so it receives its
 share of the data in proportion to its real size.
+
+## The Journal
+
+By default, the journal of a storage node is on a journal partition of each of the node's LUNs, and these partitions
+are mirrored. With a single LUN, it is one partition. With `enableJournalDevice`, it is on the dedicated journal LUN.
+The layout is described in [Linux Block Devices](../../../architecture/concepts/linux-block-devices.md#journal).
+
+The mirror follows the LUNs of the node. After a LUN has failed permanently and its data has been migrated, the
+mirror is rebuilt over the remaining LUNs, and the journal is synchronized from the other storage nodes. A storage
+node that was configured before the mirrored journal existed keeps its single journal partition.
+
+The array's RAID protects every LUN, and every write is journaled on other storage nodes as well, so the loss of a
+host or of its LUN does not lose the journal.
 
 ## Snapshots, Clones, and Disaster Recovery
 

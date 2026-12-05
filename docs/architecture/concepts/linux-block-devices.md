@@ -54,20 +54,51 @@ onboarding if all of the following hold:
 
 A partition can be used when the rest of its disk belongs to the operating system or other software:
 
-- **One partition per disk:** At most one partition of each physical disk is used by simplyblock.
+- **Whole disks or partitions:** The devices of a storage node are either whole disks or partitions. A selection
+  that names both is refused. The one exception is a [dedicated journal device](#journal), which is a whole disk also
+  beside partitions.
+- **One partition per disk:** At most one partition of each physical disk is used by simplyblock. The partitions of
+  a disk fail together, while every device is counted as a failure unit of its own. A selection that names two
+  partitions of one disk is refused.
 - **Same size:** All partitions used by a storage node should have the same size.
-- **Explicit selection:** Partitions are never selected automatically. They are named explicitly at storage node
-  configuration, by a persistent name such as `/dev/disk/by-partuuid/<PARTUUID>` or by serial
-  (`sn configure --lblk --blk-names` or `--blk-serials`). A selection must not contain both a whole disk and one of
-  its own partitions.
-- **Journal:** When the selection contains partitions, the smallest selected partition is split into a journal
-  partition and a data partition at configuration time. The journal is sized as a share of the node's selected
-  capacity, 3 percent by default (`--jm-percent`).
-- **Minimum:** A storage node needs at least two selected units, whole disks or partitions.
+- **Selection:** At storage node configuration, partitions are named by a persistent name such as
+  `/dev/disk/by-partuuid/<PARTUUID>` or by serial (`sn configure --lblk --blk-names` or `--blk-serials`).
 
-The automatic discovery of the Simplyblock Operator (`enableLogicalBlockDevices`) proposes whole disks only. Its
-option `enablePartitionedDevices` admits whole disks that carry a partition table, which are then wiped. It does not
-propose partitions as storage units.
+The automatic discovery of the Simplyblock Operator (`enableLogicalBlockDevices`) proposes whole disks by default and
+refuses a disk that carries a partition table. With `blockDeviceUnit: Partitions`, it proposes partitions instead
+and no whole disk: one partition of each disk, the largest, which has to be empty. With `enableJournalDevice` in
+addition, one whole disk per worker is proposed beside the partitions, as the dedicated journal device.
+
+A device that carries only what an earlier simplyblock cluster left on it is proposed again without wiping. This
+applies to a partition with simplyblock data, and to a whole disk on which every partition is the journal or data
+partition of an earlier cluster.
+
+A device that a running process holds open is never proposed, whatever it carries. This keeps the devices of a
+running storage node out of every run, including a run in another namespace that scans the same worker. The check
+applies to each device on its own: a partition is still proposed when another partition of the same disk is in use.
+
+### Journal
+
+The journal of a storage node is carved from the node's own devices by default. Every selected device, a whole disk
+or a partition, is split into a journal partition and a data partition when the storage node is configured. The
+journal partitions of a node have the same size, 3 percent of the node's smallest device by default (`--jm-percent`)
+and at least 2 GiB. A partition that is split keeps its number and its PARTUUID on the journal partition, so the name
+it was selected by stays valid.
+
+The journal partitions are mirrored: two devices form a mirror (RAID 1), and more devices form a mirror of striped
+groups (RAID 0+1). The journal of a node with a single device is one partition and is not mirrored.
+
+After a device has failed permanently and its data has been migrated, the mirror is rebuilt over the remaining
+devices of the node and the journal is synchronized from the other storage nodes. The same happens when a device is
+added to the node. A device that is only temporarily missing keeps its place, and its part of the mirror is rebuilt
+when the device returns.
+
+With a dedicated journal device (`--lblk-journal-device`, or `enableJournalDevice` in Kubernetes), the journal is on
+one whole disk instead, and no device is split. In a node of whole disks, it is the smallest disk. In a node of
+partitions, it is the one whole disk selected beside the partitions, which must not be larger than the smallest
+partition. A dedicated journal device is not mirrored, and such a node needs at least two devices.
+
+A storage node that was configured before the mirrored journal existed keeps its single journal partition.
 
 ## Device Identity
 
@@ -113,7 +144,8 @@ setting of the other class has no use in it.
 | Discovery: `pcieAllowList`, `pcieDenyList`, `pcieModel`                | Yes  | No                  |
 | Discovery: `enableLogicalBlockDevices` (selects the Linux block class) | No   | Yes                 |
 | Discovery: `blockAllowList`, `blockDenyList`                           | No   | Yes                 |
-| Discovery: `enablePartitionedDevices`                                  | No   | Yes                 |
+| Discovery: `enablePartitionedDevices`                                  | Yes  | Yes                 |
+| Discovery: `blockDeviceUnit` (whole disks or partitions)               | No   | Yes                 |
 | Discovery: `driveSizeRange`                                            | Yes  | Yes                 |
 | Device group: `devices.nvme` (PCI addresses)                           | Yes  | No                  |
 | Device group: `devices.block` (device paths)                           | No   | Yes                 |
@@ -128,10 +160,10 @@ Helm values, see [Create a Storage Cluster](../../kubernetes/installation/k8s-st
 
 The device mode is cluster-global and deploy-time only: `nvme` and `lblk` devices cannot be mixed
 within one cluster, and the mode cannot be changed after cluster creation. In `lblk` mode,
-the journal needs a dedicated device, or a journal partition split from the smallest selected partition. Growing a
-node's device set at restart time is not supported. A device whose block device has grown, such as a resized LUN,
-takes its new size online (see
-[Operating on Storage Arrays](../../kubernetes/operations/cluster/storage-arrays.md#growing-the-luns)).
+the journal is carved from the devices of each storage node, unless a dedicated journal device is requested (see
+[Journal](#journal)). A disk that already carries simplyblock data is never partitioned. Growing a node's device set
+at restart time is not supported. A device whose block device has grown, such as a resized LUN, takes its new size
+online (see [Operating on Storage Arrays](../../kubernetes/operations/cluster/storage-arrays.md#growing-the-luns)).
 
 SMART health telemetry is not available for AIO-backed devices. Device-level performance depends on
 the underlying block device and the kernel block layer, so higher latency than with SPDK-native NVMe

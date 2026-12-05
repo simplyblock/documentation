@@ -108,11 +108,14 @@ spec:
     enableControlPlaneNodes: true
     # Linux block devices instead of NVMe devices:
     # enableLogicalBlockDevices: true
-    # forceJournalDevice: true
+    # enableJournalDevice: true
 ```
 
-With Linux block devices, `forceJournalDevice` lets the run dedicate one of several equal devices to the journal. The discovery proposes whole disks only. Partitions of a disk shared with the operating system are selected
-explicitly, as described in [Linux Block Devices](../../architecture/concepts/linux-block-devices.md#partitions).
+With Linux block devices, every device of a node carries a journal partition by default, and `enableJournalDevice`
+has the run dedicate one whole disk of each worker to the journal instead. The discovery proposes whole disks. With
+`blockDeviceUnit: Partitions`, it proposes partitions instead, one of each disk, for disks that are shared with the
+operating system, as described in
+[Linux Block Devices](../../architecture/concepts/linux-block-devices.md#partitions).
 
 ## Draft for a One-Node Edge Cluster
 
