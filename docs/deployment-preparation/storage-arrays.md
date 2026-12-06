@@ -27,13 +27,18 @@ through an array plug-in is prepared as described in [Unified DataStore](unified
 
 Every host that runs a storage node gets its own LUNs, which are not shared with any other host:
 
-| LUN         | Count     | Size                                                                                                                   |
-|-------------|-----------|------------------------------------------------------------------------------------------------------------------------|
-| Journal LUN | 1         | About 3% of the host's data LUN capacity, at least 2 GiB. It has to be the smallest LUN of the host.                   |
-| Data LUNs   | 1 or more | Large and equal in size, on all hosts. Thin LUNs are sized for the expected growth, so that they rarely need resizing. |
+| LUN         | Count               | Size                                                                                                                   |
+|-------------|---------------------|------------------------------------------------------------------------------------------------------------------------|
+| Data LUNs   | 1 or more           | Large and equal in size, on all hosts. Thin LUNs are sized for the expected growth, so that they rarely need resizing. |
+| Journal LUN | 0, or 1 if selected | About 3% of the host's data LUN capacity, at least 2 GiB. It has to be the smallest LUN of the host.                   |
 
-A storage node needs at least two LUNs: the journal LUN and one data LUN. The smallest LUN of a host is dedicated to
-the journal.
+By default, the journal of a storage node is carved from its LUNs when the node is configured, and every LUN carries
+data. With two or more LUNs, every LUN is split into a journal partition and a data partition, and the journal
+partitions are mirrored across the LUNs (RAID 0+1), so the journal survives the loss of a LUN. A single LUN per host is
+enough as well, for example, one large RAID-protected LUN, which then carries one journal partition. A dedicated
+journal LUN is used only with `enableJournalDevice` in the deployment document, or `spec.discover.forceJournalDevice` on
+a discovery run. The smallest LUN of every host is then dedicated to the journal, and every host needs at least two
+LUNs.
 
 !!! important
     Data LUNs can be grown online, but never shrunk. All data devices grow by the same factor, the smallest growth of
