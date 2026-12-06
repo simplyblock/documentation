@@ -60,10 +60,12 @@ A partition can be used when the rest of its disk belongs to the operating syste
   configuration, by a persistent name such as `/dev/disk/by-partuuid/<PARTUUID>` or by serial
   (`sn configure --lblk --blk-names` or `--blk-serials`). A selection must not contain both a whole disk and one of
   its own partitions.
-- **Journal:** When the selection contains partitions, the smallest selected partition is split into a journal
-  partition and a data partition at configuration time. The journal is sized as a share of the node's selected
-  capacity, 3 percent by default (`--jm-percent`).
-- **Minimum:** A storage node needs at least two selected units, whole disks or partitions.
+- **Journal:** Every selected partition and whole disk is split into a journal partition and a data partition at
+  configuration time. The journal partitions of a node are all the same size, 3 percent of the smallest selected
+  device by default (`--jm-percent`), and they are mirrored (RAID 0+1), so the journal survives the loss of a device.
+  A node of a single device carries one journal partition. A dedicated journal device replaces the split
+  (`--lblk-journal-device`, or `enableJournalDevice` on Kubernetes).
+- **Minimum:** A storage node needs at least two selected units, whole disks or partitions, or a single whole disk.
 
 The automatic discovery of the Simplyblock Operator (`enableLogicalBlockDevices`) proposes whole disks only. Its
 option `enablePartitionedDevices` admits whole disks that carry a partition table, which are then wiped. It does not
@@ -128,7 +130,7 @@ Helm values, see [Create a Storage Cluster](../../kubernetes/installation/k8s-st
 
 The device mode is cluster-global and deploy-time only: `nvme` and `lblk` devices cannot be mixed
 within one cluster, and the mode cannot be changed after cluster creation. In `lblk` mode,
-the journal needs a dedicated device, or a journal partition split from the smallest selected partition. Growing a
+the journal is either mirrored over a journal partition of every device or kept on a dedicated device. Growing a
 node's device set at restart time is not supported. A device whose block device has grown, such as a resized LUN,
 takes its new size online (see
 [Operating on Storage Arrays](../../kubernetes/operations/cluster/storage-arrays.md#growing-the-luns)).
