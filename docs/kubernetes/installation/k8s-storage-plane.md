@@ -139,18 +139,52 @@ A run scans one class of device. The PCI filters select NVMe, which is the defau
 `enableLogicalBlockDevices`. A filter for the class the run is not scanning is refused rather than ignored, so a
 narrowed run is never silently un-narrowed.
 
-| Field                             | Class | Purpose                                                     |
-|-----------------------------------|-------|-------------------------------------------------------------|
-| `pcieAllowList`, `pcieDenyList`   | NVMe  | Select or exclude devices by PCI address.                   |
-| `pcieModel`                       | NVMe  | Select by model string.                                     |
-| `enableLogicalBlockDevices`       | Block | Scans Linux block devices instead of NVMe.                  |
-| `blockAllowList`, `blockDenyList` | Block | Select or exclude devices by path, for example, `/dev/sdb`. |
-| `driveSizeRange`                  | Both  | For example, `1T-4T`.                                       |
-| `enablePartitionedDevices`        | Both  | Includes devices that already carry a partition table.      |
+| Field                             | Class | Purpose                                                                  |
+|-----------------------------------|-------|--------------------------------------------------------------------------|
+| `pcieAllowList`, `pcieDenyList`   | NVMe  | Select or exclude devices by PCI address.                                |
+| `pcieModel`                       | NVMe  | Select by model string.                                                  |
+| `enableLogicalBlockDevices`       | Block | Scans Linux block devices instead of NVMe.                               |
+| `blockAllowList`, `blockDenyList` | Block | Select or exclude devices by path, for example, `/dev/sdb`.              |
+| `blockDeviceUnit`                 | Block | `Disks` (default) or `Partitions`: what the run proposes.                |
+| `driveSizeRange`                  | Both  | For example, `1T-4T`.                                                    |
+| `enablePartitionedDevices`        | Both  | Includes a disk that carries a stale partition table and takes it whole. |
 
-`enablePartitionedDevices` reports devices that carry a partition table, for either device class. A device that is
-mounted, otherwise in use, or holds swap is never reported. The Helm value `discovery.enablePartitionedDevices` is
-`true` by default.
+A run with `enableLogicalBlockDevices` proposes either whole disks or partitions, never both, as set by
+`blockDeviceUnit` (Helm value `discovery.blockDeviceUnit`). The field is refused in an NVMe run, which takes every
+device whole.
+
+| `blockDeviceUnit` | Devices proposed by a run with `enableLogicalBlockDevices`                       |
+|-------------------|----------------------------------------------------------------------------------|
+| `Disks` or unset  | Whole disks, and no partition. A disk that carries a partition table is refused. |
+| `Partitions`      | Partitions, and no whole disk: one empty partition of each disk, the largest.    |
+
+`enablePartitionedDevices` includes a disk whose only problem is a stale partition table, and the disk is taken
+whole. It applies to an NVMe run and to a run of whole disks, and has no effect with `blockDeviceUnit: Partitions`.
+The Helm value `discovery.enablePartitionedDevices` is on by default for an NVMe run and off for a run with
+`enableLogicalBlockDevices`.
+
+A device that carries only what an earlier simplyblock cluster left on it is proposed again by either setting,
+without wiping. A device that a running process holds open, such as a device of a running storage node, is never
+proposed.
+
+!!! warning "Changed default for block-device runs"
+    In earlier versions, a run with `enableLogicalBlockDevices` proposed empty partitions and whole disks together,
+    and the Helm chart set `enablePartitionedDevices` for every run. A run now proposes whole disks only, unless
+    `blockDeviceUnit` is set to `Partitions` in the Helm value `discovery.blockDeviceUnit` or in
+    `spec.discover.blockDeviceUnit` of the OperatorOps object. A values file that does not set the key is
+    affected after `helm upgrade`. Configurations that are already approved and running clusters are not changed.
+
+    A whole disk for the journal beside partitions requires the control plane image of the same release as the
+    operator. Older control plane images do not support that selection.
+
+
+The journal is requested with `spec.discover.enableJournalDevice` (Helm value `discovery.enableJournalDevice`). Set
+to `true`, the run dedicates one device of each worker to the journal and sets `enableJournalDevice` in the draft.
+With partitions, that device is one whole disk per worker, proposed beside the partitions, which must not be larger
+than the smallest of them. Set to `false`, no device is dedicated. When it is not set, an NVMe run dedicates a
+device only where every worker has exactly one device smaller than its others, and a run with
+`enableLogicalBlockDevices` dedicates none. When one worker has no device for the journal, none is dedicated in the
+whole cluster, and the draft names that worker.
 All settings that depend on the device class are listed in
 [Settings by Device Class](../../architecture/concepts/linux-block-devices.md#settings-by-device-class).
 
@@ -247,7 +281,7 @@ and which of them can change later are explained in [Cluster Deployment Options]
 | `stripe`                                                      | `dataChunks` and `parityChunks`     | The [erasure coding scheme](../../deployment-preparation/erasure-coding-scheme.md). Allowed: 1+0, 1+1, 2+1, 4+1, 1+2, 2+2, 4+2.                                                          |
 | `fabricType`                                                  | For example, `tcp`                  | The NVMe-oF transport.                                                                                                                                                                   |
 | `enableDriveFormat`                                           | Off                                 | Formats every listed device. **Destructive.**                                                                                                                                            |
-| `enableJournalDevice`                                         | Off                                 | Dedicates each worker's smallest NVMe device to the journal manager.                                                                                                                     |
+| `enableJournalDevice`                                         | Off                                 | Dedicates each storage node's smallest device to the journal manager.                                                                                                                    |
 | `socketsToUse`, `nodesPerSocket`                              | Up to 16 sockets, 1 to 8 nodes each | How many storage nodes run per worker. Empty `socketsToUse` means socket 0 only.                                                                                                         |
 | `nodeProvisioningBudget`                                      | At least 1                          | How many workers are provisioned in parallel, see [Parallel Storage Node Addition](../operations/scaling/parallel-node-addition.md).                                                     |
 | `enableChecksumValidation`, `enableAtomicity4K`               | Off                                 | Data integrity. `enableAtomicity4K` requires checksum validation.                                                                                                                        |
@@ -339,11 +373,10 @@ set above the limit is refused with `MemberTooLarge`.
 ### Storage Array LUNs
 
 On a [storage array](../../architecture/concepts/storage-arrays.md), the devices are the LUNs of each worker, listed
-under `devices.block`. By default, the journal of each worker is carved from its LUNs, and every LUN carries data:
-each LUN gives a journal partition, and the journal partitions of a worker with two or more LUNs are mirrored.
-`enableJournalDevice`, as in the example below, dedicates the smallest LUN of each worker to the journal instead and
-needs at least two LUNs per worker. A discovery run with `enableLogicalBlockDevices` drafts the document without a
-dedicated journal LUN, and `forceJournalDevice` asks it for one. The document can also be written by hand.
+under `devices.block`. By default, every LUN of a storage node is partitioned into a journal partition and a data
+partition when the node is configured, so a single LUN per worker is enough and every LUN carries data. With
+`enableJournalDevice`, the smallest LUN of each storage node is dedicated to the journal instead, and no LUN is
+partitioned. A discovery run with `enableLogicalBlockDevices` drafts the document, or it is written by hand.
 
 Every worker has its own LUNs with their own WWNs, so the persistent device paths differ per worker. Each worker
 then gets a group of its own:
@@ -358,7 +391,6 @@ spec:
   approved: false
   cluster:
     name: array-cluster
-    enableJournalDevice: true
     vcpuCount: 8
     minHugePagesSize: 8G
     stripe:
@@ -371,19 +403,17 @@ spec:
           workers: [worker-01]
           devices:
             block:
-              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a01   # journal LUN, the smallest
-              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a02   # data LUN
+              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a01   # journal and data partitions
         - name: worker-02
           workers: [worker-02]
           devices:
             block:
               - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a11
-              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a12
         # ... one group per worker, at least six workers for 4+1
 ```
 
 The LUN layout, the erasure coding scheme, and the multipathing requirements are described in
-[Storage Arrays](../../deployment-preparation/storage-arrays.md).
+[Storage Arrays: Pass-Through Mode](../../architecture/concepts/storage-arrays.md).
 
 In a [Unified DataStore](unified-datastore.md), the LUNs are created and presented by simplyblock itself while the
 storage nodes are added, so they are not listed in the deployment document. The array is stated in the discovery run
