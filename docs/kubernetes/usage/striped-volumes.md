@@ -121,7 +121,10 @@ spec:
 ```
 
 For a cluster that is configured directly in the Helm chart (`csiConfig.simplybk` or `multiCluster.clusters`) without
-a StoragePool, the chart's StorageClass takes `stripeWidth` and `stripeSize` next to `pool`, with the same bounds.
+a StoragePool, the chart's StorageClass takes `stripeWidth` and `stripeSize` next to `pool`, with the same bounds. A
+cluster declared in `spec.remoteClusters` on the `SimplyblockDriver` (see
+[Declaring Remote Storage Clusters](../installation/install-csi.md#declaring-remote-storage-clusters)) gets no
+StorageClass from the chart. Its StorageClass names `cluster_id`, `pool_name`, `stripe_width`, and `stripe_size` itself.
 
 ## How a Striped Volume Is Built
 
