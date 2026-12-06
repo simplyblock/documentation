@@ -115,10 +115,13 @@ The huge page amount is the same for all nodes up to 32 vCPUs and 250 NVMe-oF su
 additional subsystem. Use the lower of both values. The hard limits are listed in [Limits](../reference/limits.md).
 
 On Kubernetes, the huge pages are reserved by simplyblock each time a storage node starts, on every distribution
-except Talos (see [Talos](../kubernetes/installation/talos.md#huge-pages-and-the-kubelet-two-modes)). A Job on the
-worker records the 2 MiB pages the host already holds as its own, raises `nr_hugepages` of each NUMA node by what the
-storage nodes on that NUMA node need, and restarts the kubelet once when it does not yet advertise the new
-`hugepages-2Mi` capacity. Running pods are not stopped by that restart. No node group setting and no kernel argument is
+except Talos (see [Talos](../kubernetes/installation/talos.md#huge-pages-and-the-kubelet-two-modes)). Each storage
+node gets its huge page memory in whole 2 MiB pages, rounded up, and its SPDK pod requests exactly these pages. A Job
+on the worker counts the 2 MiB pages that the other pods on the worker request as the host's own, since the kubelet
+lets no pod use more than it requests. A pool that already holds the pages of those pods and of the storage nodes is
+left as it is. Otherwise, `nr_hugepages` of each NUMA node is raised by the shortfall, and the kubelet is restarted
+once when it does not yet advertise the new `hugepages-2Mi` capacity. When the pods cannot be listed, every page the
+host already holds counts as its own. Running pods are not stopped by that restart. No node group setting and no kernel argument is
 needed, and the reservation does not depend on `enableKubeletConfiguration`. On a host whose memory is too fragmented,
 the kernel allocates fewer pages than requested. The storage node agent then logs both numbers, and the SPDK pod stays
 `Pending` with `Insufficient hugepages-2Mi`.

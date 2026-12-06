@@ -71,14 +71,14 @@ node's log carries the exact machine-config patch to apply, sized for that worke
 own once the patch is in.
 
 ```plain title="A refusal in the storage node's log"
-Talos node 'worker-3': host provides 4000 MiB of huge pages but the SPDK pod requests 7170 MiB (hugepages-2Mi),
-i.e. at least 3585 2 MiB pages, and the machine config is pre-provisioned (TALOS_MACHINE_CONFIG=preprovisioned).
+Talos node 'worker-3': host provides 4000 MiB of huge pages but the SPDK pod requests 6658 MiB (hugepages-2Mi),
+i.e. at least 3329 2 MiB pages, and the machine config is pre-provisioned (TALOS_MACHINE_CONFIG=preprovisioned).
 Save the YAML below as patch.yaml and apply it to the worker with 'talosctl -n <node ip> patch mc -p @patch.yaml',
 then restart its kubelet with 'talosctl -n <node ip> service kubelet restart' so it advertises the pool, or set
 storageNodes.talosMachineConfig: Managed on the StorageCluster to let the node apply it through the Talos API:
 machine:
   sysfs:
-    devices.system.node.node0.hugepages.hugepages-2048kB.nr_hugepages: '3990'
+    devices.system.node.node0.hugepages.hugepages-2048kB.nr_hugepages: '3329'
 ```
 
 The file is the lines from `machine:` to the end, nothing else:
@@ -86,7 +86,7 @@ The file is the lines from `machine:` to the end, nothing else:
 ```yaml title="Content of patch.yaml"
 machine:
   sysfs:
-    devices.system.node.node0.hugepages.hugepages-2048kB.nr_hugepages: '3990'
+    devices.system.node.node0.hugepages.hugepages-2048kB.nr_hugepages: '3329'
 ```
 
 ```bash title="Apply the patch and restart the kubelet"
@@ -99,11 +99,12 @@ count is simplyblock's own sizing for that worker and replaces the key's value; 
 consumer has to be added to it by hand, since the node only verifies that the total covers its request.
 
 Every NUMA node that runs a storage node needs its own key. Its page count is the sum, over the storage nodes on that
-NUMA node, of (H + 1,000,000,000) / 2,000,000, where H is the huge page memory of the storage node in bytes. H is at
-least 6,980,607,384 bytes (the 6.5 GiB of [Storage Node Memory](../../deployment-preparation/sizing.md#storage-node-memory)),
-more on larger nodes, and at least `minHugePagesSize` when it is set. A worker that runs one storage node on each of
-two NUMA nodes at that minimum needs 3990 pages on `node0` and 3990 on `node1`. The pool and the capacity the kubelet
-advertises are read as follows:
+NUMA node, of H divided by 2 MiB and rounded up to whole pages, where H is the huge page memory of the storage node.
+The SPDK pod of the storage node requests exactly these pages. H is at least 6,980,607,384 bytes (the 6.5 GiB of
+[Storage Node Memory](../../deployment-preparation/sizing.md#storage-node-memory)), more on larger nodes, and at least
+`minHugePagesSize` when it is set. A storage node at that minimum needs 3329 pages, and its SPDK pod requests
+6658 MiB. A worker that runs one storage node on each of two NUMA nodes at that minimum needs 3329 pages on `node0`
+and 3329 on `node1`. The pool and the capacity the kubelet advertises are read as follows:
 
 ```bash title="Checking the huge page pool of a Talos worker"
 [demo@demo ~]# talosctl -n <WORKER_NODE_IP> read /proc/meminfo | grep -i huge
