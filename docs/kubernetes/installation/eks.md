@@ -112,8 +112,10 @@ _Spread_, so that no two storage nodes share the same hardware.
 !!! important
     A storage cluster can span availability zones in two ways:
 
-    - Use failure domains and the zone name to label nodes with the failure domain. This works across two or four sites.
-      With 4 sites, two can be down concurrently. The protection overhead is x2 in both cases.
+    - Use failure domains and the zone name to label nodes with the failure domain. Activation needs at least
+      `parity chunks + 2` and at least `data chunks + parity chunks` zones, whichever is higher, with the same number
+      of storage nodes in each: three zones for `1+1` and four for `2+2`. Two zones are refused at activation.
+      With `2+2` across four zones, two zones can be down concurrently. The protection overhead is x2 in both cases.
     - Use synchronous replication on top of per-zone distributed erasure coding. This works across two sites
       and survives a site outage and a local node outage concurrently. The protection overhead is x2.5.
     - In both cases, still use a placement group of type _Spread_ for the nodes in the storage node pool per AZ.
@@ -167,6 +169,12 @@ modprobe nvme-tcp
 ```
 
 `/dev/nvme-fabrics` exists once the module is loaded, and the `nvme-tcp.conf` entry loads it again after a reboot.
+
+Instead of this step, the CSI node plugin can load the module itself. With the Helm value
+`driver.enableNVMeTCPModuleInstall: true` (`spec.enableNVMeTCPModuleInstall` of the `SimplyblockDriver`), an init
+container of the node plugin loads `nvme-tcp` on Ubuntu hosts, installs `linux-modules-extra` for the running kernel
+when the module is missing, and adds the module to `/etc/modules-load.d`. The node has to reach its apt mirror for the
+install, which is needed again after a kernel upgrade. A failed install holds the node plugin in `Init`.
 
 A node group with a custom image needs an explicit bootstrap command in `eksctl`. The client node group in
 [`clients.yaml`](#the-client-node-group) shows it in full. The control plane and storage node groups run the default
@@ -544,8 +552,8 @@ Three pods are `Running` on the system node group: `cert-manager`, `cert-manager
 
 Backups can reach their S3 bucket with no access key stored in Kubernetes at all, through IAM Roles for Service
 Accounts (IRSA): an IAM role is attached to the `simplyblock-storage-node-sa` and `simplyblock-sa` ServiceAccounts, and
-EKS's pod-identity webhook injects the credentials every pod running as one of them needs. This replaces the
-`credentialsSecretRef` Secret described in
+EKS's pod-identity webhook injects the credentials every pod running as one of them needs. The backup store then uses
+`credentials.source: ProviderChain` instead of `credentials.source: Secret` and the Secret described in
 [Backup Credentials Secret](../operations/data-protection/backup-recovery.md#backup-credentials-secret).
 
 ### Associating an OIDC Provider
@@ -594,6 +602,14 @@ aws sts get-caller-identity --query Account --output text
   ]
 }
 ```
+
+!!! important
+    When the operator installs the EBS CSI driver (see
+    [Storage for the Control Plane](#storage-for-the-control-plane)), it annotates the driver's ServiceAccount
+    `kube-system/ebs-csi-controller-sa` with the same role, and the EBS CSI controller then authenticates with it. The
+    trust policy then also lists `system:serviceaccount:kube-system:ebs-csi-controller-sa`, and the role carries the
+    managed policy `AmazonEBSCSIDriverPolicy`. Neither is needed when the EBS CSI driver was installed beforehand, or
+    when `controlplane.storageclass.name` names a class.
 
 The permissions policy grants only what the backup bucket needs.
 
@@ -845,11 +861,17 @@ The values to check before the approval:
 |----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `spec.cluster.tolerations` | The taint of the storage node group. Without it, the storage node pods are not scheduled.                                                                                      |
 | `workers`                  | Exactly the nodes of the storage node group.                                                                                                                                   |
-| `devices`                  | The NVMe instance storage. The boot disk of an EKS node is an EBS volume and does not appear.                                                                                  |
+| `devices`                  | The NVMe instance storage. The boot disk is a mounted EBS volume and does not appear, but a blank, unmounted EBS volume is proposed (see below).                               |
 | `spec.cluster.vcpuCount`   | See [vCPU Count](k8s-storage-plane.md#vcpu-count). It cannot be changed after the approval.                                                                                    |
 | `spec.cluster.network`     | `podNetwork` with one ENI per node. A second ENI for storage traffic is set up as in [Storage Network on Amazon EKS](storage-network/amazon-eks.md). Fixed after the approval. |
 
 The events of the run explain each drafted value, one event per value.
+
+An additional EBS volume that is attached, unmounted, and blank is an NVMe controller like the instance storage, and
+it is proposed. Instance storage reports the model `Amazon EC2 NVMe Instance Storage` and an EBS volume
+`Amazon Elastic Block Store`. With `deviceFilter.pcieModel: Instance Storage` on the discovery run
+(`discovery.deviceFilter.pcieModel` in the Helm values), the draft is kept to instance storage, since the filter
+matches a case-insensitive substring of the model.
 
 A value is corrected in the draft before the approval, for example, the vCPU count. The change is written to a file,
 which works the same in bash and in PowerShell:
