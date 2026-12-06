@@ -90,7 +90,6 @@ that names what differs.
 | `domains`            | The shared domains are equal on both sites.                                                                    |
 | `registry-mirror`    | A mirror is bound on both sites or on neither. Warns when a bound mirror is not among the site's mirrors.      |
 | `storage-classes`    | Every StorageClass the plan selects on the source has a selected class of the same name on the target (warns). |
-| `zones`              | Both zones of a sync path have Ready nodes. Not applicable to paths between clusters.                          |
 | `test-target`        | A path that declares `Test` names an isolated NetworkAttachmentDefinition that exists on the target.           |
 
 The readiness check `profile-consistent` reads this verdict. It is advisory: an inconsistent or unknown comparison

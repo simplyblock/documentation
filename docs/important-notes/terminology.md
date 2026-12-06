@@ -150,7 +150,7 @@ synchronously, where data is copied in real-time to ensure consistency, or async
 optimize performance. It is commonly used in distributed storage systems, cloud storage, and database management to
 protect against hardware failures and data loss. By maintaining redundant copies, replication enhances data resilience,
 load balancing, and accessibility, making it a fundamental technique for enterprise and cloud-scale storage solutions.
-Simplyblock supports synchronous replication.
+Simplyblock supports asynchronous replication between storage clusters.
 
 ### RAID (Redundant Array of Independent Disks)
 

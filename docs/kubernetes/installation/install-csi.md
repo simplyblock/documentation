@@ -317,7 +317,9 @@ control plane runs. A storage cluster whose storage nodes run in this Kubernetes
 `ClusterDeploymentConfig`, exactly as described in [Create a Storage Cluster](k8s-storage-plane.md).
 
 For every `StorageCluster`, the operator writes the cluster ID, the endpoint, and the cluster secret into the Secret
-`simplyblock-csi-secret-v2`, which the CSI driver reads. A consumer cluster that only uses a remote storage cluster
+`simplyblock-csi-secret-v2`, which the CSI driver reads. A `ReplicationPair` toward a cluster on another site's control
+plane adds that cluster with the endpoint of its control plane, marked as a peer, see
+[Replicating to a Cluster on Another Control Plane](../operations/data-protection/asynchronous-replication.md#replicating-to-a-cluster-on-another-control-plane). A consumer cluster that only uses a remote storage cluster
 has no `StorageCluster`. Its storage clusters are declared in `spec.remoteClusters` on the `SimplyblockDriver`, as
 described in [Declaring Remote Storage Clusters](#declaring-remote-storage-clusters), or written from the Helm
 values described in [Installing With the Managed Profile](#installing-with-the-managed-profile).
