@@ -180,8 +180,7 @@ The operation holds in `CheckingPeers` until every node of the cluster that is n
 asks the control plane for the switch once, and succeeds when the cluster reports `V2`. The switch restarts nothing:
 the control plane moves every online node at runtime and records v2 for the others, which pick it up at their next
 restart. A cluster already on `V2` succeeds without a call. When the control plane refuses the switch because a node
-rejected it, the cluster stays on v1, and the request is made again after a few minutes until the step's deadline. On
-a stretched cluster the operation runs on the leader site, like the other cluster-wide actions.
+rejected it, the cluster stays on v1, and the request is made again after a few minutes until the step's deadline.
 
 The operation can be aborted in `CheckingPeers`. Once it is `Switching`, the switch may already have reached the
 nodes, and the webhook refuses deleting the operation.

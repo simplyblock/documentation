@@ -46,13 +46,11 @@ A protection plan declares one or more replication methods. Each protected appli
 
 | Type              | Also known as | How it works                                                                                               | Data loss on unplanned failover |
 |-------------------|---------------|------------------------------------------------------------------------------------------------------------|---------------------------------|
-| `sync`            | Metro DR      | A stretch cluster writes every block to both zones of one cluster. The sites are its zones.                | None                            |
 | `async`           | Regional DR   | Volumes are replicated between two clusters at a fixed `schedulingInterval`, for example, every 5 minutes. | Up to about one interval        |
 | `s3-backup`       | Vault         | Every primary volume is backed up to S3 at an interval. The peer promotes from the newest backup.          | Up to one backup interval       |
-| `sync-s3-backup`  |               | `sync` with backups to S3.                                                                                 | None                            |
 | `async-s3-backup` |               | `async` with backups to S3.                                                                                | Up to about one interval        |
 
-A plan cannot mix synchronous and asynchronous types, and every application uses exactly one method. Details are in
+Every application uses exactly one method. Details are in
 [Replication Types](configuration/replication-types.md).
 
 DR uses two kinds of S3 buckets: the DR metadata buckets of the sites for the Kubernetes objects of protected

@@ -211,12 +211,6 @@ Teardown deletes every object the test created on the target site, including the
 nothing remains. It then checks that production and replication did not change. Finished tests are
 retained and pruned together with reports, as described in [Monitoring](../operations/monitoring.md#reports).
 
-## Sync Applications
-
-A test of a sync application runs the bubble on the stretch cluster, in the target zone. The clones come from the
-storage's newest replicated snapshots of that zone, the objects from a Velero backup of the application's namespaces
-that dr-agent takes at the start of the test, and the bubble's workloads are pinned to the target zone.
-
 !!! info "Coming soon"
     - **Hosted-cluster test mode:** Tests inside a hosted cluster with mirrored test networks, MAC address
       regeneration, guest IP regeneration, and Route host rewriting.

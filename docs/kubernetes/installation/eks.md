@@ -110,15 +110,12 @@ latency to every write and is billed. Within the zone, storage nodes are placed 
 _Spread_, so that no two storage nodes share the same hardware.
 
 !!! important
-    A storage cluster can span availability zones in two ways:
-
-    - Use failure domains and the zone name to label nodes with the failure domain. Activation needs at least
-      `parity chunks + 2` and at least `data chunks + parity chunks` zones, whichever is higher, with the same number
-      of storage nodes in each: three zones for `1+1` and four for `2+2`. Two zones are refused at activation.
-      With `2+2` across four zones, two zones can be down concurrently. The protection overhead is x2 in both cases.
-    - Use synchronous replication on top of per-zone distributed erasure coding. This works across two sites
-      and survives a site outage and a local node outage concurrently. The protection overhead is x2.5.
-    - In both cases, still use a placement group of type _Spread_ for the nodes in the storage node pool per AZ.
+    A storage cluster spans availability zones with failure domains: the nodes are labeled with the failure domain,
+    which is the zone name. Activation needs at least `parity chunks + 2` and at least
+    `data chunks + parity chunks` zones, whichever is higher, with the same number of storage nodes in each: three
+    zones for `1+1` and four for `2+2`. Two zones are refused at activation. With `2+2` across four zones, two zones
+    can be down concurrently. The protection overhead is x2 in both schemes. Still use a placement group of type
+    _Spread_ for the nodes in the storage node pool per AZ.
 
 ## Node Images
 

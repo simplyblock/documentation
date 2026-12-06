@@ -24,7 +24,6 @@ to `0` or `1`, provisions ordinary volumes.
 - The cluster has at least as many online storage nodes as the stripe width. Every member is placed on a different
   storage node, and all members of a volume are in one cluster. On a supercluster, one member cluster is chosen for
   the volume, and every member is created there.
-- The cluster is not a stretched (synchronously replicated) cluster.
 - The volume is used from one worker node at a time (`ReadWriteOnce` or `ReadWriteOncePod`).
 - The worker node needs no additional packages. The LVM tools ship with the CSI node plugin.
 
@@ -72,7 +71,6 @@ The following pools are refused when they are created:
 | `stripeSize` without a `stripeWidth` of 2 or more                                                                 | CRD validation    |
 | `stripeWidth` of 2 or more with `enableClientCompression` or `enableClientDeduplication`                          | CRD validation    |
 | `stripeWidth` of 2 or more with `enableReplication`                                                               | CRD validation    |
-| `stripeWidth` of 2 or more on a stretched cluster                                                                 | Admission webhook |
 | `stripeWidth` above the number of storage nodes of the cluster (or of any placement-eligible supercluster member) | Admission webhook |
 
 The storage node count is only checked once the cluster has storage nodes. A pool created together with its cluster
@@ -219,7 +217,6 @@ The following are refused for striped volumes, because each acts on a single log
 | Client-side compression or deduplication (`client_compression`, `client_deduplication`) | `InvalidArgument`                       |
 | Replication (`replicate: "true"` and csi-addons volume replication)                     | `InvalidArgument`, `FailedPrecondition` |
 | A claim with the consistency group label                                                | `InvalidArgument`                       |
-| A stretched (synchronously replicated) cluster                                          | `InvalidArgument`                       |
 | csi-addons volume groups                                                                | `FailedPrecondition`                    |
 | [Volume group snapshots](snapshotting.md#snapshotting-a-group-of-volumes)               | `FailedPrecondition`                    |
 | Restoring or cloning across stripe widths, or between striped and ordinary              | `InvalidArgument`                       |

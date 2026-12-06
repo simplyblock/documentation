@@ -147,8 +147,3 @@ cluster or site, simplyblock offers:
 - **Disaster recovery for applications:** Whole applications, their volumes together with their Kubernetes objects,
   are protected across sites with planned and unplanned failover. See
   [Disaster Recovery](../disaster-recovery/index.md).
-
-!!! info "Coming soon"
-    Synchronous replication with no data loss (RPO of zero) will be provided by a storage cluster stretched across
-    two sites in metro distance. See
-    [Deployment Architectures](../deployment-preparation/deployment-architectures.md#metro-stretched-storage-cluster-with-synchronous-replication).

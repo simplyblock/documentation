@@ -19,7 +19,8 @@ For how this storage-level replication relates to application-level disaster rec
     reference are `StorageCluster` objects of either version.
 
 !!! info "Application-level disaster recovery"
-    The replication described here works per volume between two clusters of one control plane. Protecting whole
+    The replication described here works per volume between two storage clusters, on one control plane or on a
+    control plane per site. Protecting whole
     applications (volumes together with their Kubernetes objects) across sites, with planned and unplanned failover,
     tests, and relocation, is covered by [Disaster Recovery](../../../disaster-recovery/index.md).
 
@@ -28,15 +29,18 @@ For how this storage-level replication relates to application-level disaster rec
 Asynchronous replication with controlled failover and failback is a Kubernetes-only feature, managed by the
 Simplyblock Operator.
 
-Both clusters have to be attached to the same simplyblock control plane. A cluster is referenced by the name of its
-`StorageCluster` in the namespace of the replication resources, whose UUID has to be reported in `status.uuid` before
-replication can be configured, or by the cluster's UUID. Both clusters have to be active with their storage nodes
-online, and the two clusters need network interconnectivity.
+Both clusters are attached to the same simplyblock control plane, or each is managed by the control plane of its own
+site, see [Replicating to a Cluster on Another Control Plane](#replicating-to-a-cluster-on-another-control-plane).
+The source cluster is referenced by the name of its `StorageCluster` in the namespace of the replication resources,
+whose UUID has to be reported in `status.uuid` before replication can be configured. The target cluster is referenced
+the same way, or by its UUID. Both clusters have to be active with their storage nodes online, and the two clusters
+need network interconnectivity.
 
 !!! note
-    For multi-site setups, such as disaster recovery or offsite failover, a distributed control plane is highly
-    recommended. A typical setup is two management nodes on the main site and three management nodes on the failover
-    site, so that quorum is maintained during a site failure.
+    For multi-site setups, such as disaster recovery or offsite failover, each site runs its own control plane, so
+    that the failure of a site takes no other control plane down with it. Where one control plane serves both sites
+    instead, it is stretched across them: a typical setup is two management nodes on the main site and three
+    management nodes on the failover site, so that quorum is maintained during a site failure.
 
 ## Resource Model
 
@@ -86,6 +90,53 @@ site-a-to-site-b   simplyblock-cluster   simplyblock-cluster-dr   true     2m
 ```
 
 `spec.targetCluster` is immutable. Replicating to a different cluster requires a new `ReplicationPair`.
+
+### Replicating to a Cluster on Another Control Plane
+
+Each site can run its own control plane, which manages only the storage cluster of that site. The two control planes
+share no database, so the source control plane cannot read the records of the target cluster. It reaches the target
+through the peer API of the target's control plane instead, which is served under `/api/v2/_peer` of the Management
+API and accepts the target cluster's own secret. A pair toward such a cluster names the control plane in `spec.peer`:
+
+```yaml title="Example of a ReplicationPair toward a cluster on the other site's control plane (replication-pair-peer.yaml)"
+apiVersion: v1
+kind: Secret
+metadata:
+  name: site-b-control-plane
+  namespace: simplyblock
+stringData:
+  secret: <CLUSTER_SECRET_OF_THE_TARGET_CLUSTER>
+---
+apiVersion: storage.simplyblock.io/v1alpha1
+kind: ReplicationPair
+metadata:
+  name: site-a-to-site-b
+  namespace: simplyblock
+spec:
+  sourceCluster: simplyblock-cluster
+  targetCluster: 4f1c2a7e-9b3d-4c58-a1e2-6d0f8b7c9a10
+  peer:
+    endpoint: https://cp.site-b.example.com
+    credentialsSecretRef: site-b-control-plane
+```
+
+| Field                       | Description                                                                                                                                                                                                                                                                                           |
+|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `peer.endpoint`             | The root URL of the Management API of the peer control plane, as the source site reaches it, for example, `https://cp.site-b.example.com`.                                                                                                                                                            |
+| `peer.credentialsSecretRef` | A Secret in the namespace of the pair. Its key `secret` holds the credential the peer accepts for the target cluster, which is the cluster secret of that cluster. Its optional key `ca.crt` holds the PEM bundle that signs the certificate of the peer; without it, the system trust store is used. |
+
+The target cluster has no `StorageCluster` on the source site, so it is named by its UUID. The operator creates the
+backend replication target with the endpoint and the credential of the peer, and the control plane checks the target
+through the `/info` endpoint of the peer instead of its own database. A peer that cannot be reached, that refuses the
+credential, or that answers for another cluster leaves the pair not ready, with the reason in `status.message`.
+
+The operator also writes an entry for the target cluster into the secret of the CSI driver, `simplyblock-csi-secret-v2`,
+marked `peer: true`, so that a volume whose handle names that cluster is resolved by the driver. The entry is
+refreshed on every sync of the pair, so a rotated secret reaches the driver, and it is removed together with the pair.
+
+The policy, the slots, and the operations on the pair are declared and run on the source site exactly as with one
+control plane. How a lost site is failed over without its control plane is described in
+[Failover With a Control Plane per Site](#failover-with-a-control-plane-per-site).
 
 ## Defining a Replication Policy
 
@@ -303,6 +354,55 @@ through the CLI of the control plane instead. The commands take the backend IDs 
 ```bash title="Failing over every volume that replicates to a target through the control plane"
 {{ cliname }} cluster replication-target-failover <TARGET_ID>
 ```
+
+### Failover With a Control Plane per Site
+
+With a control plane per site, the pair, the policy, and the records of the replication are held by the control plane
+of the source site, and a `ReplicationOps` or one of the commands above runs against it. When the source site is lost,
+its control plane is lost with it. The control plane of the target site then fails over from the copies it holds. It
+needs no record of the source cluster, the group, or its volumes, because every replicated copy carries what its
+clone needs.
+
+The failover from the copies is per consistency group, through the Management API of the target site's control
+plane. The group is named by the UUID of its source cluster and its own UUID, as in the volume group handle
+`cg:<SOURCE_CLUSTER_ID>:<GROUP_ID>` of its csi-addons `VolumeGroupReplication`:
+
+```bash title="Failing a consistency group over from its copies on the target cluster"
+curl -s -X POST -H "Authorization: Bearer <TOKEN>" \
+    "https://cp.site-b.example.com/api/v2/clusters/<TARGET_CLUSTER_ID>/replication/replicated-groups/<SOURCE_CLUSTER_ID>/<GROUP_ID>/failover"
+```
+
+The call answers with the members of the group that was created from the newest complete generation of the copies.
+It answers `409` while no generation holds a copy of every member, or while a member failed, and is then repeated.
+With simplyblock Disaster Recovery, the CSI driver of the target site makes this call for the promote of the
+application's `VolumeGroupReplication`, so an unplanned failover needs no step by hand. A volume that replicates on
+its own, outside a consistency group, is failed over through the control plane of its source site, which has to be
+reachable.
+
+When the lost site returns, its control plane still holds the group as the source of its replication, because the
+record of the failover is on the other site. It is told otherwise by a `VolumeGroupReplicationOps` with
+`action: Fence` on that site, which names the application's `VolumeGroupReplication`. The operator resolves the group
+on the control plane of the site and demotes it as superseded: every member is fenced and its replication is stopped,
+and no final snapshot is taken, so no stale data reaches the new primary. The fence leaves the paths of the members
+up, so a workload that still runs on the returning site can be shut down, and what it writes stays on that site. With
+simplyblock Disaster Recovery, the DR hub orders the fence as soon as the site reconnects. Without it, the order is
+created by hand:
+
+```yaml title="Fencing a superseded consistency group on the returning site (fence-billing.yaml)"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: VolumeGroupReplicationOps
+metadata:
+  name: fence-billing
+  namespace: billing
+spec:
+  volumeGroupReplicationRef: billing
+  action: Fence
+```
+
+The operation is applied once the control plane of the site answers, however long the site was unreachable, and it
+is retried every 15 seconds while the control plane cannot be reached. It ends in `Succeeded` with every member listed
+as fenced in `status.members`, or in `Failed` with the reason in `status.message`. A second order for the same group
+finds the members fenced and succeeds as well.
 
 ## Failback
 

@@ -24,7 +24,8 @@ and a large datacenter cluster can run disaggregated storage with its own local 
 
 ## Control Plane and Operator Placement
 
-- **Local:** Every Kubernetes cluster runs its own control plane and Simplyblock Operator.
+- **Local:** Every Kubernetes cluster runs its own control plane and Simplyblock Operator. Two sites that replicate
+  to each other each run their own, and the replication crosses the two control planes.
 - **Hub:** A hub (management) cluster runs the control plane centrally, and the managed clusters only run the
   Simplyblock Operator in the `managed` profile, the CSI driver, and the storage nodes.
 

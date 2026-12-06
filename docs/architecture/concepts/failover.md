@@ -1,6 +1,6 @@
 ---
 title: "Failover"
-description: "Planned relocation with a final sync and no data loss versus unplanned failover with an RPO, readiness gating, overrides, metro fencing, and failback."
+description: "Planned relocation with a final sync and no data loss versus unplanned failover with an RPO, readiness gating, overrides, fencing, and failback."
 weight: 30920
 ---
 
@@ -23,9 +23,8 @@ distinguish a lost site from a transient outage.
 
 For a relocation, the application is stopped on the source, the remaining changes are synchronized, and the volumes
 are demoted on the source and promoted on the target. A failover promotes the last replicated state on the target
-without a final synchronization. For asynchronous replication, the achieved recovery point is the time between the
-last completed group synchronization and the start of the failover, and it is recorded in the action report. For
-synchronous replication, no data is lost while the replication is in sync.
+without a final synchronization. The achieved recovery point is the time between the last completed group
+synchronization and the start of the failover, and it is recorded in the action report.
 
 ## Action Flow
 
@@ -51,20 +50,18 @@ failover while the source site is down. A DR administrator can override the gate
 action. The override requires a dedicated permission, and the reason is recorded in the action report. An action that
 a path does not declare can never be overridden.
 
-## Fencing for Metro DR
-
-With synchronous (metro) replication, the source site must be fenced before the target is promoted in an unplanned
-failover, so that it can no longer write to the volumes.
-
-!!! info "Coming soon"
-    The metro fencing pre-flight is behind a feature gate until the simplyblock CSI driver supports network
-    fencing. Until then, the source site has to be isolated from the storage by other means, for example, by
-    shutting it down, before an unplanned failover with synchronous replication.
+## Fencing
 
 With asynchronous replication, the storage fences the source copy of every volume it fails over, on a best-effort
 basis. When the source storage node is reachable, the listeners of the volume are suspended and its namespace is
 removed. A source site that recovers later therefore cannot serve stale data for that volume. The site as a whole is
 not fenced, so its other workloads keep running.
+
+With a control plane per site, a lost site is failed over without its control plane, which keeps no record of the
+failover. When the site returns, the DR hub orders the fence of every consistency group that was failed over away
+from it, as a `VolumeGroupReplicationOps` with `action: Fence` on that site: the members are fenced and their
+replication is stopped, and no final snapshot of their stale data is taken. See
+[Failover With a Control Plane per Site](../../kubernetes/operations/data-protection/asynchronous-replication.md#failover-with-a-control-plane-per-site).
 
 ## Failback
 
