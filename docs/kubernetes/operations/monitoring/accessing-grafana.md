@@ -13,7 +13,7 @@ value `controlplane.observability.enabled` is `true`, which is not the default.
 
 ```bash title="Enabling the observability stack"
 helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
-  -n simplyblock --reuse-values \
+  -n simplyblock --reset-then-reuse-values \
   --set controlplane.observability.enabled=true
 ```
 
