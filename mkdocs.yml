@@ -29,6 +29,8 @@ extra:
   # assistant/, running on its own host (assistant/deploy/); see assistant/README.md.
   assistant:
     api: https://docs-assistant.simplyblock.io/api/assistant
+    # MCP endpoint of the same service (docs/assistant/mcp.md).
+    mcp: https://docs-assistant.simplyblock.io/mcp
     turnstile_sitekey: ""
   experimental: "**Experimental**{.chip-experimental}"
 hooks:
@@ -62,6 +64,7 @@ plugins:
         deployment-preparation/numa-considerations.md: deployment-preparation/sizing.md
         deployment-preparation/dr-requirements.md: disaster-recovery/install/requirements.md
         deployment-preparation/air-gap/index.md: kubernetes/installation/air-gap.md
+        deployment-preparation/storage-arrays.md: deployment-preparation/unified-datastore.md
         tutorials/openbao-kms.md: kubernetes/installation/openbao-kms.md
         tutorials/simplyblock-intro.md: tutorials/index.md
         tutorials/ransomware-recovery.md: tutorials/index.md

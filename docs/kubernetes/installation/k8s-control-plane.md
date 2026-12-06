@@ -16,13 +16,12 @@ and the management API) and the CSI driver. Storage clusters are created afterwa
 - **Tools:** Helm 3 and `kubectl` configured with cluster-admin access.
 - **Storage for FoundationDB:** A StorageClass for the FoundationDB persistent volumes of the control plane. It should not
   be a simplyblock StorageClass, because the control plane has to start before any simplyblock volume can be served.
-- **Certificate issuer:** TLS is enabled by default. With the default provider, `cert-manager`, the chart refuses to
-  render until [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is installed, so it is
-  installed before `helm install`. The operator's own installation of a missing cert-manager, described in
+- **Certificate issuer:** TLS is enabled by default and requires cert-manager, the chart's only certificate issuer. The
+  chart refuses to render until [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is installed,
+  so it is installed before `helm install`. The operator's own installation of a missing cert-manager, described in
   [Prerequisite Add-ons](openshift.md#prerequisite-add-ons), applies only to a `ControlPlane` created outside the
-  chart, as with OperatorHub. On OpenShift, `tls.provider=openshift` with `tls.mutual_enabled=false` uses the
-  OpenShift service CA instead and needs no cert-manager. Without an issuer, TLS is disabled with `tls.enabled=false`
-  and `tls.mutual_enabled=false`. See [Securing the Control Plane](security.md).
+  chart, as with OperatorHub. Without cert-manager, TLS is disabled with `tls.enabled=false` and
+  `tls.mutual_enabled=false`. See [Securing the Control Plane](security.md).
 - **Clean cluster:** Remains of an earlier simplyblock installation make the installation fail. They are removed with
   the cleanup script, see [Removing a Previous Installation](#removing-a-previous-installation).
 
@@ -63,9 +62,8 @@ instead of being ignored.
 | `controlplane.nodeSelector.create`, `.key`, `.value`         | `false`                                       | Pins the control plane workloads to labeled nodes.                                                                                                                                                                                                     |
 | `controlplane.tolerations.create`, `.list`                   | `false`                                       | Tolerations for the control plane workloads.                                                                                                                                                                                                           |
 | `controlplane.observability.enabled`                         | `false`                                       | Installs the optional logging and dashboard stack. `standalone` profile only.                                                                                                                                                                          |
-| `tls.enabled`                                                | `true`                                        | Encrypts control plane traffic with TLS.                                                                                                                                                                                                               |
-| `tls.provider`                                               | `cert-manager`                                | `cert-manager` or `openshift`. `openshift` uses the OpenShift service CA, needs no cert-manager, and requires `tls.mutual_enabled=false`. An OperatorHub installation uses cert-manager, because only the chart creates the service CA's bundle.       |
-| `tls.mutual_enabled`                                         | `true`                                        | Requires client certificates (mutual TLS). Only allowed with `tls.enabled=true` and `tls.provider=cert-manager`, and set to `false` otherwise.                                                                                                         |
+| `tls.enabled`                                                | `true`                                        | Encrypts control plane traffic with TLS. Requires cert-manager, the only certificate issuer the chart supports.                                                                                                                                        |
+| `tls.mutual_enabled`                                         | `true`                                        | Requires client certificates (mutual TLS).                                                                                                                                                                                                             |
 | `tls.cert-manager.createSelfSignedIssuer`, `.cluster-issuer` | `true`, `selfsigned`                          | The cert-manager `ClusterIssuer` the chart mints its CA from.                                                                                                                                                                                          |
 | `driver.*`                                                   |                                               | Copied into the `SimplyblockDriver` resource: `driverName`, `image.*`, `controllerReplicas`, `nodeSelector`, `tolerations`, `controllerNodeSelector`, `controllerTolerations`, `enableVolumeSnapshots`, `enableServiceAccountAuth`, `sidecarImages.*`. |
 | `controlplane.trustCSIServiceAccounts`                       | `false`                                       | Lets the control plane accept the CSI driver's service account tokens. Set together with `driver.enableServiceAccountAuth`.                                                                                                                            |
@@ -140,8 +138,8 @@ so that the operator can release their finalizers.
 An installation only succeeds on a cluster without remains of an earlier simplyblock installation. Custom resources,
 custom resource definitions, finalizers, node labels, and persistent volumes left behind by a previous attempt make the
 new installation fail. On a cluster that had simplyblock installed before, they are removed with the cleanup script of
-the Simplyblock Operator. It takes the namespace the operator was installed into (`simplyblock` for a Helm install,
-`openshift-operators` for an OperatorHub install on OpenShift):
+the Simplyblock Operator. It takes the namespace the operator was installed into, which is `simplyblock` for a Helm
+install and for an OperatorHub install on OpenShift alike:
 
 ```bash title="Removing a previous installation"
 curl -sO https://raw.githubusercontent.com/simplyblock/simplyblock-operator/main/helm-charts/scripts/cleanup-simplyblock.sh

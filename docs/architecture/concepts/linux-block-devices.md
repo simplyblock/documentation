@@ -61,8 +61,11 @@ A partition can be used when the rest of its disk belongs to the operating syste
   a disk fail together, while every device is counted as a failure unit of its own. A selection that names two
   partitions of one disk is refused.
 - **Same size:** All partitions used by a storage node should have the same size.
-- **Selection:** At storage node configuration, partitions are named by a persistent name such as
-  `/dev/disk/by-partuuid/<PARTUUID>` or by serial (`sn configure --lblk --blk-names` or `--blk-serials`).
+- **Explicit selection:** Partitions are never selected automatically. They are named explicitly at storage node
+  configuration, by a persistent name such as `/dev/disk/by-partuuid/<PARTUUID>` or by serial
+  (`sn configure --lblk --blk-names` or `--blk-serials`).
+- **Journal:** The journal is carved from the selected devices, or kept on a dedicated whole disk, see
+  [Journal](#journal).
 
 The automatic discovery of the Simplyblock Operator (`enableLogicalBlockDevices`) proposes whole disks by default and
 refuses a disk that carries a partition table. With `blockDeviceUnit: Partitions`, it proposes partitions instead

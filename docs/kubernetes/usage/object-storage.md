@@ -4,7 +4,7 @@ description: "Deploy an S3 gateway with the ObjectStore resource, provision buck
 weight: 40700
 ---
 
-S3 object storage is served by a gateway, deployed as an `ObjectStore` resource. The gateway embeds
+S3 object storage is in beta. It is served by a gateway, deployed as an `ObjectStore` resource. The gateway embeds
 [VersityGW](https://github.com/versity/versitygw){:target="_blank" rel="noopener"} with a POSIX backend, and every
 bucket it serves is backed by its own simplyblock volume: an `S3Bucket` resource, created either directly or by the
 gateway in response to an S3 `CreateBucket` request.
@@ -67,7 +67,12 @@ stringData:
   ROOT_SECRET_ACCESS_KEY: <secret-key>
 ```
 
-An `ObjectStore` reaches `Ready` once its `Deployment` reports available and its certificate is issued.
+An `ObjectStore` reaches `Ready` once its `Deployment` reports available and its certificate is issued. When either
+does not happen within five minutes, it turns `Degraded`, with the cause in its `DeploymentAvailable` or
+`CertificateReady` condition. A rollout of a `Ready` `ObjectStore` that makes no progress within the `Deployment`'s
+progress deadline degrades it as well, with `DeploymentProgressing` set to `False`, while the old pods keep serving.
+A `Degraded` `ObjectStore` is provisioned again once its spec changes, a `Secret` or `ConfigMap` named in
+`spec.envFrom` is created or changed, its certificate turns ready, or its `Deployment` is available again.
 
 ```bash title="Checking an ObjectStore's provisioning phase"
 kubectl get objectstore team-a-store -n s3-system
@@ -77,6 +82,9 @@ kubectl get objectstore team-a-store -n s3-system
 NAME            PHASE   REPLICAS   READY   AGE
 team-a-store    Ready   3          3       4m12s
 ```
+
+Deleting an `ObjectStore` is held while any `S3Bucket` still names it, with the condition `BucketsRemaining`, and
+completes once the last of its buckets is deleted.
 
 Reaching the gateway's `Service` from outside the cluster is not something `ObjectStore` configures. An Ingress, a
 Gateway API route, or a cloud load balancer is placed in front of it the same way as for any other cluster-internal
@@ -195,3 +203,10 @@ A bucket policy, scoped to a `Principal` naming one or more access keys, is the 
 permission needs to be conditional, needs to cover more than the canned ACL permissions (`READ`, `WRITE`,
 `READ_ACP`, `WRITE_ACP`, `FULL_CONTROL`), or when the bucket keeps the default `BucketOwnerEnforced` ownership:
 unlike an ACL grant, a bucket policy works under it unchanged.
+
+## Limitations
+
+- Object versioning is not supported. `PutBucketVersioning` is answered with `VersioningNotConfigured`.
+- A changed `Secret` or `ConfigMap` in `spec.envFrom` is not rolled out to running gateway pods. New values, such as
+  rotated root keys or a changed Vault configuration, take effect once the pods are restarted, for example, with
+  `kubectl rollout restart deployment/<objectstore-name>`, since the `Deployment` is named after the `ObjectStore`.
