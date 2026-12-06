@@ -133,9 +133,9 @@ Like the other node operations, a maintenance window holds with a `ClusterNotRea
   drained for the device to be replaced. Where a failure domain is the unit, the device may be on any host of the
   window's domain.
 
-A device is out when it holds data and does not serve it, for example, in the status `unavailable`, `failed`,
-`removed`, `read_only`, or `cannot_allocate`. A device that is `new` or `failed_and_migrated` holds no data and is
-not counted.
+A device is out when it holds data and does not serve it, for example, in the status `unavailable`, `failed`, or
+`removed`. A device that is `read_only` or `cannot_allocate` takes no new writes and still serves its data, so it
+is not counted, and neither is one that is `new` or `failed_and_migrated`, which holds no data.
 
 ## Aborting a Maintenance Window
 
