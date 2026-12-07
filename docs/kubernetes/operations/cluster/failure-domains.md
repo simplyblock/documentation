@@ -175,3 +175,27 @@ taking one out, [Removing a Storage Node](../storage-nodes/removing-a-storage-no
 !!! note
     Domain membership does not change on a live node, since `spec.config.failureDomain` is immutable once set. A
     worker that has to move to a different domain is drained and removed, then added again with the new domain.
+
+## Maintenance and Restarts
+
+On a cluster with at least as many failure domains as a stripe has chunks, data and parity together, a failure domain
+holds one chunk of a stripe at most. The loss of a whole domain then costs a stripe what the loss of one storage node
+costs it.
+
+Maintenance treats a domain as one unit when the cluster also has a spare domain. The control plane refuses a planned
+shutdown that would leave fewer domains with an online storage node than a stripe has chunks. A whole domain can
+therefore be taken down only when the number of domains exceeds the chunks of a stripe by at least the fault tolerance
+of the cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains. With a 1+1 scheme, it is three.
+On such a cluster:
+
+- **Worker maintenance:** all workers of one failure domain can be cordoned and drained together. See
+  [Coordinated Worker Node Drain](../storage-nodes/node-drain-coordination.md#failure-domains).
+- **Rolling restart:** the storage nodes of one failure domain are restarted as one batch. See
+  [Rolling Restart](rolling-restart.md#batches).
+- **OpenShift:** the MachineConfigPool of the storage nodes is sized to the workers of as many failure domains as
+  the fault tolerance of the cluster, which is one domain at a fault tolerance of one. See
+  [OpenShift](../../installation/openshift.md#workers-updated-at-once).
+
+Without a spare domain, storage nodes are taken one at a time, as on a cluster without failure
+domains. `spec.maxConcurrentWorkerRestarts` of the `StorageCluster` limits the number of workers down at once in every
+case.

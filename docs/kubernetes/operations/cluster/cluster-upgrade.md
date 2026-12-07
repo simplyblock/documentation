@@ -10,9 +10,9 @@ weight: 10130
 
 A simplyblock deployment on Kubernetes upgrades in a fixed order. The CRDs of the new release are applied first, then
 the Simplyblock Operator is upgraded with Helm, then the control plane with a `ControlPlaneOps` operation, and last the
-storage plane, one storage node at a time with a rolling restart. Some releases need a few extra steps on top of that
-order. Those are listed on the [upgrade notes](../../../upgrades/index.md) of the release, and each one has to be read
-for every release an upgrade crosses.
+storage plane, one storage node or one failure domain at a time with a rolling restart. Some releases need a few extra
+steps on top of that order. Those are listed on the [upgrade notes](../../../upgrades/index.md) of the release, and
+each one has to be read for every release an upgrade crosses.
 
 A control plane that is newer than its storage planes is the only combination supported during the transition. The
 control plane is therefore upgraded before the storage plane, and a control plane that manages several storage
@@ -225,8 +225,8 @@ kubectl get storagenodes -n simplyblock \
 ```
 
 A [Rolling Restart](rolling-restart.md) with `selection: OutOfDate` restarts every node that is not on its desired
-images, one at a time, and leaves the others alone. `refreshSNodeAPI` also replaces each node's storage-node pod, so
-it runs the new storage-node image when the node comes back.
+images, one batch at a time, and leaves the others alone. `refreshSNodeAPI` also replaces each node's storage-node pod,
+so it runs the new storage-node image when the node comes back.
 
 ```yaml title="Example of rolling the new images across the storage nodes (roll-storage-plane.yaml)"
 apiVersion: storage.simplyblock.io/v1alpha2
