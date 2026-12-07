@@ -94,7 +94,8 @@ The architecture has the following properties.
 
 Simplyblock Disaster Recovery adds the orchestration of whole applications on top of this architecture: with a DR
 hub, the same two sites become the sites of an `async` protection plan, see
-[DR Hub with Local Storage](#dr-hub-with-local-storage). The replication across the control planes is described in
+[DR Hub with Local Storage](#dr-hub-with-local-storage). Without a third site, the DR hub can run on each of the two
+sites, one active and one passive, see [Hub per Site](../disaster-recovery/operations/hub-per-site.md). The replication across the control planes is described in
 [Replicating to a Cluster on Another Control Plane](../kubernetes/operations/data-protection/asynchronous-replication.md#replicating-to-a-cluster-on-another-control-plane),
 and the placement of the control planes in
 [Control Plane and Operator](../architecture/deployment-topologies/control-plane-and-operator.md#control-plane-per-site).

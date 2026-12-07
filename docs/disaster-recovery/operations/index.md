@@ -86,3 +86,4 @@ configured, dr-hub stores the report as JSON and PDF in S3 and records the key i
 - [Recovery Plans](recovery-plans.md)
 - [Backup and Restore](backup-restore.md)
 - [Hub Recovery](hub-recovery.md)
+- [Hub per Site](hub-per-site.md)

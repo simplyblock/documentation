@@ -116,12 +116,22 @@ spec:
 | `archive.bundle.interval`                 | `5m`     | How often the hub checks its DR state for changes.                                             |
 | `archive.bundle.retainDays`               | `30`     | Object lock retention of each bundle in days. Requires a bucket with object lock enabled.      |
 | `archive.bundle.signingKeySecretRef.name` | Required | Secret in the `dr-simplyblock` namespace with the private key under `ed25519.key`.             |
+| `archive.bundle.copies`                   | Empty    | More S3 stores each bundle is written to, one per site with a hub on each site. See below.     |
 
 The `DRConfig` status shows the last bundle written:
 
 ```bash title="Checking the last written bundle"
 kubectl get drconfig default -o jsonpath='{.status.lastBundle}'
 ```
+
+### Bundle Copies
+
+With a [hub on each site](../operations/hub-per-site.md), each bundle is also written to a store on every site, so
+that the site that survives a loss holds the newest bundle in its own store. Each entry of `archive.bundle.copies`
+names a store with `name`, `endpoint`, `bucket`, `region`, `prefix` (default `dr/`), `insecure`, and
+`credentialsSecretRef`, a write-only credential as for the archive. Every copy gets the same signed bundle as the
+archive, with the same retention. A store that cannot be written lags the archive, and the error of its last write
+is shown in the `DRConfig` status.
 
 ## Object Lock
 

@@ -110,6 +110,8 @@ The following capabilities are available as a preview:
   [Environment Promotion](discovery/blueprints.md).
 - **Migration from VMware Live Site Recovery:** Protection groups and recovery plans imported from an SRM export and
   proposed for the VMs migrated with MTV. See [Migration From VMware Live Site Recovery](discovery/srm-import.md).
+- **Hub per site:** A DR hub on each of two sites, one active and one passive, with the active role moved to the
+  surviving site by order when a site is lost. See [Hub per Site](operations/hub-per-site.md).
 
 !!! info "Coming soon"
     - **Site mapper, further categories:** Storage classes, zones, load balancer addresses, domains, routes, and
