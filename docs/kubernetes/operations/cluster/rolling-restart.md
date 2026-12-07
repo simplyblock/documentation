@@ -98,8 +98,9 @@ after it stay on the images they run until the cause is found.
 When the operation starts, it lists the storage nodes of the cluster and writes their UUIDs, in the order they will be
 restarted, to `status.rollingRestart.nodes`. On a cluster with failure domains, the nodes of one domain are listed
 together. The list is not changed afterward: a node that joins the cluster during the walk is not restarted, and a
-node that leaves it is skipped when the walk reaches it. `status.rollingRestart.nodeIndex` is the position of the first
-node of the batch currently being restarted, and `status.rollingRestart.batchSize` is the number of nodes in it.
+node that leaves it is skipped when the walk reaches it. A skipped node is listed in `status.rollingRestart.skipped`
+and announced with a `NodeSkipped` event. `status.rollingRestart.nodeIndex` is the position of the first node of the
+batch currently being restarted, and `status.rollingRestart.batchSize` is the number of nodes in it.
 
 Each batch passes through the steps below, tracked in `status.step.state`.
 
@@ -132,7 +133,10 @@ together.
 
 A batch can end early. When the control plane refuses the shutdown of a later node of a batch, or a storage node
 outside the batch stops being `online` while the batch is being shut down, the batch ends at the nodes already down.
-They are restarted, a `BatchShortened` warning is emitted, and the remaining nodes are walked afterward.
+They are restarted, a `BatchShortened` warning is emitted, and the remaining nodes are walked afterward. When the
+shutdown of the first node of a batch is refused, nothing is down, and the walk holds until the control plane accepts
+it. The conditions under which the control plane refuses a shutdown are listed in
+[Shutting Down a Storage Node](../storage-nodes/shutting-down-a-storage-node.md#conditions-that-hold-or-refuse-a-shutdown).
 
 Every call is skipped when the node is already where the call would put it, so a resumed operation does not shut down
 or restart a node twice. A restart of the operator does not start the walk over, since the node list, the index, and
@@ -144,6 +148,10 @@ Taking a node down while a node outside its batch is already offline can exceed 
 so every shutdown is gated on all storage nodes outside the batch being `online`. The check is made in `CheckingPeers`
 for the batch and again before each shutdown of the batch. While a peer is not `online`, the walk holds, and a
 `PeerNodeNotOnline` warning names the peers it waits for.
+
+A storage node that is being removed is not `online` either. A [removal](../storage-nodes/removing-a-storage-node.md)
+that runs beside a rolling restart therefore holds the walk until the node has left the cluster, and the walk then
+skips that node.
 
 ```bash title="Checking why a rolling restart holds"
 kubectl get events -n simplyblock \

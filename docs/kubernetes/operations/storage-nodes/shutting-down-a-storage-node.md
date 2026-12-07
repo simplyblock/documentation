@@ -41,7 +41,9 @@ The control plane validates a graceful shutdown before it accepts it, and it ref
 - another storage node of the cluster is restarting,
 - another storage node of the cluster is already shutting down,
 - a restart task is open for this node,
-- a migration task is open for this node, unless the cluster tolerates the outage with dual fault tolerance (FTT 2), or
+- a migration task is open for this node, unless the cluster tolerates the outage with dual fault tolerance (FTT 2),
+- a migration has left data without full fault tolerance, which the cluster reports as `degraded` with every storage
+  node online, or
 - the node is in a state other than `online`, `suspended`, or `down`.
 
 A refusal is written to `status.message`, and the request is retried. An operation created while one of the conditions
