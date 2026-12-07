@@ -8,8 +8,9 @@ weight: 10490
   SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
 -->
 
-Two sites can each run their own DR hub instead of sharing a hub on a third cluster. The hub runs inside the site's
-own Kubernetes cluster, next to the site's workloads. Only one of the two hubs acts at a time: the active hub drives
+Two sites with a [control plane per site](../../deployment-preparation/deployment-architectures.md#two-sites-with-a-control-plane-per-site)
+each run their own DR hub, so that no third cluster is needed. The hub runs inside the site's own Kubernetes cluster,
+next to the site's workloads. Only one of the two hubs acts at a time: the active hub drives
 every recovery action, and the passive hub stays held. When the site of the active hub is lost, the hub of the other
 site is activated from the newest state bundle and recovers the applications. When the lost site returns, it is
 joined to the active hub, and its own hub becomes the passive one.
