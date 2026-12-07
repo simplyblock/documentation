@@ -78,17 +78,17 @@ git -C <path> remote -v
 git -C <path> rev-parse --abbrev-ref HEAD
 ```
 
-The documentation repository does keep its own checkouts, at `scripts/sbcli-repo`
-and `scripts/operator-repo`, created and updated by
-`./doc-builder update-repositories` and pinned through `scripts/sbcli.lock` and
-`scripts/operator.lock`. They can be offered as a fallback when no path is
-supplied, but they exist to generate the CLI and the operator reference, and
-**without a lock file they sit on `main`**. That makes them the wrong source for
-a release note and for verifying a page, since `main` carries the work of the
-*next* release. Run `git fetch --tags` before a range is resolved against them.
+The documentation repository does keep its own checkout of the operator, at
+`scripts/operator-repo`, created and updated by
+`./doc-builder update-repositories` and pinned through `scripts/operator.lock`.
+It can be offered as a fallback when no path is supplied, but it exists to
+generate the operator reference, and **without a lock file it sits on `main`**.
+That makes it the wrong source for a release note and for verifying a page,
+since `main` carries the work of the *next* release. Run `git fetch --tags`
+before a range is resolved against it.
 
-No checkout of the SPDK fork is managed by the documentation repository, so its
-path always has to be supplied.
+No checkout of sbcli or the SPDK fork is managed by the documentation
+repository, so their paths always have to be supplied.
 
 **The release branch is the source of truth.** A release is cut on a branch, and
 what is on `main` may never reach it. The two diverge in both directions, so

@@ -35,16 +35,16 @@ jobs:
         uses: ./.github/actions/go-tools
       - name: "Prepare Documentation Builder"
         uses: ./.github/actions/prepare-builder
-      # The sbcli reference is not committed, and the operator and Helm chart
-      # references follow the operator repository, so all three are generated
-      # before the checks run. Without them the links into the reference pages
-      # cannot be resolved.
+      # The Management API specification is not committed, and the operator and
+      # Helm chart references follow the operator repository, so all three are
+      # generated before the checks run. Without them the links into the
+      # reference pages cannot be resolved.
       - name: "Generate References"
         env:
           GH_TOKEN: ${{ secrets.SBCLI_ARTIFACTS_TOKEN }}
         run: |
           ./doc-builder update-repositories
-          ./doc-builder gen-sbcli-ref
+          ./doc-builder gen-api-ref
           ./doc-builder gen-operator-ref
           ./doc-builder gen-helm-ref
       - name: "Setup Python"

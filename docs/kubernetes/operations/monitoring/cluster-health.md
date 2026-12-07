@@ -135,5 +135,4 @@ The commands below are run the same way. The cluster UUID is held in `StorageClu
 {{ cliname }} cluster check <CLUSTER_ID>
 ```
 
-All details of the commands are available in the [CLI reference](../../../reference/cli/index.md). The statistics are
-also available through Grafana in the cluster's dashboard, see [Accessing Grafana](accessing-grafana.md).
+The statistics are also available through Grafana in the cluster's dashboard, see [Accessing Grafana](accessing-grafana.md).

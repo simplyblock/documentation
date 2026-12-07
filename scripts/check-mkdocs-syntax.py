@@ -137,7 +137,6 @@ FRONTMATTER_FIELD_PATTERN = re.compile(r"^([A-Za-z_][\w-]*)\s*:")
 
 # Generated references carry no description, they are written by their generator.
 DESCRIPTION_EXEMPT_PATHS = (
-    os.path.join("reference", "cli"),
     os.path.join("reference", "operator", "reference.md"),
 )
 

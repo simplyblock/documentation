@@ -5,7 +5,7 @@ FROM squidfunk/mkdocs-material:9.6.5
 # sbcli's own dependencies (fastapi, boto3, pykmip, ...) used to live here too,
 # so that openapi-json-gen.py could import simplyblock_web.app far enough to
 # call app.openapi(). That generation step now runs in sbcli's own CI, which
-# publishes openapi.json as a build artifact (see doc-builder's gen_sbcli_ref,
+# publishes openapi.json as a build artifact (see doc-builder's gen_api_ref,
 # "OpenAPI schema" workflow in simplyblock/sbcli) -- this image no longer
 # imports sbcli code at all, so it only needs the documentation site's own
 # tooling.
