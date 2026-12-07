@@ -25,8 +25,8 @@ API) and the CSI driver. Storage clusters are created afterward, see
   provider, the chart refuses to render until [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is installed,
   so it is installed before `helm install`. The operator's own installation of a missing cert-manager, described in
   [Prerequisite Add-ons](openshift.md#prerequisite-add-ons), applies only to a `ControlPlane` created outside the
-  chart, as with OperatorHub. Without cert-manager, TLS is disabled with `tls.enabled=false` and
-  `tls.mutual_enabled=false`. See [Securing the Control Plane](security.md).
+  chart, as with OperatorHub. Outside OpenShift, a cluster without cert-manager runs without TLS, with
+  `tls.enabled=false` and `tls.mutual_enabled=false`. See [Securing the Control Plane](security.md).
 - **Clean cluster:** Remains of an earlier simplyblock installation make the installation fail. They are removed with
   the cleanup script, see [Removing a Previous Installation](#removing-a-previous-installation).
 
@@ -117,17 +117,19 @@ that endpoint. Loopback and link-local endpoints are rejected. See
 
 ## Upgrading the Chart
 
-`helm upgrade` does not update CRDs. Before upgrading the chart, apply the CRDs of the new chart version with a
-server-side apply. The values of the release are passed again with `--reset-then-reuse-values`, because the chart
-refuses an upgrade that drops them. See [Upgrading a Cluster](../operations/cluster/cluster-upgrade.md).
+A chart upgrade is a release upgrade and follows [Upgrading a Cluster](../operations/cluster/cluster-upgrade.md).
+With `upgrade.enabled=true`, the chart's upgrade Jobs apply the CRDs of the new version, upgrade the control plane
+through a `ControlPlaneOps`, and roll each storage cluster onto the new images. The values of the release are passed
+again with `--reset-then-reuse-values`, because the chart refuses an upgrade that drops them.
 
-```bash title="Update the CRDs before a chart upgrade"
-helm pull simplyblock/simplyblock-operator --untar
-kubectl apply --server-side -f simplyblock-operator/crds/
+```bash title="Upgrading the chart with its upgrade Jobs"
 helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
-    -n simplyblock \
-    --reset-then-reuse-values
+    -n simplyblock --version <version> --reset-then-reuse-values --set upgrade.enabled=true
 ```
+
+Without `upgrade.enabled`, `helm upgrade` updates no CRDs and writes the control plane image of the target chart
+directly, without the drain and the verification of an upgrade operation. The
+[step-by-step procedure](../operations/cluster/cluster-upgrade.md#upgrading-step-by-step) is followed instead.
 
 ## Uninstalling
 

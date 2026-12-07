@@ -445,8 +445,8 @@ does not come back with the new settings, the original file is put back, the kub
 storage node is not added.
 
 The settings are compared with the file before anything is written. A node whose kubelet configuration already holds
-them is added without a restart of the kubelet, and a changed `reservedSystemCPU` of the storage cluster is applied
-at the next add or restart of its storage nodes. `cpuCFSQuota` is not written by simplyblock.
+them is added without a restart of the kubelet. `reservedSystemCPU` is chosen in the draft before it is approved,
+because it cannot be changed on the storage cluster or its storage nodes afterward. `cpuCFSQuota` is not written by simplyblock.
 
 Both settings are stated in `spec.cluster`, because the `EKS` environment leaves the kubelet configuration unchanged
 unless the draft says otherwise.

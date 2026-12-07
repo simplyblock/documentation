@@ -180,8 +180,8 @@ restart. If the kubelet does not come back with the new settings, the original c
 is restarted again, and the storage node is not added.
 
 The settings are compared with the kubelet configuration before anything is written. A node whose configuration
-already holds them is added without a restart of the kubelet, and a changed `reservedSystemCPU` of a storage
-node is applied at the next add or restart of its storage nodes.
+already holds them is added without a restart of the kubelet. `reservedSystemCPU` is chosen in the draft before it
+is approved, because it cannot be changed on the storage cluster or its storage nodes afterward.
 
 Both settings are stated in `spec.cluster`, because the `GKE` environment leaves the kubelet configuration
 unchanged unless the draft says otherwise.
