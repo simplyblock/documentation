@@ -22,6 +22,7 @@ connections carry over unchanged.
 |-------------------------------------------|-----------------------------------------|-------------------------------------------|
 | Finish a pending device reweight          | Before the upgrade, on `26.4.0-beta6`   | Storage clusters of the lblk device class |
 | Remove two pNFS values from values files  | Before the upgrade                      | Deployments that set them                 |
+| Wait for FoundationDB to replace pods     | After the operator runs the new release | Every deployment, see below               |
 | Remove the old pNFS metadata-server state | After the operator runs the new release | Deployments with pNFS enabled             |
 | Switch to v2 write protection             | After every storage node was restarted  | Every storage cluster upgraded from beta6 |
 
@@ -52,6 +53,22 @@ so a values file carried over does not fail the upgrade, and the release after i
 every values file now, and the upgrade tool reports them while they are still set.
 
 ## After the Operator Runs the New Release
+
+### Wait for FoundationDB to Replace Its Pods
+
+The next release requires the log pods of the control plane's FoundationDB cluster to run on different workers, and
+the storage pods as well, where the Kubernetes cluster has a worker for each of them. `26.4.0-beta6` only preferred it.
+The changed pod template makes the FoundationDB operator replace these pods once, one at a time, and the database
+stays available while it does. Until it finishes, which can take several minutes, the `ControlPlane` reports
+`Degraded`. The upgrade tool and the chart's rollout Job wait for it to be `Available` again before they upgrade the
+control plane, so nothing has to be done. Step by step, Step 4 starts once it is `Available`.
+
+A class of pods that already shares a worker keeps the old rule, and its pods are not replaced.
+
+```bash title="Following the FoundationDB pod replacement"
+kubectl get controlplane simplyblock -n simplyblock
+kubectl get foundationdbcluster -n simplyblock
+```
 
 ### Remove the Old pNFS Metadata-Server State
 
