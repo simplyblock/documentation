@@ -280,7 +280,8 @@ Failing a device starts the failure migration, which the control plane runs cent
    served from it.
 2. The control plane starts `failed_device_migration` tasks on every storage node that holds a logical volume store,
    because the data of every logical volume store is striped across the devices of the whole cluster.
-   A node that is being removed hands its tasks to its secondary or tertiary node.
+   A node that is being removed hands its tasks to its secondary or tertiary node, including tasks that were queued
+   on it before its removal began.
 3. The tasks rebuild the data of the device from the remaining copies or parity onto the other devices of the
    cluster, which restores the full redundancy. A task that fails is retried until it succeeds.
 4. Once every task has finished, the device reports `failed_and_migrated`.

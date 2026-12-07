@@ -116,7 +116,9 @@ until it clears. Any other refusal fails the operation with the node still servi
 Once the node is down, the control plane rebuilds its devices onto its peers. The first request is where the control
 plane admits the removal. A refusal for a passing condition, such as rebalancing or an active task, holds the step
 with a `RemovalDeferred` event. Any other refusal fails the operation and leaves the node offline, and a
-[Restart](restarting-a-storage-node.md) operation brings it back. The step sends the request again on every pass while
+[Restart](restarting-a-storage-node.md) operation brings it back. The device migrations queued on the node itself do
+not hold the removal: the node cannot run them any more, so the removal hands its failed-device migrations to its
+secondary or tertiary node and drops its rebalancing migrations. The step sends the request again on every pass while
 the rebuild runs, which the control plane treats as a no-op or as a restart of a rebuild that stopped. A node still
 stuck short of being shut down is retried up to three times before the operation fails.
 

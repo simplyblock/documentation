@@ -42,7 +42,7 @@ kubectl -n simplyblock get controlplane,storagecluster,storagenode,storagepool
 | One device fails         | With any scheme except 1+0, I/O continues and the data is rebuilt on the other devices. |
 | One device fails, 1+0    | The data on the device is lost.                                                         |
 | Two devices fail         | With 1+2, 2+2, or 4+2, the data survives. The journal survives as described below.      |
-| Journal device fails     | With a dedicated journal device, the node stops, whatever the scheme.                   |
+| Journal device fails     | With a dedicated journal device, the node stops until the device is back, any scheme.   |
 
 The journal limits what the node survives. With journal partitions (the default, with NVMe devices and with Linux
 block devices), the journal is mirrored across the devices: RAID 1 for two devices, RAID 0+1 for more. It survives

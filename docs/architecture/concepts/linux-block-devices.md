@@ -105,6 +105,12 @@ one whole disk instead, and no device is split. In a node of whole disks, it is 
 partitions, it is the one whole disk selected beside the partitions, which must not be larger than the smallest
 partition. A dedicated journal device is not mirrored, and such a node needs at least two devices.
 
+If a dedicated journal device is lost while its storage node runs, the node keeps serving, but its journal is marked
+`unavailable`, a critical event names the device, and the node's health check fails. The node cannot be restarted
+without its journal: a restart stops before it starts the node and reports the missing device, and the automatic
+restart of the node waits until the device is back and then brings the node online. A journal device that does not
+come back is replaced by removing the storage node and adding it again with a new device.
+
 A storage node that was configured before the mirrored journal existed keeps its single journal partition.
 
 ## Device Identity
