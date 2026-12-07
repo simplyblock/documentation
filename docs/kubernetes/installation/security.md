@@ -21,20 +21,60 @@ Internal traffic between the control plane, the operator, the CSI driver, and th
 When mutual TLS is enabled, every component must additionally present a valid client certificate, which means
 components authenticate each other rather than relying on network position alone.
 
-TLS and mutual TLS are **enabled by default**. The settings are made with the `tls.*` Helm values at installation. The
-chart copies them into the `tls` block of the `ControlPlane` resource (`spec.source.local.tls`) and of the
-`SimplyblockDriver` resource (`spec.tls`):
+TLS and mutual TLS are **enabled by default**. The settings are made with the `tls.*` Helm values. The chart copies
+`tls.enabled` and `tls.mutual_enabled` into the `tls` block of the `ControlPlane` resource (`spec.source.local.tls`) and
+of the `SimplyblockDriver` resource (`spec.tls`), and `tls.min_version` into the `ControlPlane` resource only:
 
-| Helm value                                | Default      | Resource field    |
-|-------------------------------------------|--------------|-------------------|
-| `tls.enabled`                             | `true`       | `enableTLS`       |
-| `tls.mutual_enabled`                      | `true`       | `enableMutualTLS` |
-| `tls.cert-manager.cluster-issuer`         | `selfsigned` |                   |
-| `tls.cert-manager.createSelfSignedIssuer` | `true`       |                   |
+| Helm value                                | Default      | Resource field                     |
+|-------------------------------------------|--------------|------------------------------------|
+| `tls.enabled`                             | `true`       | `enableTLS`                        |
+| `tls.mutual_enabled`                      | `true`       | `enableMutualTLS`                  |
+| `tls.min_version`                         | `"1.3"`      | `minVersion` (`ControlPlane` only) |
+| `tls.cert-manager.cluster-issuer`         | `selfsigned` |                                    |
+| `tls.cert-manager.createSelfSignedIssuer` | `true`       |                                    |
 
 [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is the only certificate issuer the chart
 supports. The chart refuses to render if TLS is enabled but the cluster does not serve `cert-manager.io/v1`. A cluster
 without cert-manager runs without TLS, with both `tls.enabled=false` and `tls.mutual_enabled=false`.
+
+### Minimum TLS Version
+
+The management API, the storage node API, the SPDK RPC proxy, and the operator's webhook, metrics, and site link servers
+require TLS 1.3. FoundationDB's TLS is configured separately and is not covered here. TLS 1.3 is the only TLS version
+with post-quantum key exchange. These servers offer the hybrid key exchange `X25519MLKEM768`, which a client uses when
+its TLS library supports it: OpenSSL 3.5 or later, or Go 1.24 or later. A TLS 1.3 client on an older library, such as
+OpenSSL 3.0 to 3.4, still gets classical key exchange.
+
+The management API is the one of these servers that clients outside the deployment reach, such as the Proxmox plugin
+or scripts that call the REST API. Its minimum can be lowered to TLS 1.2 for a client whose TLS library does not
+support TLS 1.3. Such a client gets classical key exchange only.
+
+!!! warning "Upgrading drops TLS 1.2 clients"
+    Earlier releases accepted TLS 1.2 on the management API. After the upgrade, it requires TLS 1.3 unless
+    `tls.min_version` is set to `"1.2"`. Check that every external client supports TLS 1.3 before upgrading, or pass
+    `--set tls.min_version=1.2` with the upgrade. An ingress-nginx ingress in front of the management API is such a
+    client: it offers only TLS 1.2 to the backend unless the annotation
+    `nginx.ingress.kubernetes.io/proxy-ssl-protocols: TLSv1.3` is set.
+
+The minimum is set with `tls.min_version` (`"1.3"` or `"1.2"`, quoted in a values file) and copied into
+`ControlPlane.spec.source.local.tls.minVersion`. It applies to the `standalone` profile only and is ignored when
+`tls.enabled` is `false`. With the `managed` profile, it is set in the installation that hosts the control plane.
+Unlike the other TLS settings, it can be changed after installation, which restarts the management API:
+
+```bash title="Allow TLS 1.2 clients on the management API"
+helm upgrade simplyblock-operator simplyblock/simplyblock-operator -n simplyblock --version <installed-version> \
+  --reset-then-reuse-values --set tls.min_version=1.2
+```
+
+`--version` keeps the release at the installed chart version, so that the command changes only this value.
+
+Where the management API is exposed through an ingress, as described in
+[Exposing the Management API of the Storage Cluster](install-csi.md#exposing-the-management-api-of-the-storage-cluster),
+the ingress terminates the client's TLS connection. The ingress's own TLS policy then sets the TLS version and key
+exchange for those clients, and `tls.min_version` does not apply to them. It applies to the ingress's connection to the
+management API, which must offer TLS 1.3 unless `tls.min_version` is `"1.2"`. ingress-nginx offers TLS 1.3 to the
+backend only with the annotation `nginx.ingress.kubernetes.io/proxy-ssl-protocols: TLSv1.3`. Operators and CSI drivers in consumer
+clusters accept TLS 1.2 from the ingress, and use TLS 1.3 with post-quantum key exchange when the ingress offers it.
 
 ### Prerequisites
 
