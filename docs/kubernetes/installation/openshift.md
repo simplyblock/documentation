@@ -265,8 +265,6 @@ mirror:
   additionalImages:
     - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7
     - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
-    # Only for a Helm installation that upgrades with upgrade.enabled=true
-    - name: quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7
     - name: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
     - name: quay.io/simplyblock-io/ultra:26.4.0-beta7
     - name: quay.io/simplyblock-io/fdb-kubernetes-operator:v2.13.0
@@ -275,7 +273,6 @@ mirror:
     - name: quay.io/simplyblock-io/prometheus:v2.51.0
     - name: quay.io/simplyblock-io/prometheus-operator:v0.95.2
     - name: quay.io/simplyblock-io/prometheus-config-reloader:v0.95.2
-    - name: quay.io/simplyblock-io/snapshot-controller:v8.2.0
     - name: quay.io/simplyblock-io/cert-manager-controller:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-cainjector:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-webhook:v1.16.2
@@ -295,19 +292,13 @@ mirror:
     - name: quay.io/simplyblock-io/csi-resizer:v1.14.0
     - name: quay.io/simplyblock-io/csi-addons-k8s-sidecar:v0.15.0
     - name: quay.io/simplyblock-io/kubectl:1.34.1
-    - name: quay.io/simplyblock-io/alpine:3.20
     - name: quay.io/simplyblock-io/alpine-tools:3.21.3
-    - name: quay.io/simplyblock-io/ubuntu:22.04
-    - name: quay.io/simplyblock-io/talosctl:v1.14.3
 ```
 
-The `kubectl`, `alpine`, `alpine-tools`, and `ubuntu` images run the jobs that prepare a worker for a storage node.
-The `talosctl` image is needed only on Talos. The `simplyblock-upgrade` image is used only by the upgrade Jobs of the
-Helm chart, so an installation through OperatorHub does not need it.
+The `kubectl` and `alpine-tools` images run the jobs that prepare a worker for a storage node.
 
-The add-on images are needed only for the add-ons the operator installs. The snapshot controller is never
-installed on OpenShift, cert-manager is installed only where the cluster runs none, and the prometheus-operator
-images are needed unless `installPrometheusOperator` is `false`. Prometheus stores the control plane's metrics, such
+The add-on images are needed only for the add-ons the operator installs. cert-manager is installed only where the
+cluster runs none, and the prometheus-operator images are needed unless `installPrometheusOperator` is `false`. Prometheus stores the control plane's metrics, such
 as capacity and I/O statistics, and is always installed, even when `enableMonitoring` is `false`.
 
 The NUMA resource plugin image is pinned by digest in the operator's ClusterServiceVersion. The reference it is pulled
