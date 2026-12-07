@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 # (Re)deploys the Command Assistant API on its EC2 host: pulls the branch,
 # builds the image, reads the Anthropic key from SSM Parameter Store, and
 # (re)starts the API and Caddy. Run as root on the host:

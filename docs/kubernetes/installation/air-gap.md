@@ -3,6 +3,10 @@ title: "Air Gap Installation"
 description: "Air Gap Installation: Simplyblock can be installed in an air-gapped environment."
 weight: 30300
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock can be installed in an air-gapped Kubernetes environment. The recommended entry point is the
 `simplyblock-io/helm-deployer` image, which includes the required deployment tooling.

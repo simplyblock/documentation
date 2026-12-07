@@ -3,6 +3,10 @@ title: "OpenShift"
 description: "Install simplyblock on OpenShift through OperatorHub: SCC grants, the subscription, the control plane, the storage cluster, and the CSI driver."
 weight: 40100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 On OpenShift, simplyblock is installed through OperatorHub. The operator is subscribed to once, and everything else
 is created from custom resources: the `ControlPlane`, the `SimplyblockDriver`, a discovery run, and the

@@ -3,6 +3,10 @@ title: "Unified DataStore"
 description: "Unified DataStore deployments run simplyblock storage nodes on LUNs of an FC, iSCSI, or NVMe-oF storage array, combined with HCI or disaggregated placement."
 weight: 20256
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 {{experimental}}
 

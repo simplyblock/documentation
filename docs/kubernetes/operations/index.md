@@ -3,6 +3,10 @@ title: "Operations"
 description: "Operate a simplyblock deployment on Kubernetes through the Ops resources of the Simplyblock Operator: lifecycle, data protection, monitoring, and security."
 weight: 40000
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This section covers the operation of a running simplyblock deployment on Kubernetes: the lifecycle of a storage
 cluster and its storage nodes, the placement and the protection of the data on them, and the monitoring and the

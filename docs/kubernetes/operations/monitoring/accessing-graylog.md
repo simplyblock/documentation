@@ -3,6 +3,10 @@ title: "Accessing Graylog"
 description: "Reach the Graylog log search of a simplyblock control plane on Kubernetes through a port-forward and retrieve its admin password."
 weight: 10650
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The observability stack of a local simplyblock control plane includes Prometheus, Grafana, and Graylog. Graylog
 collects the logs of all control plane and storage node services. Like Grafana, it is installed when the Helm value

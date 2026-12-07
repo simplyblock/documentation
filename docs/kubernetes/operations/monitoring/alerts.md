@@ -3,6 +3,10 @@ title: "Alerting"
 description: "Pre-defined Grafana alert rules of the simplyblock control plane on Kubernetes, their notification channels configured through Helm, and the alerts endpoint."
 weight: 10630
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock uses Grafana to evaluate and deliver alerts. On Kubernetes, Grafana is part of the optional observability
 stack of a local control plane, installed when the Helm value `controlplane.observability.enabled` is `true`. The alert

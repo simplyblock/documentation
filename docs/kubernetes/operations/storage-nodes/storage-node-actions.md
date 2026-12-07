@@ -3,6 +3,10 @@ title: "Storage Node Actions"
 description: "Request an operation against a single simplyblock storage node with a StorageNodeOps resource, track it through its steps, and restart a single device."
 weight: 10210
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An operation against one storage node is requested by creating a `StorageNodeOps` resource. It names the target
 `StorageNode`, carries the action to perform, and is driven to completion by the Simplyblock Operator, which records

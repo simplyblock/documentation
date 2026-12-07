@@ -3,6 +3,10 @@ title: "Hardware and Storage Devices"
 description: "Minimum hardware of simplyblock storage nodes, supported CPU architectures and virtualization, and the requirements for NVMe devices and Linux block devices."
 weight: 29989
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This page lists the minimum hardware of a storage node and the requirements for its CPU and storage devices. How many
 vCPUs and how much memory a node needs beyond the minimum is described in [Sizing](sizing.md), and the network in

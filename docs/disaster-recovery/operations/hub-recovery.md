@@ -3,6 +3,10 @@ title: "Hub Recovery"
 description: "Recover a lost simplyblock DR hub cluster from its signed state bundle with dr-restore, re-join the sites, and fail over when the primary site is lost too."
 weight: 10480
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The hub cluster holds the DR configuration and drives all actions, but it does not hold application data. When the
 hub is lost, the applications keep running and replicating on the sites, but no recovery action can be started until

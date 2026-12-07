@@ -3,6 +3,10 @@ title: "Snapshotting"
 description: "Snapshot simplyblock PersistentVolumes with VolumeSnapshots, take crash-consistent group snapshots, and restore a whole group with VolumeGroupSnapshotOps."
 weight: 40100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Kubernetes PersistentVolumes backed by simplyblock can be instantly snapshotted. Snapshots are almost free due to
 simplyblock's [copy-on-write](../../important-notes/terminology.md#cow-copy-on-write) nature.

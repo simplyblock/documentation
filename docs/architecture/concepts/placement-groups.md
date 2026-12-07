@@ -3,6 +3,10 @@ title: "Placement Groups"
 description: "How a simplyblock supercluster places each volume in one placement group, what stays inside a placement group, and how volumes move between them."
 weight: 30760
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A placement group is one of the storage clusters that make up a [supercluster](../deployment-topologies/superclusters.md).
 Each placement group is a complete simplyblock storage cluster with its own storage nodes, erasure coding scheme,

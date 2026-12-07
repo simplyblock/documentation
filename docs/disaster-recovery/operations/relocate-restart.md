@@ -3,6 +3,10 @@ title: "Relocate (Restart)"
 description: "Move workloads between sites by restart with simplyblock DR: failback after a failover, permanent moves, application impact, and cleanup on the source."
 weight: 10440
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A relocation moves an application from one site to another by stopping it on the source and restarting it on the
 target. It is a `RecoveryAction` of kind `Relocate` along a DR path. A final sync runs, the volumes are demoted on

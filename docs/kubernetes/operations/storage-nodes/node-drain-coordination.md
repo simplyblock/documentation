@@ -3,6 +3,10 @@ title: "Coordinated Worker Node Drain"
 description: "How the Simplyblock Operator protects storage availability with a HostMaintenance operation when a Kubernetes worker is cordoned and drained."
 weight: 10250
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 When a Kubernetes worker is cordoned or drained, for example, during a rolling OS upgrade, the Simplyblock Operator
 takes the storage node on that worker down gracefully, lets the drain proceed, and brings the node back once the

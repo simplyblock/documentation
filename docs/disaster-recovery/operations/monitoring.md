@@ -3,6 +3,10 @@ title: "Monitoring"
 description: "Monitor simplyblock DR: readiness verdicts and checks, status fields, kubectl views, events, Prometheus metrics, suggested alerts, and the report archive."
 weight: 10410
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 simplyblock DR continuously evaluates whether each protected application can be moved along each of its declared DR
 paths. The result, a readiness verdict with the checks behind it, is written to the application's status, emitted as

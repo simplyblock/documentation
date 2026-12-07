@@ -3,6 +3,10 @@ title: "Disaster Recovery"
 description: "simplyblock Disaster Recovery protects Kubernetes applications and KubeVirt VMs on simplyblock across sites with failover, relocation, tests, and backups."
 weight: 10110
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 simplyblock Disaster Recovery (dr-simplyblock) protects Kubernetes applications (containers and KubeVirt virtual
 machines) that store their data on simplyblock. It replicates an application's volumes and Kubernetes objects from

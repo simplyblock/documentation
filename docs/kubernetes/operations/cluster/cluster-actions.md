@@ -3,6 +3,10 @@ title: "Storage Cluster Actions"
 description: "Request cluster-wide lifecycle operations on a simplyblock storage cluster with a StorageClusterOps resource, and track them through their steps."
 weight: 10110
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Cluster-wide lifecycle operations are requested declaratively on Kubernetes. A `StorageClusterOps` resource names a
 `StorageCluster`, carries one action, and is driven to completion by the Simplyblock Operator, which calls the control

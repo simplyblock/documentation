@@ -3,6 +3,10 @@ title: "Control Plane and Operator"
 description: "Placement of the simplyblock control plane and Simplyblock Operator: local on every Kubernetes cluster, or centralized on a hub cluster with lightweight agents."
 weight: 20251
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The simplyblock control plane holds the state of the storage clusters, exposes the Management API, and orchestrates
 the storage nodes. The Simplyblock Operator reconciles the simplyblock custom resources into control plane calls.

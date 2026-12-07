@@ -3,6 +3,10 @@ title: "Archive and State Bundle"
 description: "Configure the S3 archive for DR reports, the signing key, and the signed DR state bundle that is used to rebuild a lost hub cluster."
 weight: 10120
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The hub cluster holds the complete DR configuration: protection plans, paths, and applications. To survive the loss of the hub itself, `dr-hub` writes this state as a signed DR state bundle to an
 S3 archive. The same archive stores the report of every finished recovery action and test.

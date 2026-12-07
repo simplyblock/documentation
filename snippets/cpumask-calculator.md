@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 <div class="calculator" id="cpumask-calculator">
 <div class="title">CPU Mask Calculator</div>
 <div style="width: 100%; padding-top: 10px;">

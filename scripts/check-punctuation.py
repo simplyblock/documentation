@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Look for punctuation that the house style avoids.
 
 Two kinds of finding are reported. A **warning** is a candidate for a human to

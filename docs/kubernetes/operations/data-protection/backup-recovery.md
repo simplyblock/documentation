@@ -3,6 +3,10 @@ title: "Backup and Recovery"
 description: "Policy-driven and on-demand backups of simplyblock volumes to S3-compatible object storage, listed as StorageBackup objects and restored with StorageBackupOps."
 weight: 10510
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock backs up volumes to Amazon S3 or S3-compatible object storage as chains of incremental snapshots. On
 Kubernetes, the `StorageCluster` names the S3 location, a `StorageBackupPolicy` selects the claims to back up and sets

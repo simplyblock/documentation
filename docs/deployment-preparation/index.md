@@ -3,6 +3,10 @@ title: "Deployment Preparation"
 description: "Plan a simplyblock deployment before installing it: the architecture, fault tolerance, sizing, hardware and storage devices, network, and software."
 weight: 10090
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This section covers the decisions to make and the infrastructure to prepare before simplyblock is installed. The pages
 follow the order in which a deployment is usually planned. The installation itself, including the preparation of

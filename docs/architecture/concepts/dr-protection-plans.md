@@ -3,6 +3,10 @@ title: "DR Protection Plans"
 description: "A protection plan declares the DR sites, the storage classes to protect, the replication methods, and the S3 stores. DR paths declare the allowed directions."
 weight: 30900
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A protection plan is the central configuration object of simplyblock Disaster Recovery (DR). It describes which
 sites take part in disaster recovery, which simplyblock storage is protected, how data is replicated between the

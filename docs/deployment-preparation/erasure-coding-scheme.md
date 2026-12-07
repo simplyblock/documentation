@@ -3,6 +3,10 @@ title: "Fault Tolerance and Erasure Coding"
 description: "Choose the erasure coding scheme and fault tolerance of a simplyblock cluster: supported schemes, minimum nodes, failure domains, small clusters, and arrays."
 weight: 29975
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The erasure coding scheme decides how many failures a storage cluster tolerates, how much capacity protection costs,
 and how many storage nodes the cluster needs. It is chosen once, when the cluster is created, and applies to all

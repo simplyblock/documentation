@@ -3,6 +3,10 @@ title: "Alerts Endpoint"
 description: "REST endpoint returning the conditions in a simplyblock cluster that currently need an operator, suppressing operator-initiated states, with Slack integration."
 weight: 20100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The cluster event log is a journal. It records what happened, keeps it, and never retracts anything. Answering
 *"what is wrong right now"* from it means reading the whole history and working out which entries still apply.

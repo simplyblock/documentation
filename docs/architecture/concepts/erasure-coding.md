@@ -3,6 +3,10 @@ title: "Erasure Coding"
 description: "How simplyblock protects data with distributed erasure coding: data and parity chunks on different nodes, the supported schemes, and their overhead."
 weight: 30600
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Erasure coding protects data with less capacity overhead than full copies. Data is split into **k** data chunks, and
 **m** parity chunks are computed from them. Together, the **k+m** chunks form a stripe. Any **k** chunks of a stripe

@@ -3,6 +3,10 @@ title: "Discovery and Proposals"
 description: "Simplyblock DR discovers applications, their dependencies, and their site mappings, and proposes the complete protection setup of each for approval."
 weight: 10280
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Protecting an application by hand means choosing its namespaces and volumes, writing tiers with readiness gates and
 health probes, ordering it against other applications in a recovery plan, and binding the site networks. Discovery

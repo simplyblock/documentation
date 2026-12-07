@@ -3,6 +3,10 @@ title: "Scaling"
 description: "Scale a simplyblock cluster on Kubernetes by adding workers with a growth ClusterDeploymentConfig, and control how many are provisioned at a time."
 weight: 10400
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage cluster scales out by adding Kubernetes workers as storage nodes, which adds capacity and performance at the
 same time. New workers are described in a growth `ClusterDeploymentConfig` that names the existing cluster, either

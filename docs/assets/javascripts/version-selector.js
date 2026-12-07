@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 simplyblock GmbH
+// SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 // Version selector in the header, built from the versions.json at the site root.
 //
 // The two newest release lines (26.4.x, 26.3.x, ...) get a dropdown each, and

@@ -3,6 +3,10 @@ title: "SUSE Rancher and RKE2"
 description: "Installing simplyblock into RKE2 or K3s clusters managed by SUSE Rancher, including the permissions required on CIS-hardened clusters."
 weight: 40150
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 [SUSE Rancher](https://www.rancher.com/){:target="_blank" rel="noopener"} (Rancher Manager, Rancher Prime) is a
 management plane for Kubernetes clusters and not a Kubernetes distribution of its own. Simplyblock is installed into a

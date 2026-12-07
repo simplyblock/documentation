@@ -3,6 +3,10 @@ title: "Parallel Storage Node Addition"
 description: "How the Simplyblock Operator adds storage nodes in parallel within a node-provisioning budget, while workers that host FoundationDB are added one at a time."
 weight: 10320
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 When a deployment document creates storage nodes on several workers, the Simplyblock Operator can add them
 concurrently rather than one after another. This significantly reduces the provisioning time of large deployments and

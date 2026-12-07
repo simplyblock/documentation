@@ -3,6 +3,10 @@ title: "Data Protection"
 description: "Protect the data of a simplyblock cluster on Kubernetes with policy-driven backups to S3, asynchronous replication, and FoundationDB backups."
 weight: 10500
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Data is protected on three levels. A volume is backed up to S3-compatible object storage by a `StorageBackupPolicy` or
 on demand, and it is replicated to a second cluster for a controlled failover. The state of the control plane itself

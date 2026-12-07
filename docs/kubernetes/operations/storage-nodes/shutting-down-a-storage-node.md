@@ -3,6 +3,10 @@ title: "Shutting Down a Storage Node"
 description: "Stop a single simplyblock storage node with a Shutdown operation of a StorageNodeOps resource, and learn the conditions under which it is held or refused."
 weight: 10212
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A shutdown stops one storage node and leaves the rest of the cluster serving I/O. The volumes whose primary the node
 was are served through their failover paths until it returns. The operation succeeds once the node reports the status

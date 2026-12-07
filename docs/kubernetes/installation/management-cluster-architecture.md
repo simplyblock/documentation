@@ -3,6 +3,10 @@ title: "Control Plane Cluster Architecture"
 description: "The simplyblock control plane on Kubernetes: the ControlPlane resource with its two sources, the installed components, and FoundationDB redundancy."
 weight: 29900
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock uses a **two-tier model**: a **control plane** holds all state, exposes the Management API, runs health
 checks, collects metrics, and executes administrative tasks, while one or more **storage clusters** run the storage

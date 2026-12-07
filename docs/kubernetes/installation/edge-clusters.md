@@ -3,6 +3,10 @@ title: "Deploying Edge Clusters"
 description: "Deploy a simplyblock edge cluster with one or two nodes: prepare the hub, install the operator in the managed profile, and approve the draft."
 weight: 30250
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An edge cluster is deployed with the same resources as any storage cluster. This page covers only the steps that
 differ for edge clusters. The edge-specific requirements are noted in

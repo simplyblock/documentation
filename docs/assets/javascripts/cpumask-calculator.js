@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+// SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 document$.subscribe(function() {
     const elNumCores = document.getElementById("cpuc-cores");
     const elCoresWrapper = document.getElementById("cpuc-cores-wrapper");

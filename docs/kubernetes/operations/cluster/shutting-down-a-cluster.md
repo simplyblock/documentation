@@ -3,6 +3,10 @@ title: "Shutting Down a Storage Cluster"
 description: "Suspend an entire simplyblock storage cluster on Kubernetes with a Shutdown operation, and learn what it means for the volumes the cluster serves."
 weight: 10114
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A shutdown suspends the entire storage cluster. The Simplyblock Operator calls the shutdown of the control plane and
 waits until the cluster is no longer `active`. The `StorageCluster` then reports the phase `Suspended`.

@@ -3,6 +3,10 @@ title: "Unified DataStore"
 description: "Prepare a storage array and its hosts for a simplyblock Unified DataStore: supported arrays, array account, host connectivity, credentials, and sizing."
 weight: 29991
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 {{experimental}}
 

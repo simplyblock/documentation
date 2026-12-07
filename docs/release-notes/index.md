@@ -3,6 +3,10 @@ title: "Release Notes"
 description: "Release Notes: Simplyblock regularly provides new releases with new features, performance enhancements, bugfixes, and more."
 weight: 10900
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock regularly provides new releases with new features, performance enhancements, bugfixes, and more.
 

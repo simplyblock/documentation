@@ -3,6 +3,10 @@ title: "Suspending a Storage Node"
 description: "Suspend a single simplyblock storage node with a Suspend operation, so that no new volume is placed on it while it keeps serving the volumes it holds."
 weight: 10216
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A suspend keeps a storage node running but stops new volumes from being placed on it. The volumes the node already
 serves are unaffected. The operation succeeds once the node reports the status `suspended`.

@@ -3,6 +3,10 @@ title: "Failover"
 description: "Planned relocation with a final sync and no data loss versus unplanned failover with an RPO, readiness gating, overrides, fencing, and failback."
 weight: 30920
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A failover moves a protected application from its current site to the target site of a DR path. Simplyblock
 Disaster Recovery (DR) distinguishes a planned move, called a relocation, from an unplanned move, called a failover.

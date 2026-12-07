@@ -3,6 +3,10 @@ title: "Asynchronous Replication"
 description: "Configure snapshot-based asynchronous replication between simplyblock clusters with the ReplicationPair, ReplicationPolicy, and ReplicationOps resources."
 weight: 10520
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock replicates volumes between two storage clusters by transferring copy-on-write snapshots at a fixed
 interval. For each interval, a snapshot is taken on the source cluster and replicated into the target cluster, where

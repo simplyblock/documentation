@@ -3,6 +3,10 @@ title: "Removing a Storage Node"
 description: "Drain and remove a simplyblock storage node with a Remove operation, which evacuates its volumes onto the remaining nodes before the node leaves the cluster."
 weight: 10240
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The `Remove` action of a `StorageNodeOps` resource takes a storage node out of the cluster. It is a drain, not a
 delete: the node's volumes and devices are migrated onto the remaining nodes first, and only an empty node is

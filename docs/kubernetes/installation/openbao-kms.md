@@ -3,6 +3,10 @@ title: "Deploying OpenBao as a KMS"
 description: "Step-by-step guide that deploys OpenBao on Kubernetes and wires it into a simplyblock cluster as the external key management system for volume encryption."
 weight: 30060
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This guide deploys [OpenBao](https://openbao.org/){:target="_blank" rel="noopener"} into a Kubernetes cluster and
 wires it into simplyblock as the external key management system for volume encryption. It starts from an installed

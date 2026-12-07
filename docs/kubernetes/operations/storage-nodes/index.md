@@ -3,6 +3,10 @@ title: "Storage Nodes"
 description: "Operate the storage nodes of a simplyblock cluster on Kubernetes: request node operations, move a node to another worker, remove it, or replace it."
 weight: 10200
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage node is described by its `StorageNode` resource, one per worker and NUMA socket slot, and operated through
 `StorageNodeOps` resources. Each `StorageNodeOps` names the target `StorageNode`, carries one action, and is driven to

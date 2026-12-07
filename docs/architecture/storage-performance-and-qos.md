@@ -3,6 +3,10 @@ title: "Performance and QoS"
 description: "How simplyblock keeps storage latency low and predictable, from its user-space NVMe data path to data placement, and how caps and service classes isolate I/O."
 weight: 20100
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock is built for low and, above all, predictable latency. This page explains how storage performance is
 measured, which design decisions keep it consistent, and how quality of service (QoS) keeps workloads from

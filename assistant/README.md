@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 # Command Assistant API
 
 Backend of the [Command Assistant](../docs/assistant/index.md) page. A reader describes a task ("install on

@@ -3,6 +3,10 @@ title: "Supported Linux Distributions"
 description: "Supported Linux Distributions: Simplyblock requires a Linux Kernel 5.19 or later with NVMe over Fabrics and NVMe over TCP enabled."
 weight: 20200
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock requires a Linux Kernel 5.19 or later with NVMe over Fabrics and NVMe over TCP enabled. However,
 `{{ cliname }}`, the simplyblock commandline interface, requires some additional tools and expects certain

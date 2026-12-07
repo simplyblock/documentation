@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 # Command Assistant API for docs.simplyblock.io. See README.md.
 FROM python:3.12-slim
 WORKDIR /srv

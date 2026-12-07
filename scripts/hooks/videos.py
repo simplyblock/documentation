@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Render the video catalog of the Tutorials section.
 
 The catalog lives in ``docs/tutorials/videos.yml`` (see the header of that file

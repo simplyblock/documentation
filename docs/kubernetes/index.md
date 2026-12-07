@@ -3,6 +3,10 @@ title: "Kubernetes Storage"
 description: "Kubernetes Storage: Simplyblock runs natively on Kubernetes, where it is deployed and managed by the Simplyblock Operator through Custom Resource Definitions."
 weight: 10100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock runs natively on Kubernetes, where it is deployed and managed by the Simplyblock Operator through Custom
 Resource Definitions (CRDs) of the API group `storage.simplyblock.io/v1alpha2`. Workloads consume storage through the

@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 ## Discovery
 
 The `discovery` block configures the first discovery run, rendered for the `standalone` profile as an `OperatorOps`

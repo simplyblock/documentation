@@ -1,3 +1,7 @@
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 When migrating existing data to simplyblock, the process can be performed at the block level or the file system
 level, depending on the source system and migration requirements. Because simplyblock provides logical Volumes (LVs)

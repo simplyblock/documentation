@@ -3,6 +3,10 @@ title: "Configuring Node Affinity"
 description: "Enable node affinity on a simplyblock cluster so a volume's data stays local to the storage node that owns it, and keep it local with data realignment."
 weight: 10150
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Node affinity, also called data locality, keeps the data of a logical volume on the storage node that owns the volume,
 rather than spreading it evenly across the cluster. Reads are then served from the local node, which removes a network

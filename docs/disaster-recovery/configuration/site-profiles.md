@@ -3,6 +3,10 @@ title: "Site Profiles and Mappings"
 description: "Describe each site with a SiteProfile, bind network roles and DHCP servers, and let the site mapper rewrite VM network attachments and reserve guest addresses on the target."
 weight: 10260
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An application that recovers on another site finds a different environment: other network attachment names, other
 VLANs, other address ranges, or other DNS domains. The site mapper describes each site in a `SiteProfile`, compares

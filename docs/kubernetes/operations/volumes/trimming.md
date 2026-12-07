@@ -3,6 +3,10 @@ title: "Trimming a Filesystem"
 description: "Reclaim the unused blocks of a thin-provisioned simplyblock volume by trimming its filesystem with fstrim."
 weight: 10420
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Filesystem trimming is the process of informing the underlying storage system about unused blocks, allowing simplyblock
 to reclaim and optimize storage space. This is particularly important when using thin-provisioned Logical Volumes (LVs)

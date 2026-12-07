@@ -3,6 +3,10 @@ title: "Simplyblock Operator Reference"
 description: "Reference for Simplyblock Operator Custom Resource Definitions (CRDs)."
 weight: 20091
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 <!--
 This file is generated. Do not edit it by hand.

@@ -3,6 +3,10 @@ title: "External Key Management"
 description: "How simplyblock encrypts data at rest against an external key management system, and what separation of duty, key rotation, and audit that buys."
 weight: 30220
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Volume encryption protects data at rest by ciphering every block written to a logical volume. To encrypt data, the
 cipher itself needs a key. However, the question of *where that key lives and who controls it* is the responsibility of

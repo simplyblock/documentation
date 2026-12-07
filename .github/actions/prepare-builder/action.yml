@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 name: "Prepare Documentation Builder"
 description: >
   Builds the simplyblock/mkdocs-builder image with Buildx and loads it into the

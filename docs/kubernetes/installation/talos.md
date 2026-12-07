@@ -3,6 +3,10 @@ title: "Talos"
 description: "Run simplyblock on Talos Linux: required kernel modules, huge pages, CPU topology, privileged namespace, and the Talos environment setting."
 weight: 40200
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 [Talos Linux](https://www.talos.dev/){:target="_blank" rel="noopener"} is a minimal Linux distribution optimized for Kubernetes. Built as an immutable
 distribution image, it provides a minimal attack surface but requires some changes to the image to run simplyblock.

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
 
 #!/usr/bin/env bash
 set -euo pipefail

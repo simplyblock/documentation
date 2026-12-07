@@ -3,6 +3,10 @@ title: "Cluster Deployment Options"
 description: "The options of a simplyblock storage cluster deployed by the operator: what is set in the deployment document, what is fixed at creation, and what can change."
 weight: 30120
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage cluster is deployed by the Simplyblock Operator from a `ClusterDeploymentConfig`, the deployment
 document described in [Create a Storage Cluster](k8s-storage-plane.md). Its `spec.cluster` section holds the options

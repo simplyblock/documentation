@@ -3,6 +3,10 @@ title: "Expanding"
 description: "Expand a simplyblock-backed PersistentVolume online by raising the size of its claim, with the filesystem grown in place by the CSI driver."
 weight: 40300
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Expanding a Persistent Volume (PV) in Kubernetes allows for increasing the size of a volume without downtime, ensuring
 applications continue running with sufficient storage. Simplyblock supports online expansion of Logical Volumes (LVs)

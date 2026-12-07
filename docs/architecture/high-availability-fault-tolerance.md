@@ -3,6 +3,10 @@ title: "High Availability and Fault Tolerance"
 description: "How simplyblock keeps volumes available through device, node, rack, and site failures: erasure coding, failover paths, the write journal, and replication."
 weight: 20200
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock protects data and keeps volumes available at every level, from a single device up to a whole site. No
 component is a single point of failure: data, data paths, the storage nodes, and the control plane are all

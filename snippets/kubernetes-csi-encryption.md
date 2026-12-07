@@ -1,3 +1,7 @@
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock supports encryption of logical volumes (LVs) to protect data at rest, ensuring that sensitive
 information remains secure across the distributed storage cluster. Encryption is applied during volume creation as

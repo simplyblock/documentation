@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 ## Control Plane
 
 The `controlplane` block configures the control plane that `ControlPlane/simplyblock` describes, and the placement of

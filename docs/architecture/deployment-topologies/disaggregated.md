@@ -3,6 +3,10 @@ title: "Disaggregated"
 description: "Disaggregated simplyblock deployments run storage nodes on dedicated workers of the same Kubernetes cluster, decoupling storage from the compute lifecycle."
 weight: 20253
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 In a disaggregated deployment, dedicated storage nodes operate separately from the compute nodes that run the
 applications. By default, the storage cluster runs in the same Kubernetes cluster as the applications, but on

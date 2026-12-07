@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 ## CSI Credentials
 
 The `externallyManagedSecret`, `csiConfig`, `csiSecret`, and `multiCluster` values render the

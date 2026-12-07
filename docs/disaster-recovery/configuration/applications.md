@@ -3,6 +3,10 @@ title: "Protected Applications"
 description: "Protect discovered and GitOps-managed applications with a ProtectedApplication: namespaces, PVC selection, source, target, method, and probes."
 weight: 10240
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A ProtectedApplication binds one application to a protection plan. It names the site the application runs on, the one
 site it recovers to, and the replication method. It also defines how the application is selected, how its recovery is

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Check the words themselves: misspellings, repeated words, and the comma of an abbreviation.
 
 Three mistakes that a reader trips over and a writer reads straight past, because

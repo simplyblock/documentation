@@ -3,6 +3,10 @@ title: "Managing Superclusters"
 description: "Create, grow, and operate a simplyblock supercluster on Kubernetes: placement groups, storage pools, placement control, and relocating volumes."
 weight: 10330
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A supercluster scales a simplyblock deployment beyond one storage cluster. It combines several storage clusters, its
 [placement groups](../../../architecture/concepts/placement-groups.md), into one `StorageCluster` that storage pools

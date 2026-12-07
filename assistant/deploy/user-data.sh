@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 # EC2 user data (Amazon Linux 2023) for the Command Assistant host.
 # Placeholders __HOST__ and __BRANCH__ are filled in at launch.
 set -euxo pipefail

@@ -3,6 +3,10 @@ title: "Linux Block Devices (lblk)"
 description: "How simplyblock clusters use arbitrary Linux block devices, such as SAS or SATA SSDs and cloud volumes, instead of NVMe PCIe devices."
 weight: 30650
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Storage is onboarded by a simplyblock storage cluster as NVMe PCIe devices by default. At deployment,
 NVMe controllers are detected on the PCI bus, unbound from the kernel driver, and attached natively to

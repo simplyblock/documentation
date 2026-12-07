@@ -3,6 +3,10 @@ title: "Deployment Topologies"
 description: "How simplyblock places its control plane, operator, and storage nodes: local or hub-based management combined with HCI, disaggregated, or hybrid storage."
 weight: 20250
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock deployment is described by two independent decisions. The first decides where the control plane and
 the Simplyblock Operator run, which defines the management scope and the blast radius of a management failure. The

@@ -3,6 +3,10 @@ title: "Protection Plans"
 description: "Declare sites, protected StorageClasses, replication methods, and S3 stores with a ProtectionPlan, and monitor its readiness and conditions."
 weight: 10220
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A ProtectionPlan is the cluster-scoped resource that defines a disaster recovery topology: which site clusters take
 part, which StorageClasses are protected, which replication methods are available, and where each site keeps its

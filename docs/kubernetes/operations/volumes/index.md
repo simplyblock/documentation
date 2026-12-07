@@ -3,6 +3,10 @@ title: "Volumes"
 description: "Operate simplyblock volumes on Kubernetes: migrate the backing logical volume, reclaim unused blocks, and recover a workload after a path loss."
 weight: 10300
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The lifecycle of a volume, from provisioning to deletion, is covered under [Usage](../../usage/index.md). This section
 covers what is operated on an existing volume: moving its backing logical volume between storage nodes with a

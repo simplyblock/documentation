@@ -3,6 +3,10 @@ title: "Test"
 description: "Why and how to rehearse a disaster recovery failover with simplyblock DR test bubbles, what a test proves, and how recent tests affect readiness."
 weight: 10300
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A disaster recovery setup that has never been tested is an assumption. simplyblock DR rehearses a failover without
 touching production: it clones the replicated volumes on the target site, restores the application into renamed and

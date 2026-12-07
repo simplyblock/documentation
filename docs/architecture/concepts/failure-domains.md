@@ -3,6 +3,10 @@ title: "Failure Domains"
 description: "How simplyblock failure domains group storage nodes by rack, cabinet, or availability zone and constrain data, journal, and failover-path placement."
 weight: 30750
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A failure domain groups storage nodes that share a common infrastructure dependency: a rack, a cabinet, a power
 distribution unit, or an availability zone. When failure domains are enabled, simplyblock spreads data chunks,

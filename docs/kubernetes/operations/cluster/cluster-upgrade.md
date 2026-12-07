@@ -3,6 +3,10 @@ title: "Upgrading a Cluster"
 description: "Upgrade a simplyblock deployment on Kubernetes to the next release, with the chart's upgrade Jobs or step by step from the CRDs to the storage plane."
 weight: 10130
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock deployment on Kubernetes upgrades in a fixed order. The CRDs of the new release are applied first, then
 the Simplyblock Operator is upgraded with Helm, then the control plane with a `ControlPlaneOps` operation, and last the

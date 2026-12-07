@@ -3,6 +3,10 @@ title: "Relocate (Online)"
 description: "Online relocation of running workloads between sites without restart: cross-cluster VM live migration (coming soon) and online volume migration."
 weight: 10450
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An online relocation moves a running application from one site to another without stopping it.
 

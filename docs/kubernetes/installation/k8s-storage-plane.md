@@ -3,6 +3,10 @@ title: "Create a Storage Cluster"
 description: "Create a simplyblock storage cluster: discover workers and devices, review and approve the ClusterDeploymentConfig, and provision a first volume."
 weight: 30100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 With the [Simplyblock Operator](k8s-control-plane.md) installed and the control plane `Available`, the next step is
 to bring up a storage cluster. A storage cluster is described by a single `ClusterDeploymentConfig` (CDC) document.

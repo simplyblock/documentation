@@ -3,6 +3,10 @@ title: "Snapshot Copy-on-Write"
 description: "Simplyblock turns the copy-on-write after a snapshot into a metadata-only page copy and merges the data back when the snapshot is deleted."
 weight: 30510
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A snapshot freezes the state of a volume. The next write to a block of the volume must not change the data that the
 snapshot still references, so the volume needs its own copy of that data first: copy-on-write. Simplyblock does this

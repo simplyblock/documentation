@@ -3,6 +3,10 @@ title: "Upgrading EKS"
 description: "Upgrade the Kubernetes version of an EKS cluster that runs simplyblock: the EKS control plane, the control plane node group, and new storage capacity."
 weight: 10135
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An EKS cluster that runs simplyblock is upgraded to a new Kubernetes version in steps. The EKS control plane
 moves first, then the node group of the simplyblock control plane, one node at a time. Storage node groups are not

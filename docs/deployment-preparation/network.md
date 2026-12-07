@@ -3,6 +3,10 @@ title: "Network"
 description: "Network requirements of simplyblock: redundant storage networks, NVMe/TCP and NVMe/RoCE fabrics, management traffic, edge sites, and the ports to open."
 weight: 29995
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock separates storage traffic, which carries the I/O of the volumes and the traffic between storage nodes,
 from management traffic, which connects the control plane with the storage nodes. Both are planned before the

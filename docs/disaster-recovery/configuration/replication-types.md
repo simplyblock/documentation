@@ -3,6 +3,10 @@ title: "Replication Types"
 description: "The three replication method types of simplyblock Disaster Recovery: async, s3-backup, and their combination, with use cases, recovery points, prerequisites, and constraints."
 weight: 10210
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A protection plan declares one or more replication methods. Each method has a type that decides how the data of a
 protected application reaches the other site: asynchronous replication between two clusters, backups to S3, or a

@@ -3,6 +3,10 @@ title: "Automatic Volume Placement"
 description: "Reference for the PVC annotations and StorageCluster fields that control which storage node becomes a new volume's primary node, and how a pin change migrates a volume."
 weight: 40050
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The primary storage node of a new volume is decided when the volume is provisioned. Several mechanisms can decide it,
 each driven by a PVC annotation and evaluated in a fixed order. The first mechanism that applies wins, and the

@@ -3,6 +3,10 @@ title: "Simplyblock Helm Chart"
 description: "Overview of the simplyblock-operator Helm chart: what it renders per deployment profile, and example values files for the common deployment scenarios."
 weight: 20100
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The `simplyblock-operator` Helm chart installs the Simplyblock Operator, all simplyblock CRDs, the admission webhooks,
 and the metrics API. On top of that, it renders the custom resources the operator acts on: `ControlPlane/simplyblock`,

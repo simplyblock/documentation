@@ -3,6 +3,10 @@ title: "Deployment Architectures"
 description: "Supported simplyblock architectures with and without disaster recovery: single or multiple storage clusters, two sites with a control plane per site, a DR hub, and a central hub."
 weight: 29970
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock deployment architecture defines how many Kubernetes clusters and storage clusters are involved, where
 the control plane and the Simplyblock Operator run, and whether a hub cluster coordinates disaster recovery (DR)

@@ -3,6 +3,10 @@ title: "Backup and Restore"
 description: "Back up protected applications to S3 with the backup method types and restore them onto rebuilt sites with a RestoreAction after the loss of the hub and every site."
 weight: 10470
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Replication protects against the loss of one site: the peer site holds the data and takes over. It does not protect
 against the loss of the hub and every site at once, or against a ransomware attack that reaches all clusters. For

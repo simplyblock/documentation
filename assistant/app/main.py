@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """HTTP API of the docs command assistant.
 
 POST /api/assistant/ask       {"question", "version", "turnstile"} -> Server-Sent Events

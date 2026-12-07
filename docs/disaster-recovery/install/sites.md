@@ -3,6 +3,10 @@ title: "Joining Site Clusters"
 description: "Join site clusters to the DR hub with a bootstrap token and the dr-simplyblock-spoke chart, and verify the site stack the hub delivers."
 weight: 10130
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A site cluster is a Kubernetes cluster that runs protected applications or receives them after a failover. Each site
 cluster joins the hub as an Open Cluster Management (OCM) managed cluster. After the join, the hub installs the DR

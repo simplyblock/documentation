@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 ## pNFS Metadata Server
 
 The `driver.pnfs` block configures the pNFS metadata server, which serves ReadWriteMany volumes. One active metadata

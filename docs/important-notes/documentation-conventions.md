@@ -3,6 +3,10 @@ title: "Documentation Conventions"
 description: "Documentation Conventions: Features in simplyblock are released when reaching general availability."
 weight: 20500
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 ## Feature Stages
 

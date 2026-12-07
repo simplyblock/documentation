@@ -3,6 +3,10 @@ title: "Environment Promotion"
 description: "Export the approved DR setup of a test environment as a blueprint and propose it in production, matched against the production site, for approval."
 weight: 10284
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Applications are usually set up and tested in a non-production environment, for example, UAT, before they go to
 production. Discovery has the most data there: the flow collector can watch all traffic, and failovers can be

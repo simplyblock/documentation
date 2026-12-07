@@ -3,6 +3,10 @@ title: "Expanding a Storage Cluster"
 description: "Add storage nodes to a running simplyblock cluster on Kubernetes with a growth ClusterDeploymentConfig, and follow the integration of every new node."
 weight: 10310
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage cluster is expanded while it serves I/O, so no maintenance window is required. New workers are described in
 a growth `ClusterDeploymentConfig`, a deployment document that names the existing cluster in `spec.clusterRef` instead

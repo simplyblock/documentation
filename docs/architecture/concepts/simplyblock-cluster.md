@@ -3,6 +3,10 @@ title: Simplyblock Cluster
 description: "A simplyblock deployment consists of a control plane and one or more storage clusters, whose storage nodes take primary, secondary, and tertiary roles."
 weight: 30000
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock deployment consists of two planes: the control plane, which manages the storage, and the storage
 plane, which serves it. Both run as pods in Kubernetes and are deployed and managed by the Simplyblock Operator.

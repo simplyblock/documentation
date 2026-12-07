@@ -3,6 +3,10 @@ title: "Managing Failure Domains"
 description: "Enable failure-domain mode on a simplyblock cluster and label Kubernetes workers with fault groups, so erasure-coding chunks are spread across racks or zones."
 weight: 10140
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Failure-domain mode groups the storage nodes of a cluster into independent fault groups, so that the control plane
 spreads erasure-coding chunks and failover paths across them. A group stands for whatever fails together in the

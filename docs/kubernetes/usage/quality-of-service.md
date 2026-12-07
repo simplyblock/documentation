@@ -3,6 +3,10 @@ title: "Defining Quality of Service"
 description: "Set per-volume IOPS and throughput ceilings for simplyblock volumes through pool volume defaults, StorageClass parameters, or PVC annotations."
 weight: 40600
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock's CSI driver supports QoS (Quality of Service) limits on logical volumes: a combined IOPS ceiling and
 throughput ceilings for reads and writes together, reads alone, and writes alone. The limits of a volume are fixed when

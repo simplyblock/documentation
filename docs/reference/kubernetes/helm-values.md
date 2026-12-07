@@ -3,6 +3,10 @@ title: "Simplyblock Helm Chart Values"
 description: "Generated reference of every value of the simplyblock-operator Helm chart, with its type and default, grouped by top-level key."
 weight: 20101
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 <!--
 This file is generated. Do not edit it by hand.

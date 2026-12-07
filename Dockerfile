@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 FROM squidfunk/mkdocs-material:9.6.5
 # sbcli's own dependencies (fastapi, boto3, pykmip, ...) used to live here too,
 # so that openapi-json-gen.py could import simplyblock_web.app far enough to

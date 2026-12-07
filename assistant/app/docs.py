@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """The documentation corpus the assistant answers from.
 
 Every published version of the docs carries ``llms-full.txt``: all pages as

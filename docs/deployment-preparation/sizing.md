@@ -3,6 +3,10 @@ title: "Sizing"
 description: "Size simplyblock storage nodes and the control plane: vCPUs, memory, NUMA placement, hyper-converged shares, and the observability stack."
 weight: 29980
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This page sizes the two planes of simplyblock. A storage node is sized by its vCPUs, memory, devices, and network
 bandwidth. The control plane is sized by the number of storage nodes and objects it manages. The minimum values are

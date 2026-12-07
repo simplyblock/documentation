@@ -3,6 +3,10 @@ title: "Migrating a Storage Node"
 description: "Relocate a simplyblock storage node onto a different Kubernetes worker with a Migrate operation, keeping its backend identity and its logical volumes."
 weight: 10230
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The `Migrate` action of a `StorageNodeOps` resource moves a storage node onto a different Kubernetes worker without
 taking it out of the cluster. The node keeps its backend UUID and its logical volume assignments, and no volume is

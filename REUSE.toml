@@ -1,0 +1,13 @@
+version = 1
+
+[[annotations]]
+path = ["**/*.json", "**/*.txt", "**/*.csv", "**/*.tsv", "**/*.log", "**/*.gz", "**/*.tgz", "**/*.bin", "**/*.rc", "**/*.lock", "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.ico", "**/*.pdf", "**/*.xlsx", "**/*.mp4", "**/*.map", "**/*.match", "**/*.patch", "**/*.diff", "**/*.gotmpl", "**/go.mod", "**/go.sum", "**/go.work.sum", "NOTICE", "LICENSE", "**/NOTICE", "**/LICENSE", "**/*.gitkeep", "**/.gitkeep", "**/motd", "**/*.pem", "**/*.crt"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2023-2026 simplyblock GmbH"
+SPDX-License-Identifier = "LicenseRef-simplyblock-Proprietary"
+
+[[annotations]]
+path = ["assistant/app/__init__.py", "assistant/eval/__init__.py", "docs/assets/images/simplyblock-controlplane-architecture-k8s.jpg", "docs/assets/images/simplyblock-proxmox-storage.png", "docs/assets/stylesheets/swagger-ui.css.map", "scripts/3rd-party/json-schema-2020-12/components/keywords/Const/_const.scss", "scripts/3rd-party/json-schema-2020-12/components/keywords/Constraint/_constraint.scss", "scripts/templates/helm-reference.md.gotmpl"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2023-2026 simplyblock GmbH"
+SPDX-License-Identifier = "LicenseRef-simplyblock-Proprietary"

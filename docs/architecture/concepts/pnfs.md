@@ -3,6 +3,10 @@ title: "ReadWriteMany (pNFS)"
 description: "How simplyblock serves ReadWriteMany volumes through pNFS: a metadata server per storage cluster, direct NVMe-oF data paths, layouts, and takeover."
 weight: 30250
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock logical volume is a block device, and a block device carries a filesystem that only one host may mount
 at a time. Volumes that several nodes write concurrently (`ReadWriteMany`) are therefore served through parallel NFS

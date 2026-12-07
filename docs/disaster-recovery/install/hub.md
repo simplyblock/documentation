@@ -3,6 +3,10 @@ title: "Installing the Hub"
 description: "Install the dr-simplyblock-hub Helm chart, which bootstraps OCM and Ramen, deploys dr-hub, and creates the DR roles on the hub cluster."
 weight: 10110
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The hub cluster runs the DR control plane: the Open Cluster Management (OCM) cluster manager, the Ramen hub operator,
 and `dr-hub`. All three are installed by the `dr-simplyblock-hub` Helm chart. The hub should be a dedicated cluster

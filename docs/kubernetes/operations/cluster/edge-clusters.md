@@ -3,6 +3,10 @@ title: "Operating Edge Clusters"
 description: "Operation specific to simplyblock edge clusters: monitoring from the hub, failure behavior, maintenance, healing, upgrades, and troubleshooting."
 weight: 10160
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Edge clusters are operated with the same resources and actions as any storage cluster. This page covers what differs
 for edge clusters. The architecture is described in

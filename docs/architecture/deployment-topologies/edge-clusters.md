@@ -3,6 +3,10 @@ title: "Edge Clusters"
 description: "Small simplyblock storage clusters with one or two nodes at edge sites, managed by a central control plane on a hub cluster."
 weight: 20254
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An edge cluster is a small simplyblock storage cluster at an edge site, such as a branch office, a factory, or a
 store. It consists of one or two storage nodes on the Kubernetes cluster of the site. The edge cluster does not run a

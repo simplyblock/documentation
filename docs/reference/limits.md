@@ -3,6 +3,10 @@ title: "Limits"
 description: "Hard object limits and vCPU-dependent resource limits of simplyblock storage nodes and clusters: subsystems, namespaces, objects per node, and sizing rules."
 weight: 20140
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock enforces a set of limits per storage node and per cluster. Some are hard limits built into the
 control plane. Others depend on the node's vCPU count and memory configuration.

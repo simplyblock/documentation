@@ -3,6 +3,10 @@ title: "Prometheus Metrics"
 description: "Reference of the simplyblock Prometheus metrics: I/O, latency, capacity, status, CPU, and replication series of the control plane, and the operator metrics."
 weight: 10635
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock exports its I/O statistics, capacity, status, CPU utilization, and replication health as Prometheus
 metrics. They are the source of the Grafana dashboards, and any Prometheus-compatible system can scrape and query them

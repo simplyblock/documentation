@@ -3,6 +3,10 @@ title: "Software Requirements"
 description: "Supported Kubernetes distributions and versions, host operating systems and kernels, NVMe multipathing on client nodes, and the requirements of pNFS."
 weight: 29999
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock runs on Kubernetes clusters with Linux worker nodes. This page lists the supported distributions, the
 requirements of the nodes that consume volumes, and the additional requirements of pNFS.

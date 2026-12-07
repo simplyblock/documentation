@@ -3,6 +3,10 @@ title: "Reference"
 description: "Reference of discovery: graphs, bundles with their phases, DR configuration settings, discovery runs, request annotations, and the allowed label keys."
 weight: 10283
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 All kinds are in the API group `dr.simplyblock.io/v1alpha1` on the hub.
 

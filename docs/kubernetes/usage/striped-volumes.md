@@ -3,6 +3,10 @@ title: "Striped Volumes"
 description: "Stripe one simplyblock PersistentVolume across several storage nodes with stripe_width: requirements, configuration, snapshots, clones, expansion, and limitations."
 weight: 40090
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 !!! info "Available from 26.4.0-beta6.1"
     Striped volumes require the Simplyblock Operator and Simplyblock CSI 26.4.0-beta6.1 or later.

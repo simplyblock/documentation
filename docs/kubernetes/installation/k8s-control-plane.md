@@ -3,6 +3,10 @@ title: "Install Simplyblock Operator"
 description: "Install the Simplyblock Operator with Helm. The operator installs the control plane and CSI driver from the ControlPlane and SimplyblockDriver resources."
 weight: 30000
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The Simplyblock Operator is deployed with a single Helm chart. The chart installs the operator, all simplyblock CRDs,
 the admission webhooks, and the metrics API. It also creates two custom resources, `ControlPlane/simplyblock` and

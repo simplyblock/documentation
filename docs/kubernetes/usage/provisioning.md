@@ -3,6 +3,10 @@ title: "Provisioning"
 description: "Provisioning a new PersistentVolume using simplyblock's Kubernetes CSI driver integration requires at least one StorageClass to be set up."
 weight: 40000
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Provisioning a new PersistentVolume using simplyblock's Kubernetes CSI driver integration requires a
 [StorageClass](storage-class.md) that is assigned to a storage pool. Every volume is created in that pool and with the

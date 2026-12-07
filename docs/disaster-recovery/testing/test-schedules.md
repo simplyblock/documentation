@@ -3,6 +3,10 @@ title: "Test Schedules"
 description: "Run simplyblock DR test failovers automatically on a cron schedule with a TestSchedule. Covers retention, suspension, overlap, and missed runs."
 weight: 10320
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A `TestSchedule` creates a [TestBubble](test-failover.md) at every time of a cron schedule. Regular tests keep the
 `test-recent` readiness check green and produce a continuous record of achieved RPO and estimated RTO.

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 import jinja2
 import yaml
 import sys

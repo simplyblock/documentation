@@ -3,6 +3,10 @@ title: "Volume Migration"
 description: "How simplyblock separates front and back storage, and how the backing logical volume of a volume moves between storage nodes during a migration."
 weight: 30700
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock distributes storage across two layers. The front storage, which acts as "docking point" for clients connecting
 to volumes remotely via NVMe-oF (TCP, RoCEv2), and the back storage, which serves the actual cluster storage capacity.

@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 ## Alert Notifications
 
 The `controlplane.observability.grafana.notifications` block provisions receivers into the `grafana-alerts` contact

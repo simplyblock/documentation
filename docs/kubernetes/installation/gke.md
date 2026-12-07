@@ -3,6 +3,10 @@ title: "GKE"
 description: "Prepare a GKE cluster for simplyblock: recommended machine types with local NVMe SSDs, dedicated node pools, taints, node images, and control plane storage."
 weight: 40060
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock runs in production on Google Kubernetes Engine (GKE) with dedicated node pools. As on EKS, a
 production-like layout separates the control plane, the storage nodes, and the workloads that consume simplyblock

@@ -3,6 +3,10 @@ title: "Test Failover"
 description: "Run a test failover with a TestBubble: clone replicated volumes on the target site, restore in isolation, validate, report, and tear down."
 weight: 10310
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A `TestBubble` recovers one protected application, or every application of a recovery plan, along a DR path that
 declares `Test`. It recovers onto the path's target site into renamed, isolated namespaces, then validates the

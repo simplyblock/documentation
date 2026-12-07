@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 # Markdown mirrors
 
 Every page of the documentation ships twice: as the themed HTML a human reads, and as a

@@ -3,6 +3,10 @@ title: "EKS"
 description: "Install simplyblock on EKS: node groups, taints, node images, the eksctl cluster configuration, Helm values, discovery, and verification, with complete files."
 weight: 40050
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock runs on EKS with managed node groups. A production-like layout separates the system add-ons, the
 control plane, the storage nodes, and the workloads that consume simplyblock volumes into dedicated node groups. Every

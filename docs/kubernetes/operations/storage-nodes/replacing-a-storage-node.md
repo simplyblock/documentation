@@ -3,6 +3,10 @@ title: "Replacing a Storage Node"
 description: "Replace the host under a simplyblock storage node, or retire a node and add a replacement, without making the logical volumes it owns inaccessible."
 weight: 10220
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage cluster is designed to stay up, so replacing a storage node is an online operation. Which operation it is
 depends on what is being replaced. Moving a node onto different hardware keeps the node, while retiring a node and

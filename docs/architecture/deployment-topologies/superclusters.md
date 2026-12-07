@@ -3,6 +3,10 @@ title: "Superclusters"
 description: "Superclusters combine several simplyblock storage clusters into one cluster for Kubernetes, with volumes placed per volume into placement groups."
 weight: 20255
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A supercluster combines several simplyblock storage clusters into one cluster as Kubernetes sees it. The clusters it
 combines are its [placement groups](../concepts/placement-groups.md). Each placement group is a complete storage cluster

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Ship a Markdown twin of every page next to the built HTML.
 
 AI agents that read the documentation pay for the Material theme on every

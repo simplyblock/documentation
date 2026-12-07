@@ -3,6 +3,10 @@ title: "Control Center"
 description: "Deploy the simplyblock Control Center with the operator or the DR hub chart and manage plans, paths, applications, site mappings, actions, and tests in the browser."
 weight: 10500
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The simplyblock Control Center is the web console of simplyblock. Its *Disaster recovery* section is a client of the
 DR resources on the hub: everything that is declared as a custom resource in this documentation can also be created

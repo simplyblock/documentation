@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Pre-answering: the most asked questions are answered before anyone asks again.
 
 Every docs refresh period, for each version in ASSISTANT_PREWARM_VERSIONS, the

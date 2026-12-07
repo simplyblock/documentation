@@ -3,6 +3,10 @@ title: "Disaster Recovery Requirements"
 description: "Requirements for simplyblock Disaster Recovery: hub cluster sizing, Kubernetes versions, site cluster prerequisites, S3 buckets, networking, and site labeling."
 weight: 10105
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock Disaster Recovery (DR) consists of a hub cluster, which holds the DR configuration and drives every
 action, and two or more site clusters, which run the applications and the simplyblock storage. This page lists the

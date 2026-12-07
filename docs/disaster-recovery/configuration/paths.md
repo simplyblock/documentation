@@ -3,6 +3,10 @@ title: "DR Paths"
 description: "Declare the directions between the sites of a protection plan with DRPath resources, the actions allowed along each direction, and the test environment."
 weight: 10230
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A DRPath declares one direction between two sites of a protection plan, from a source site to a target site, and the
 actions permitted along it. Directions are declared, never inferred: an application can only fail over, relocate, or

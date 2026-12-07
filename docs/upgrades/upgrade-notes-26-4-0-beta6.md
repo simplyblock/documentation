@@ -3,6 +3,10 @@ title: "Upgrading from 26.4.0-beta6"
 description: "What upgrading a Kubernetes deployment from 26.4.0-beta6 needs beyond the standard upgrade sequence, and when each step runs."
 weight: 20010
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 These notes apply to an upgrade of a Kubernetes deployment from `26.4.0-beta6` (including `26.4.0-beta6.1` and
 `26.4.0-beta6.2`) to the next release. The upgrade itself follows [Upgrading a Cluster](../kubernetes/operations/cluster/cluster-upgrade.md).

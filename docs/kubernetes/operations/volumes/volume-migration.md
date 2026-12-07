@@ -3,6 +3,10 @@ title: "Volume Migration"
 description: "Move the backing logical volume of a PersistentVolume between storage nodes with PersistentVolumeOps, by hand, on a pin change, or when a node is drained."
 weight: 10410
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The Simplyblock Operator can move a volume's backing logical volume from one storage node to another while the volume
 stays online (live migration). A migration relocates a logical volume (and its snapshots). It does not move the

@@ -3,6 +3,10 @@ title: "Concepts"
 description: "The core concepts of simplyblock: clusters, pools, logical volumes, snapshots, erasure coding, failure domains, migration, and disaster recovery."
 weight: 20300
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This section explains the building blocks of simplyblock and how they work together. The concepts apply to every
 deployment, whether the storage nodes run hyper-converged with the applications or on dedicated workers.

@@ -8,6 +8,10 @@ forceLinkTitle: "Terminology"
 cascade:
 type: "docs"
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 ## Storage Related Terms
 

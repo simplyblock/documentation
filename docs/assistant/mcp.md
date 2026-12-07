@@ -3,6 +3,10 @@ title: "MCP Server"
 description: "The simplyblock documentation as an MCP server, so AI agents in Claude Code, Cursor, Claude.ai, and other MCP clients search and read it directly."
 weight: 10595
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The documentation is published as a [Model Context Protocol](https://modelcontextprotocol.io/){:target="_blank" rel="noopener"} (MCP) server, so an
 AI agent can search and read it instead of answering from memory. The server runs on the same host as the

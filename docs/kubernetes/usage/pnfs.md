@@ -3,6 +3,10 @@ title: "ReadWriteMany Volumes"
 description: "Provision ReadWriteMany simplyblock volumes on Kubernetes through pNFS: enabling the metadata server, the StorageClass, node requirements, and limitations."
 weight: 40080
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A pNFS volume is a simplyblock volume that pods on several worker nodes read and write at the same time
 (`ReadWriteMany`). It carries an XFS filesystem that is shared through NFSv4.1. File metadata goes through a metadata

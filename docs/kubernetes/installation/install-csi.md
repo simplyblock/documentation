@@ -3,6 +3,10 @@ title: "Connecting to an External Control Plane"
 description: "Use the managed profile of the Simplyblock Operator to consume simplyblock storage from a control plane outside the Kubernetes cluster."
 weight: 30200
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The simplyblock CSI driver is deployed and managed by the Simplyblock Operator through the `SimplyblockDriver`
 resource. The separate CSI Helm chart used by earlier releases is replaced by the operator chart. For a Kubernetes

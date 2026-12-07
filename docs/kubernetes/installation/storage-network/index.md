@@ -3,6 +3,10 @@ title: "Storage Network"
 description: "Storage network options for simplyblock on Kubernetes: host network, pod network, and Multus with host-device, macvlan, ipvlan, VLAN, and SR-IOV."
 weight: 30110
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock storage node serves its volumes over NVMe/TCP from its SPDK pod. Where that traffic flows is decided once
 per storage cluster: on the host's own interfaces, on the pod network of the cluster's CNI, or on dedicated interfaces

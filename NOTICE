@@ -1,0 +1,10 @@
+simplyblock documentation
+=========================
+
+Copyright 2024-2026 simplyblock GmbH. All rights reserved.
+
+The documentation in this repository is licensed under the simplyblock
+Proprietary License (LICENSES/LicenseRef-simplyblock-Proprietary.txt).
+
+Third-party components: the site is built with MkDocs and Material for MkDocs,
+which are fetched at build time and are not contained in this repository.

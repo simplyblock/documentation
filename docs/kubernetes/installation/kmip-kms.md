@@ -3,6 +3,10 @@ title: "Deploying a KMIP Key Management Appliance"
 description: "Wire a KMIP key management appliance into simplyblock as the external key store for volume encryption, with a PyKMIP reference instance for testing."
 weight: 30065
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 [KMIP](https://docs.oasis-open.org/kmip/spec/v1.4/os/kmip-spec-v1.4-os.html){:target="_blank" rel="noopener"} (Key
 Management Interoperability Protocol) is a vendor-neutral protocol for key-management appliances. Simplyblock speaks

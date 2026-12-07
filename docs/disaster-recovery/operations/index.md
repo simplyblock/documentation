@@ -3,6 +3,10 @@ title: "Operations"
 description: "Operating simplyblock DR with recovery actions: monitoring, failover, relocation, recovery plans, backups, restores, and recovery of a lost hub."
 weight: 10400
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Every disaster recovery operation in simplyblock DR is a custom resource on the hub cluster. A `RecoveryAction` moves
 one application, or all applications of a recovery plan, along one declared DR path. Its status is a journal of every

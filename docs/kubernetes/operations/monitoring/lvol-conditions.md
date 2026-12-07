@@ -3,6 +3,10 @@ title: "Logical Volume Conditions"
 description: "Check the capacity, health, and I/O statistics of the logical volume behind a simplyblock PersistentVolumeClaim with the metrics API, Prometheus, and the CLI."
 weight: 10620
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Logical volumes are the core storage abstraction in simplyblock, representing high-performance, distributed NVMe
 block devices backed by the cluster. On Kubernetes, every PersistentVolumeClaim of the simplyblock CSI driver is backed

@@ -3,6 +3,10 @@ title: "Persistent Volumes"
 description: "How Kubernetes persistent volumes map onto simplyblock logical volumes: provisioning, access modes, reclaim policies, and multipath NVMe-oF connections."
 weight: 30200
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Persistent Volumes (PVs) in Kubernetes provide storage whose lifecycle is independent of individual pods. Unlike
 ephemeral storage, which ends with its pod, the data of a PV survives pod restarts and rescheduling, which lets

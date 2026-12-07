@@ -3,6 +3,10 @@ title: "Unplanned Failover"
 description: "Recover an application on the DR site after the loss of its primary site with a Failover recovery action, including overrides, achieved RPO, and cleanup."
 weight: 10430
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An unplanned failover recovers an application on the DR site when its primary site is lost or unusable. In simplyblock
 DR, it is a `RecoveryAction` of kind `Failover`. There is no final sync: the application starts from the last

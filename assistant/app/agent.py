@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """The agent: Claude with read-only tools over one version of the docs.
 
 Claude searches and reads the documentation, then returns a structured answer

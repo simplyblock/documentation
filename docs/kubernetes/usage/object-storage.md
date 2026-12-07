@@ -3,6 +3,10 @@ title: "S3 Object Storage"
 description: "Deploy an S3 gateway with the ObjectStore resource, provision buckets, and manage user accounts and bucket permissions on Kubernetes."
 weight: 40700
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 S3 object storage is in beta. It is served by a gateway, deployed as an `ObjectStore` resource. The gateway embeds
 [VersityGW](https://github.com/versity/versitygw){:target="_blank" rel="noopener"} with a POSIX backend, and every

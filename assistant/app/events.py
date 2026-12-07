@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """JSON-lines event log shared by the API, the MCP endpoint, and pre-answering."""
 
 from __future__ import annotations

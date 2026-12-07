@@ -3,6 +3,10 @@ title: "Operating on Storage Arrays"
 description: "Operate a simplyblock cluster on storage array LUNs: capacity on two thin-provisioning levels, adding capacity, LUN resizing, failures, and data protection."
 weight: 10165
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage cluster on the LUNs of a [storage array](../../../architecture/concepts/storage-arrays.md) is operated like
 any other simplyblock cluster. This page covers what is different: capacity on two levels, the growth of the

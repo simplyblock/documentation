@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """MCP endpoint: the documentation as tools for any MCP client.
 
 Mounted at ``/mcp`` by main.py (Streamable HTTP, stateless, no auth). The

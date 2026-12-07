@@ -3,6 +3,10 @@ title: "Securing the Control Plane"
 description: "Configure TLS and mutual TLS for simplyblock control plane traffic on Kubernetes and store volume encryption keys in HashiCorp Vault or OpenBao."
 weight: 30050
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This page covers two security features for simplyblock on Kubernetes: transport-layer encryption and mutual
 authentication for the control plane (mTLS), and offloading volume encryption keys to an external Key Management

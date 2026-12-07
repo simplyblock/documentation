@@ -3,6 +3,10 @@ title: "What is Simplyblock?"
 description: "Simplyblock is a distributed, NVMe-native storage platform for Kubernetes, which serves block, shared file, and object storage with predictable low latency."
 weight: 20000
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock is a high-performance, distributed storage platform for cloud-native environments. It pools the
 storage devices of many servers into one storage cluster and serves logical volumes over NVMe over Fabrics

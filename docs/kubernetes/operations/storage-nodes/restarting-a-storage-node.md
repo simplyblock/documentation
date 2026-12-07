@@ -3,6 +3,10 @@ title: "Restarting a Storage Node"
 description: "Restart a single simplyblock storage node with a Restart operation of a StorageNodeOps resource, optionally with the force flag of the control plane."
 weight: 10214
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A restart stops and starts one storage node. It is how an offline node is brought back, and how a change to the
 storage node configuration or a new SPDK image is picked up on a single node. The operation succeeds once the node
