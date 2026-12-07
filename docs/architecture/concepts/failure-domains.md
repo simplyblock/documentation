@@ -186,6 +186,17 @@ Failure domains also change how the cluster recovers from large outages:
 - When a whole domain returns from an outage (for example, after a rack power loss), its nodes are restarted **in
   parallel** instead of strictly one-by-one, substantially shortening the recovery of large domains.
 
+## Planned Maintenance
+
+The same reasoning applies to planned work. With at least `data chunks + parity chunks` domains, each domain holds one
+chunk of a stripe at most. Planned work also needs a spare domain, because a planned shutdown is refused when it would
+leave fewer than `data chunks + parity chunks` domains with a storage node online. A whole domain can therefore be
+taken down at once for a restart, an operating system update, or a hardware change when the cluster has at least
+`data chunks + parity chunks + fault tolerance` domains. With a 2+1 scheme and a fault tolerance of one, that is four
+domains. With a 1+1 scheme, it is three. On such a cluster, rolling restarts proceed one failure domain at a time,
+and worker maintenance takes as many failure domains at a time as the fault tolerance of the cluster. On a cluster
+with fewer domains, both proceed one storage node at a time.
+
 For operating instructions (cluster creation, node addition, node removal, and the expansion rules), see
 [Managing Failure Domains](../../kubernetes/operations/cluster/failure-domains.md). Failure domains are assigned
 through the Simplyblock Operator. See the [Operator Reference](../../reference/operator/index.md).

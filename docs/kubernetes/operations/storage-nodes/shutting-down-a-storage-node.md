@@ -32,23 +32,27 @@ once without a call to the control plane.
 
 ## Conditions That Hold or Refuse a Shutdown
 
-The operator holds the shutdown, with a `ClusterNotReady` event, while the cluster is not `active` or is rebalancing.
-Taking a node down in that state could exceed the fault tolerance of the cluster, and the operation continues on its
-own once the cluster has settled.
-
-The control plane validates a graceful shutdown before it accepts it, and it refuses it while
+The operator does not hold a shutdown on the state of the cluster. The control plane decides: it validates a graceful
+shutdown before it accepts it, and it refuses it while
 
 - another storage node of the cluster is restarting,
 - another storage node of the cluster is already shutting down,
 - a restart task is open for this node,
-- a migration task is open for this node, unless the cluster tolerates the outage with dual fault tolerance (FTT 2), or
+- a migration task is open for this node, unless the cluster tolerates the outage with dual fault tolerance (FTT 2),
+- a migration has left data without full fault tolerance, which the cluster reports as `degraded` with every storage
+  node online,
+- another storage node is not `online`, or a journal is still replicating, and the fault tolerance of the cluster has
+  no room for one more node,
+- the shutdown would leave the cluster below its minimum of online storage nodes, data devices, or failure domains, or
 - the node is in a state other than `online`, `suspended`, or `down`.
 
-A refusal is written to `status.message`, and the request is retried. An operation created while one of the conditions
-holds therefore proceeds on its own once the condition clears, within the two-minute deadline of the `Requesting` step.
+A refusal is written to `status.message`, and the request is repeated until the two-minute deadline of the
+`Requesting` step. An operation created while one of the conditions holds therefore proceeds on its own when the
+condition clears in that time. Otherwise, it fails with `StepDeadlineExceeded`, and has to be created again.
 
-!!! note
-    A shutdown is always graceful. `spec.force` applies to the restart-based actions and has no effect on a shutdown.
+!!! warning
+    `spec.force: true` makes the control plane accept the shutdown although one of the conditions above holds. A
+    forced shutdown on a cluster that reports data without full fault tolerance can make that data unavailable.
 
 The node is brought back with [Restarting a Storage Node](restarting-a-storage-node.md). Taking a node out of the
 cluster for good is [Removing a Storage Node](removing-a-storage-node.md). How an operation is tracked and cleaned up

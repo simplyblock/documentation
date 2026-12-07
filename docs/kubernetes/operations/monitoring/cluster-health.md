@@ -48,7 +48,8 @@ Further status fields worth checking:
 
 - **`status.rebalancing`:** whether the backend is rebalancing data.
 - **`status.maxFaultTolerance`:** the number of failures the cluster currently tolerates.
-- **`status.maxConcurrentWorkerRestarts`:** the effective number of workers that may restart at once.
+- **`status.maxConcurrentWorkerRestarts`:** the limit on workers in maintenance at once, as set in the `spec`. Absent on
+  a cluster that sets none.
 - **`status.message`:** the latest finding of the operator.
 
 ### Running Tasks

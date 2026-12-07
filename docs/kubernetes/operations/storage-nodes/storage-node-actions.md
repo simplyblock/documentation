@@ -209,6 +209,11 @@ instead of the whole node. The other devices of the node keep serving throughout
 `Restart`, `Fail`, described in [Failing a Storage Device](#failing-a-storage-device), and `CheckHealth`, described in
 [Device Health](../monitoring/device-health.md#checking-a-device-on-demand).
 
+A device that was removed from its host, for example, pulled and reinserted, is `removed` when it returns. The control
+plane tries to bring such a device back by itself for a limited time. When that does not succeed, the device stays
+`removed` and does not rejoin the data path. A `Restart` operation brings it back, and the device then catches up on
+the writes it missed.
+
 The target is a `StorageDevice`, the read-only mirror of one device that the operator keeps per device and names
 `<storage-node>-<first 8 characters of the device ID>`.
 
@@ -280,7 +285,8 @@ Failing a device starts the failure migration, which the control plane runs cent
    served from it.
 2. The control plane starts `failed_device_migration` tasks on every storage node that holds a logical volume store,
    because the data of every logical volume store is striped across the devices of the whole cluster.
-   A node that is being removed hands its tasks to its secondary or tertiary node.
+   A node that is being removed hands its tasks to its secondary or tertiary node, including tasks that were queued
+   on it before its removal began.
 3. The tasks rebuild the data of the device from the remaining copies or parity onto the other devices of the
    cluster, which restores the full redundancy. A task that fails is retried until it succeeds.
 4. Once every task has finished, the device reports `failed_and_migrated`.
