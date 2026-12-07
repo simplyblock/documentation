@@ -59,8 +59,7 @@ To access a logical volume's performance and I/O statistics, the `{{ cliname }}`
 {{ cliname }} volume get-io-stats <VOLUME_ID>
 ```
 
-All details of the command are available in the [CLI reference](../../../reference/cli/index.md). The information is
-also available through Grafana in the logical volume's dashboard.
+The information is also available through Grafana in the logical volume's dashboard.
 
 ## Accessing Logical Volume Health Information
 
@@ -69,5 +68,3 @@ To access a logical volume's health status, the `{{ cliname }}` command line too
 ```bash title="Accessing the health status of a logical volume"
 {{ cliname }} volume check <VOLUME_ID>
 ```
-
-All details of the command are available in the [CLI reference](../../../reference/cli/index.md).

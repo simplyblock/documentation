@@ -34,8 +34,8 @@ library only.
 
 The source files are not the documentation. 64 of them contain Jinja: 295 occurrences of
 `{{ cliname }}`, 9 of `{{ experimental }}`, and 7 `{% include %}` statements pulling in
-`snippets/`. On top of that, `docs/reference/cli/` and `docs/reference/operator/` are
-generated during the build and are not in the repository at all.
+`snippets/`. On top of that, `docs/reference/operator/` is generated during the build and is
+not in the repository at all.
 
 The hook runs on `on_page_markdown`, which fires after the macros plugin, so it sees the
 same content the HTML does: `sbctl` instead of `{{ cliname }}`, snippets already inlined,

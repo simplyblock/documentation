@@ -528,11 +528,9 @@ resolves against `snippets/`.
 
 ## Generated pages
 
-Anything under `docs/reference/cli/`, `docs/reference/operator/reference.md`, and
-every file whose head says "This file is generated" is written by a generator and
-skipped by all gates. Fix those at their source (the CLI reference comes from the
-sbcli repository, the operator reference from the operator repository) and never
-by editing the file.
+`docs/reference/operator/reference.md` and every file whose head says "This file
+is generated" are written by a generator and skipped by all gates. Fix those at
+their source (the operator repository) and never by editing the file.
 
 ## The last pass
 

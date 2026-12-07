@@ -83,12 +83,7 @@ function update_repository() {
 }
 
 function update_repositories() {
-  update_repository "sbcli" \
-    "https://github.com/simplyblock-io/sbcli.git" \
-    "./scripts/sbcli-repo" \
-    "./scripts/sbcli.lock"
-
-  # The operator repository is pinned to the latest tag matching the sbcli
+  # The operator repository is pinned to the latest tag matching the release
   # MAJOR.MINOR version (patch level may differ). The matching tag is resolved
   # during the release and stored in ./scripts/operator.lock (see release.yaml
   # and scripts/operator-lock.sh). Without a lock file, the latest HEAD is used.
@@ -113,26 +108,32 @@ function serve() {
   exit $?
 }
 
-function gen_sbcli_ref() {
-  if [ ! -d ./scripts/sbcli-repo ]; then
-    echo "The sbcli repository not yet available. Please run ./doc-builder update-repositories and try again."
-    exit 1
-  fi
-
-  echo "Generating sbcli reference pages..."
-  ${DOCKER} run --rm ${terminal} -v "${PWD}":/docs --entrypoint="/usr/local/bin/python" ${IMAGE_NAME} /docs/scripts/cli-reference-gen.py /docs
-
-  echo "Fetching openapi.json from sbcli's build artifacts..."
-  local sha
-  sha="$(git -C ./scripts/sbcli-repo rev-parse HEAD)"
+function gen_api_ref() {
+  # sbcli's 'OpenAPI schema' workflow publishes openapi.json as an artifact
+  # named openapi-<sha> for every push to main. With a scripts/sbcli.lock, the
+  # artifact of the locked commit is used; otherwise the newest one from main.
   local artifact_id
-  artifact_id="$(${GH} api "repos/${SBCLI_REPO}/actions/artifacts?name=openapi-${sha}" --jq '.artifacts[0].id')"
+  if [ -f ./scripts/sbcli.lock ]; then
+    local ref sha
+    ref="$(cat ./scripts/sbcli.lock)"
+    echo "Resolving sbcli reference ${ref} from scripts/sbcli.lock..."
+    if ! sha="$(${GH} api "repos/${SBCLI_REPO}/commits/${ref}" --jq '.sha')"; then
+      echo "Could not resolve ${ref} in ${SBCLI_REPO}. Resolving a tag or branch requires read access to the repository contents."
+      exit 1
+    fi
+    artifact_id="$(${GH} api "repos/${SBCLI_REPO}/actions/artifacts?name=openapi-${sha}" --jq '.artifacts[0].id')"
+  else
+    artifact_id="$(${GH} api --paginate "repos/${SBCLI_REPO}/actions/artifacts?per_page=100" \
+      --jq '.artifacts[] | select((.name | startswith("openapi-")) and .workflow_run.head_branch == "main" and (.expired | not)) | .id' \
+      | head -n 1)"
+  fi
   if [[ "${artifact_id}" == "" || "${artifact_id}" == "null" ]]; then
-    echo "No openapi.json artifact found for ${SBCLI_REPO}@${sha}."
-    echo "Either its 'OpenAPI schema' workflow run hasn't finished yet, the commit predates that workflow, or the artifact's 90-day retention has expired."
+    echo "No openapi.json artifact found in ${SBCLI_REPO}."
+    echo "Either its 'OpenAPI schema' workflow run hasn't finished yet, the commit isn't on main, or the artifact's 90-day retention has expired."
     exit 1
   fi
 
+  echo "Fetching openapi.json from sbcli's build artifact ${artifact_id}..."
   local artifact_zip
   artifact_zip="$(mktemp)"
   ${GH} api "repos/${SBCLI_REPO}/actions/artifacts/${artifact_id}/zip" > "${artifact_zip}"
@@ -180,8 +181,8 @@ function build() {
     terminal="-t"
   fi
 
-  # Generates the markdown files for the sbcli reference pages
-  if ! gen_sbcli_ref; then
+  # Fetches openapi.json for the Management API reference
+  if ! gen_api_ref; then
     exit 1
   fi
 
@@ -303,26 +304,24 @@ function run_help() {
       echo "                        with the same name."
     ;;
     "update-repositories")
-      echo "Updates the sbcli and simplyblock-operator repositories"
+      echo "Updates the simplyblock-operator repository"
       echo "./doc-builder update-repositories"
       echo
-      echo "If a scripts/sbcli.lock file, with a specific tag name or git hash reference"
-      echo "exists, the sbcli git subrepository will be checked out to this specific"
-      echo "reference. Otherwise, it will be the latest HEAD."
-      echo
-      echo "The same applies to the simplyblock-operator repository via a"
-      echo "scripts/operator.lock file. The operator lock is resolved during the release"
-      echo "to the latest operator tag matching the sbcli MAJOR.MINOR version."
+      echo "If a scripts/operator.lock file, with a specific tag name or git hash reference"
+      echo "exists, the repository will be checked out to this specific reference."
+      echo "Otherwise, it will be the latest HEAD. The operator lock is resolved during the"
+      echo "release to the latest operator tag matching the release MAJOR.MINOR version."
     ;;
-    "gen-sbcli-ref")
-      echo "Generates the sbcli / sbctl reference documentation"
-      echo "./doc-builder gen-sbcli-ref"
+    "gen-api-ref")
+      echo "Fetches openapi.json for the Management API reference"
+      echo "./doc-builder gen-api-ref"
       echo
       echo "openapi.json is fetched from the 'OpenAPI schema' workflow artifact that"
-      echo "sbcli's own CI publishes for the exact commit checked out at"
-      echo "./scripts/sbcli-repo (see ./doc-builder update-repositories). Requires the"
-      echo "gh CLI to be authenticated with read access to simplyblock/sbcli's Actions"
-      echo "artifacts (GH_TOKEN or 'gh auth login')."
+      echo "sbcli's own CI publishes for every push to main. Without a scripts/sbcli.lock,"
+      echo "the newest artifact is used; with one, the artifact of the locked commit."
+      echo "Requires the gh CLI to be authenticated with read access to simplyblock/sbcli's"
+      echo "Actions artifacts (GH_TOKEN or 'gh auth login'). Resolving a lock additionally"
+      echo "requires read access to the repository contents."
     ;;
     "gen-operator-ref")
       echo "Generates the simplyblock-operator API reference documentation"
@@ -395,11 +394,11 @@ case "$1" in
     update_repositories
   ;;
 
-  "gen-sbcli-ref")
+  "gen-api-ref")
     # Test for help requested
     run_help "$1" "$2"
 
-    gen_sbcli_ref
+    gen_api_ref
   ;;
 
   "gen-operator-ref")
@@ -421,7 +420,7 @@ case "$1" in
     echo "Available commands:"
     echo "  ./doc-builder build-image              Building required docker image"
     echo "  ./doc-builder update-repositories      Initialized or updated external repository"
-    echo "  ./doc-builder gen-sbcli-ref            Generates the sbcli reference pages"
+    echo "  ./doc-builder gen-api-ref              Fetches the Management API specification"
     echo "  ./doc-builder gen-operator-ref         Generates the operator API reference page"
     echo "  ./doc-builder gen-helm-ref             Generates the Helm chart values reference page"
     echo "  ./doc-builder serve                    Live serving content changes"
