@@ -166,8 +166,10 @@ with these settings for its connection to the backend:
 
 Where these settings are made depends on the ingress controller. Traefik takes them in a `ServersTransport`
 (`certificatesSecrets`, `rootCAs`, and `serverName`) referenced by the route's service. ingress-nginx takes them in
-the annotations `nginx.ingress.kubernetes.io/backend-protocol: HTTPS`, `proxy-ssl-secret`, `proxy-ssl-verify`, and
-`proxy-ssl-name`. Other proxies and load balancers configure them as upstream or backend TLS.
+the annotations `nginx.ingress.kubernetes.io/backend-protocol: HTTPS`, `proxy-ssl-secret`, `proxy-ssl-verify`,
+`proxy-ssl-name`, and `proxy-ssl-protocols: TLSv1.3`. ingress-nginx offers only TLS 1.2 to the backend unless
+`proxy-ssl-protocols` is set, which the management API refuses by default
+([Minimum TLS Version](security.md#minimum-tls-version)). Other proxies and load balancers configure them as upstream or backend TLS.
 
 ## Collecting the Storage Cluster Details
 
