@@ -28,8 +28,9 @@ OperatorOps (Discover, multiAttach) ──► probes the workers, reads their in
 ClusterDeploymentConfig          ──► Draft  (review the findings, then spec.approved: true)
   StorageCluster                 ──► Creating ──► Online
     status.array                 ──► registered (the control plane has connected to the array)
-  StorageNode(s)                 ──► AwaitingArray ──► Provisioning ──► Online
-                                     (each node add creates, maps, and adopts its LUN)
+  StorageNode(s)                 ──► Provisioning ──► Online
+                                     (held in AwaitingSlot until the array is registered,
+                                      then each node add creates, maps, and adopts its LUN)
 ```
 
 Nothing is sent to the array during discovery. The array is contacted for the first time when the cluster

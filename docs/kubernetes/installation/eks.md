@@ -55,17 +55,17 @@ The following node groups are recommended. Instance types are examples. The
 [hardware requirements](../../deployment-preparation/hardware-requirements.md) and the
 [recommended instance types](#instance-types) apply.
 
-| Node Group    | Purpose                                                                                  | Example Instance Type              | Label                  | Taint                                              |
-|---------------|------------------------------------------------------------------------------------------|------------------------------------|------------------------|----------------------------------------------------|
-| System        | Cluster add-ons: CoreDNS, cert-manager, the EBS CSI controller, the Simplyblock Operator | `t3a.large`                        | `sb-role=system`       | None                                               |
-| Control plane | The simplyblock control plane, including FoundationDB and Prometheus                     | `m6a.xlarge`, 100 GB gp3 boot disk | `sb-role=controlplane` | `simplyblock.io/role=controlplane:NoSchedule`      |
-| Storage       | Simplyblock storage nodes                                                                | `m6id`, `i4i`, or `i3en` instances | `sb-role=storage-a`    | `storage.simplyblock.io/dedicated=true:NoSchedule` |
-| Clients       | Workloads that mount simplyblock volumes                                                 | Any                                | `sb-role=client`       | `simplyblock.io/role=client:NoSchedule`            |
+| Node Group    | Purpose                                                                               | Example Instance Type              | Label                  | Taint                                              |
+|---------------|---------------------------------------------------------------------------------------|------------------------------------|------------------------|----------------------------------------------------|
+| System        | Cluster add-ons: CoreDNS, cert-manager, the EBS CSI controller, the CSI controller    | `t3a.large`                        | `sb-role=system`       | None                                               |
+| Control plane | The Simplyblock Operator and the control plane, including FoundationDB and Prometheus | `m6a.xlarge`, 100 GB gp3 boot disk | `sb-role=controlplane` | `simplyblock.io/role=controlplane:NoSchedule`      |
+| Storage       | Simplyblock storage nodes                                                             | `m6id`, `i4i`, or `i3en` instances | `sb-role=storage-a`    | `storage.simplyblock.io/dedicated=true:NoSchedule` |
+| Clients       | Workloads that mount simplyblock volumes                                              | Any                                | `sb-role=client`       | `simplyblock.io/role=client:NoSchedule`            |
 
 !!! warning "The system node group is required"
     The system node group carries no taint. Without it, every node is tainted, and CoreDNS, cert-manager, the EBS CSI
-    controller, and the Simplyblock Operator itself have nowhere to run. They stay `Pending`, and the installation
-    does not start.
+    controller, and the CSI controller have nowhere to run. They stay `Pending`, and the installation does not
+    start.
 
 The labels and taints are examples. Any label and taint work, as long as the same ones are used in `cluster.yaml`,
 `clients.yaml`, and `values-eks.yaml`. A storage node group per storage cluster keeps the discovery runs of different
@@ -115,11 +115,10 @@ _Spread_, so that no two storage nodes share the same hardware.
 
 !!! important
     A storage cluster spans availability zones with failure domains: the nodes are labeled with the failure domain,
-    which is the zone name. Activation needs at least `parity chunks + 2` and at least
-    `data chunks + parity chunks` zones, whichever is higher, with the same number of storage nodes in each: three
-    zones for `1+1` and four for `2+2`. Two zones are refused at activation. With `2+2` across four zones, two zones
-    can be down concurrently. The protection overhead is x2 in both schemes. Still use a placement group of type
-    _Spread_ for the nodes in the storage node pool per AZ.
+    which is the zone name. Activation needs at least `parity chunks + 2` zones, with the same number of storage
+    nodes in each: three zones for `1+1` and four for `2+2`. Two zones are refused at activation. With `2+2` across
+    four zones, two zones can be down concurrently. The protection overhead is x2 in both schemes. Still use a
+    placement group of type _Spread_ for the nodes in the storage node pool per AZ.
 
 ## Node Images
 
@@ -221,7 +220,7 @@ addons:
       ebsCSIController: true
 
 managedNodeGroups:
-  # Untainted: CoreDNS, cert-manager, the EBS CSI controller, and the operator.
+  # Untainted: CoreDNS, cert-manager, the EBS CSI controller, and the CSI controller.
   - name: system
     instanceType: t3a.large
     desiredCapacity: 2
@@ -493,8 +492,9 @@ kubectl -n simplyblock get controlplane simplyblock -o jsonpath="{.status.storag
 
 A class of its own is set with `controlplane.storageclass.name` in the Helm values, and the operator then does not
 choose one. If the operator installs the driver itself, the IAM role of the node the driver's controller runs on
-needs the AWS managed policy `AmazonEBSCSIDriverPolicy`. In `cluster.yaml`, this is
-`iam: {withAddonPolicies: {ebs: true}}` on the system node group. Alternatively, the role in
+needs the AWS managed policy `AmazonEBSCSIDriverPolicy`. The driver's controller tolerates the taint of the control
+plane node group, so in `cluster.yaml`, this is `iam: {withAddonPolicies: {ebs: true}}` on the system and the control
+plane node groups. Alternatively, the role in
 `controlplane.local.eksRoleARN` carries the policy.
 
 !!! warning "Operator 26.4.0-beta4 and earlier"
@@ -655,9 +655,10 @@ helm upgrade simplyblock-operator simplyblock/simplyblock-operator -n simplybloc
 A cluster deployed before the role was set picks it up on the next `helm upgrade`: the operator keeps the annotation
 in sync with the value on every reconcile, so no manual annotation is needed. A pod already running when the
 annotation changes keeps the credentials it started with, though, since EKS's pod-identity webhook injects them only
-when a pod is admitted. Existing control plane and storage node pods are restarted, for example, with
-`kubectl rollout restart`, to pick up the role. Then the `StorageCluster`'s backup store names `ProviderChain` instead
-of a Secret:
+when a pod is admitted. The control plane pods are rolled out by the operator when the role changes. Storage node
+pods are not restarted, since a restart interrupts the data path. Each storage cluster records an `EKSRoleChanged`
+event instead, and a [rolling restart](../operations/cluster/rolling-restart.md) applies the role. Then the
+`StorageCluster`'s backup store names `ProviderChain` instead of a Secret:
 
 ```yaml title="Backup store authenticating through the EKS role"
 spec:
@@ -674,9 +675,9 @@ No `credentialsSecretRef`, and no Secret, is needed anywhere in the namespace.
 ## Installation
 
 The Simplyblock Operator is installed with Helm and one values file. The file places every simplyblock component on
-its node group and lets it tolerate that group's taint. The operator itself and the CSI controller run on the
-untainted system node group and need no placement. The general procedure is described in
-[Install Simplyblock Operator](k8s-control-plane.md) and [Create a Storage Cluster](k8s-storage-plane.md).
+its node group and lets it tolerate that group's taint. The operator runs with the control plane on the control
+plane node group. The CSI controller runs on the untainted system node group and needs no placement. The general
+procedure is described in [Install Simplyblock Operator](k8s-control-plane.md) and [Create a Storage Cluster](k8s-storage-plane.md).
 
 A dedicated network interface for the storage traffic, a second ENI on each storage node, is described in
 [Storage Network on Amazon EKS](storage-network/amazon-eks.md).
@@ -685,9 +686,9 @@ A dedicated network interface for the storage traffic, a second ENI on each stor
 
 ```yaml title="values-eks.yaml"
 controlplane:
-  # Every control plane pod, FoundationDB and Prometheus included, runs on the
-  # control plane node group. The add-ons the operator installs for the control
-  # plane take the same tolerations.
+  # The operator and every control plane pod, FoundationDB and Prometheus
+  # included, run on the control plane node group. The add-ons the operator
+  # installs for the control plane take the same tolerations.
   nodeSelector:
     create: true
     key: sb-role
@@ -915,12 +916,12 @@ kubectl get nodes -L sb-role
 
 The pods are expected on these node groups:
 
-| Pods                                                                            | Node group    |
-|---------------------------------------------------------------------------------|---------------|
-| Simplyblock Operator, CSI controller, cert-manager, EBS CSI controller, CoreDNS | System        |
-| FoundationDB, management API, Prometheus, object store                          | Control plane |
-| Storage node (SPDK) pods                                                        | Storage       |
-| CSI node plugin                                                                 | Every node    |
+| Pods                                                                         | Node group    |
+|------------------------------------------------------------------------------|---------------|
+| CSI controller, cert-manager, EBS CSI controller, CoreDNS                    | System        |
+| Simplyblock Operator, FoundationDB, management API, Prometheus, object store | Control plane |
+| Storage node (SPDK) pods                                                     | Storage       |
+| CSI node plugin                                                              | Every node    |
 
 A pod in `Pending` names the reason in its events, usually a taint it does not tolerate or a missing node group:
 

@@ -115,8 +115,8 @@ spec:
     # enableJournalDevice: true
 ```
 
-With Linux block devices, every device of a node carries a journal partition by default, and `enableJournalDevice`
-has the run dedicate one whole disk of each worker to the journal instead. The discovery proposes whole disks. With
+With Linux block devices, the journal of every storage node is a partition of its smallest device by default, and
+`enableJournalDevice` has the run dedicate one whole disk of each worker to the journal instead. The discovery proposes whole disks. With
 `blockDeviceUnit: Partitions`, it proposes partitions instead, one of each disk, for disks that are shared with the
 operating system, as described in
 [Linux Block Devices](../../architecture/concepts/linux-block-devices.md#partitions).
@@ -181,8 +181,8 @@ kubectl -n simplyblock patch clusterdeploymentconfig edge-draft --type merge -p 
 
 `enableArbitration` and `arbitration` are refused unless `clusterMode` is `Dual`.
 
-The fields `arbitration.holdMs` and `arbitration.leaseTtlMs` are accepted, but they are not passed to the control
-plane. Every two-node cluster runs with a hold time of 2500 ms, the time a node holds write I/O after losing its peer,
+The hold time and the lease lifetime of the arbitration have no setting in `arbitration`. Every two-node cluster runs
+with a hold time of 2500 ms, the time a node holds write I/O after losing its peer,
 and with leases from the hub that stay valid for 1500 ms.
 
 ## Host Fencing

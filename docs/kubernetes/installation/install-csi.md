@@ -212,7 +212,7 @@ helm install simplyblock-operator simplyblock/simplyblock-operator \
 | `csiConfig.simplybk.uuid`, `csiConfig.simplybk.ip` | The storage cluster's ID and the endpoint of its Management API.                                              |
 | `csiSecret.simplybk.secret`                        | The storage cluster's cluster secret.                                                                         |
 
-If cert-manager runs in a namespace other than `cert-manager`, `tls.cert-manager.namespace` names it.
+A cert-manager installation in a namespace other than `cert-manager` is detected automatically.
 
 Two optional Secrets in the operator's namespace can be named for the `ControlPlane` connection:
 
@@ -247,8 +247,6 @@ The `ControlPlane` reaches the phase `Available` once the endpoint answers, and 
 `Ready` once every node plugin runs. An unreachable endpoint is reported with the event `EndpointUnreachable`.
 `ControlPlaneOps` actions are rejected for a managed control plane, because the operator owns none of its workloads.
 The source (`local` or `managed`) cannot be changed after installation.
-
-The `prometheus.enabled` value can be set to `false` if the remote control plane collects the metrics itself.
 
 ## Creating a Storage Class and a Test Volume
 
@@ -303,16 +301,16 @@ The claim reaches `Bound`, and `kubectl logs simplyblock-test` prints `hello`.
 
 The Helm values under `driver.*` are copied into the `SimplyblockDriver` resource. The most important fields are:
 
-| Field                                             | Default              | Description                                                                                                                                                                   |
-|---------------------------------------------------|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `driverName`                                      | `csi.simplyblock.io` | The CSI driver name. Immutable.                                                                                                                                               |
-| `image`                                           | Operator release     | The plugin image. Empty uses the image shipped with the operator release.                                                                                                     |
-| `controllerReplicas`                              | `1`                  | Number of controller plugin instances.                                                                                                                                        |
-| `nodeSelector`, `tolerations`                     |                      | Placement of the node plugin. Empty runs it on every schedulable worker.                                                                                                      |
-| `controllerNodeSelector`, `controllerTolerations` |                      | Placement of the controller plugin.                                                                                                                                           |
-| `enableVolumeSnapshots`                           | `true`               | Installs the VolumeSnapshotClass, and the snapshot CRDs and controller where the cluster serves none.                                                                         |
-| `enableServiceAccountAuth`                        | `false`              | Authenticates the plugins with their service account tokens instead of the static cluster secret. The control plane must trust them (`controlplane.trustCSIServiceAccounts`). |
-| `sidecarImages`                                   | Operator release     | Overrides for the six CSI sidecar images.                                                                                                                                     |
+| Field                                             | Default              | Description                                                                                                                          |
+|---------------------------------------------------|----------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| `driverName`                                      | `csi.simplyblock.io` | The CSI driver name. Immutable.                                                                                                      |
+| `image`                                           | Operator release     | The plugin image. Empty uses the image shipped with the operator release.                                                            |
+| `controllerReplicas`                              | `1`                  | Number of controller plugin instances.                                                                                               |
+| `nodeSelector`, `tolerations`                     |                      | Placement of the node plugin. Empty runs it on every schedulable worker.                                                             |
+| `controllerNodeSelector`, `controllerTolerations` |                      | Placement of the controller plugin.                                                                                                  |
+| `enableVolumeSnapshots`                           | `true`               | Installs the VolumeSnapshotClass, and the snapshot CRDs and controller where the cluster serves none.                                |
+| `enableServiceAccountAuth`                        | `false`              | Authenticates the plugins with their service account tokens instead of the static cluster secret. The control plane must trust them. |
+| `sidecarImages`                                   | Operator release     | Overrides for the seven CSI sidecar images.                                                                                          |
 
 ## Storage Clusters Behind the Managed Control Plane
 
@@ -453,8 +451,8 @@ spec:
 
 The following rules apply:
 
-- **HTTPS endpoints:** the bundle verifies an `https://` endpoint. An `http://` endpoint has no certificate to verify,
-  so the bundle has no effect on it.
+- **HTTPS endpoints:** the bundle verifies an `https://` endpoint. An item that combines `caBundleSecretRef` with an
+  `http://` endpoint is rejected by the API server.
 - **Only this bundle is trusted:** the operator and the CSI driver (controller plugin, node plugin, and MDS proxy)
   verify the endpoint's certificate against this bundle alone. Neither the system trust store nor the CA of the local
   control plane is used for this cluster, and the driver's `spec.tls` settings do not apply to it. The endpoint is

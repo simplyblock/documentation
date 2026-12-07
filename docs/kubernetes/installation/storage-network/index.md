@@ -210,15 +210,16 @@ them (`eth1` on some, `ens6f0` on others). Each group of the `ClusterDeploymentC
 `dataInterfaces`, and each `StorageNode` carries them in `spec.config`, where they are immutable. Workers whose NICs are
 named differently go into separate groups of the same cluster.
 
-**What discovery drafts.** Discovery drafts `spdkOnHostNetwork: true` when most workers have a data NIC besides the
-management NIC, and `podNetwork: true` when none does. It adds a note to the draft for either choice, because the
+**What discovery drafts.** Discovery drafts `spdkOnHostNetwork: true`. When most workers have a data NIC besides the
+management NIC, each group names its own NICs. When no worker has one, the SPDK pods serve on the host's primary NIC.
+It adds a note to the draft for either choice, because the
 network is fixed at creation. It never drafts a data network: options 3 to 5 are an edit of the draft before approval.
 `spec.discover.network` on the `OperatorOps` overrides that choice. The stated network is copied into the draft
 unchanged, and the note says that the run stated it. With `spdkOnHostNetwork: true`, the SPDK pods stay on the host
 network even on workers without a data NIC, where they serve on the host's primary NIC. `spdkOnHostNetwork` cannot be
 combined with `spec.discover.networkAttachment`.
-A group's own `networkAttachment` field, which discovery drafts when it finds definitions in the namespace, is not
-deployed. The operator holds such a `ClusterDeploymentConfig` with the event `NetworkAttachmentNotDeployable` until the
+A group's own `networkAttachment` field, which discovery drafts when the run states `spec.discover.networkAttachment`,
+is not deployed. The operator holds such a `ClusterDeploymentConfig` with the event `NetworkAttachmentNotDeployable` until the
 network is declared in `spec.cluster.network` and the field is removed from the groups.
 
 ```yaml title="Example of a discovery run that drafts the host network (discover-host-network.yaml)"
@@ -403,8 +404,8 @@ subnet, outside the range of the hosts' own storage addresses, as in
 [Configuration in Simplyblock](#configuration-in-simplyblock).
 
 With the host's address moved from the parent to the sibling, the parent carries no address. Discovery then finds no
-data NIC on the workers and drafts `podNetwork: true` without a data network. The draft's `network` is therefore set as
-above before the draft is approved.
+data NIC on the workers and drafts `spdkOnHostNetwork: true` on the primary NIC. The draft's `network` is therefore set
+as above before the draft is approved.
 
 **Caveats.** All `ipvlan` interfaces share the MAC address of the parent. A duplicate-address check that relies on one
 reply per MAC address cannot tell them apart.

@@ -180,8 +180,8 @@ restart. If the kubelet does not come back with the new settings, the original c
 is restarted again, and the storage node is not added.
 
 The settings are compared with the kubelet configuration before anything is written. A node whose configuration
-already holds them is added without a restart of the kubelet, and a changed `reservedSystemCPU` of the storage
-cluster is applied at the next add or restart of its storage nodes.
+already holds them is added without a restart of the kubelet, and a changed `reservedSystemCPU` of a storage
+node is applied at the next add or restart of its storage nodes.
 
 Both settings are stated in `spec.cluster`, because the `GKE` environment leaves the kubelet configuration
 unchanged unless the draft says otherwise.
@@ -204,8 +204,8 @@ cat /sys/devices/system/cpu/cpu0/topology/thread_siblings_list
 
 ### Priority Class Quota
 
-With the CPU topology enabled, a NUMA resource plugin is run on every storage worker by the Simplyblock Operator. Its
-pods carry the priority class `system-node-critical`. GKE admits pods of the system critical priority classes outside
+A NUMA resource plugin is run on every storage worker by the Simplyblock Operator, and with the CPU topology enabled,
+the storage node pods request its resource. The plugin pods carry the priority class `system-node-critical`. GKE admits pods of the system critical priority classes outside
 of `kube-system` only in a namespace with a `ResourceQuota` that allows them. Without that quota, the plugin is not
 started, and the storage node pods stay `Pending` with `Insufficient numa-align/numa-0`.
 

@@ -13,7 +13,7 @@ authentication for the control plane (mTLS), and offloading volume encryption ke
 Service (KMS).
 
 mTLS must be configured before an external KMS can be wired up: the KMS authenticates simplyblock components using a
-certificate issued by the operator-managed certificate authority, which is only provisioned when mTLS is active.
+client certificate issued by the operator-managed certificate authority, which is only issued when mTLS is active.
 
 ## Transport Layer Security (Mutual TLS / mTLS)
 
@@ -29,13 +29,15 @@ chart copies them into the `tls` block of the `ControlPlane` resource (`spec.sou
 |-------------------------------------------|----------------|-------------------|
 | `tls.enabled`                             | `true`         | `enableTLS`       |
 | `tls.mutual_enabled`                      | `true`         | `enableMutualTLS` |
+| `tls.provider`                            | `cert-manager` | `provider`        |
 | `tls.cert-manager.cluster-issuer`         | `selfsigned`   |                   |
 | `tls.cert-manager.createSelfSignedIssuer` | `true`         |                   |
-| `tls.cert-manager.namespace`              | `cert-manager` |                   |
 
-[cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is the only certificate issuer the chart
-supports, including for mutual TLS. The chart refuses to render if TLS is enabled but the cluster does not serve
-`cert-manager.io/v1`. A cluster without cert-manager must set `tls.enabled=false`.
+[cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is the default certificate provider and the
+only one that supports mutual TLS. On OpenShift, `tls.provider=openshift` issues the serving certificates through the
+OpenShift service CA instead, and requires `tls.mutual_enabled=false`. The chart refuses to render if TLS is enabled
+with the `cert-manager` provider but the cluster does not serve `cert-manager.io/v1`. A cluster without cert-manager
+must set `tls.enabled=false`.
 
 ### Prerequisites
 
@@ -190,8 +192,8 @@ spec:
 The expansion copies the block to `StorageCluster.spec.kms`. The operator hands the KMS endpoint to the control
 plane when it creates the storage cluster, so the KMS has to be configured before the cluster is created.
 
-The Vault or OpenBao endpoint must be an `https` URL whose host name resolves. The `StorageCluster` schema also admits
-an `http` URL, but the control plane then refuses the cluster with a `ClusterCreationFailed` event. The KMIP endpoint
+The Vault or OpenBao endpoint must be an `https` URL whose host name resolves. An endpoint with any other scheme is
+rejected by the API server when the resource is applied. The KMIP endpoint
 must be a `host:port` pair whose host name resolves instead, carrying no URL scheme, because KMIP is a binary protocol
 over TLS rather than an HTTP API. Either form rejects a loopback or a link-local address.
 

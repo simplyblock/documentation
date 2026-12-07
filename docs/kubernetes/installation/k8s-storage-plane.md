@@ -77,9 +77,11 @@ A discovery run inspects the workers, starts one probe job per worker, and write
 
 ### Automatic Initial Discovery
 
-On a fresh installation, the operator raises the `OperatorOps` run `initial-discovery` by itself. It does so only if
-no `OperatorOps`, no `ClusterDeploymentConfig`, and no `StorageCluster` exist yet, and at least one usable worker is
-found. The run inspects every schedulable worker and writes the draft `discovered-initial-discovery`.
+A fresh installation with the `standalone` profile creates the `OperatorOps` run `initial-discovery` from the Helm
+chart. The run is configured with the Helm values under `discovery`, and it is skipped with `discovery.enabled=false`.
+By default, it inspects every schedulable worker and writes the draft `discovered-initial-discovery`. The run is
+created once: a `helm upgrade` never repeats it, and a deleted run is not recreated. A further run is requested with
+a new `OperatorOps`, see [Manual Discovery](#manual-discovery), or with a new `discovery.name`.
 
 ```bash title="Follow the initial discovery"
 kubectl -n simplyblock get operatorops initial-discovery -w
@@ -152,6 +154,9 @@ narrowed run is never silently un-narrowed.
 | `blockDeviceUnit`                 | Block | `Disks` (default) or `Partitions`: what the run proposes.                |
 | `driveSizeRange`                  | Both  | For example, `1T-4T`.                                                    |
 | `enablePartitionedDevices`        | Both  | Includes a disk that carries a stale partition table and takes it whole. |
+
+The PCI and block lists, `pcieModel`, and `driveSizeRange` are members of `spec.discover.deviceFilter`.
+`enableLogicalBlockDevices`, `blockDeviceUnit`, and `enablePartitionedDevices` are fields of `spec.discover` itself.
 
 A run with `enableLogicalBlockDevices` proposes either whole disks or partitions, never both, as set by
 `blockDeviceUnit` (Helm value `discovery.blockDeviceUnit`). The field is refused in an NVMe run, which takes every
@@ -252,15 +257,16 @@ kubectl -n simplyblock edit cdc discovered-initial-discovery
 is spent once: it sets the storage node flags on the `StorageCluster` the document produces, after which nothing
 reads it again.
 
-| Value                       | What it sets on `spec.storageNodes`                                            |
-|-----------------------------|--------------------------------------------------------------------------------|
-| `OpenShift`                 | The `openshift` block, `enableCpuTopology`, and `enableKubeletConfiguration`   |
-| `Talos`                     | Disables `enableKubeletConfiguration`, as Talos has no writable kubelet config |
-| `Vanilla`, `Rancher`, `K3s` | `enableKubeletConfiguration`                                                   |
+| Value                       | What it sets on `spec.storageNodes`                                                                       |
+|-----------------------------|-----------------------------------------------------------------------------------------------------------|
+| `OpenShift`                 | The `openshift` block, `enableCpuTopology`, and `enableKubeletConfiguration`                              |
+| `Talos`                     | Talos mode, `enableCpuTopology`, and `enableKubeletConfiguration`, applied through the Talos API          |
+| `Vanilla`, `Rancher`, `K3s` | `enableKubeletConfiguration`                                                                              |
+| `EKS`, `GKE`, `AKS`, `OKE`  | Disables `enableKubeletConfiguration`, as the managed service owns and rebuilds the kubelet configuration |
 
 The table lists what the environment decides when the document states nothing. `enableCpuTopology` and
 `enableKubeletConfiguration` can also be stated in `spec.cluster` on every environment, and a stated value replaces
-the decision of the environment. This is how the CPU topology is enabled outside of OpenShift, as described for
+the decision of the environment. This is how the CPU topology is enabled outside of OpenShift and Talos, as described for
 [RKE2 and K3s](rancher.md#dedicated-cpus-for-storage-nodes) and for [GKE](gke.md#dedicated-cpus-for-storage-nodes).
 With `enableKubeletConfiguration: true` on an environment whose kubelet configuration is not writable, the storage
 nodes fail to configure it.
@@ -362,8 +368,9 @@ Each group carries:
 | `reservedSystemCPU`               | CPUs reserved for the host, for example, `0,1` or `0-3`.                                                                           |
 | `journalManager`                  | Journal copy count and per-device share.                                                                                           |
 
-`spdkSystemMemory` sets the SPDK container's memory request and limit, which is separate from its huge pages.
-Unset, the control plane computes 2 GiB plus 0.7 GiB per TiB of the node's raw device capacity. When the node is
+`spdkSystemMemory` is deprecated, because the control plane sizes the SPDK memory itself. It sets the SPDK
+container's memory request and limit, which is separate from its huge pages. Unset, the control plane computes
+2 GiB plus 0.7 GiB per TiB of the node's raw device capacity. When the node is
 added, a stated value replaces the computed one rather than adding to it, so a value below it starves SPDK. A restart
 of the storage node computes the value again from the capacity. Huge pages are sized from
 `vcpuCount` and `maxSubsystemCount`, with `minHugePagesSize` as the lower bound.
@@ -377,8 +384,8 @@ set above the limit is refused with `MemberTooLarge`.
 ### Storage Array LUNs
 
 On a [storage array](../../architecture/concepts/storage-arrays.md), the devices are the LUNs of each worker, listed
-under `devices.block`. By default, every LUN of a storage node is partitioned into a journal partition and a data
-partition when the node is configured, so a single LUN per worker is enough and every LUN carries data. With
+under `devices.block`. By default, the smallest LUN of a storage node is partitioned into a journal partition and a
+data partition when the node is configured, so a single LUN per worker is enough and every LUN carries data. With
 `enableJournalDevice`, the smallest LUN of each storage node is dedicated to the journal instead, and no LUN is
 partitioned. A discovery run with `enableLogicalBlockDevices` drafts the document, or it is written by hand.
 
@@ -655,9 +662,9 @@ kubectl -n $NS get storagecluster,storagenodes,storagenodesets,clusterdeployment
 On OpenShift, the machine configuration of the failed storage nodes is removed as well (see
 [Machine Configuration of a Failed Deployment](openshift.md#machine-configuration-of-a-failed-deployment)).
 
-With no `StorageCluster`, `ClusterDeploymentConfig`, or `OperatorOps` left, the operator starts the
-[initial discovery](#automatic-initial-discovery) again and writes a new draft. The draft is corrected (for example,
-its [vCPU count](#vcpu-count)) and approved as described above.
+The initial discovery is not started again. A new draft is written by a new discovery run, see
+[Manual Discovery](#manual-discovery). The draft is corrected (for example, its [vCPU count](#vcpu-count)) and
+approved as described above.
 
 A resource that stays in `Terminating` after the timeout has a finalizer the operator cannot clear, typically because
 the control plane refused to delete the cluster or a half-added storage node. The operator log names the reason. If it
@@ -699,9 +706,6 @@ spec:
   limits:
     capacity: 10T
     maxVolumeSize: 2T
-    iops: 200000
-    throughput:
-      readWrite: 4096
   volumeDefaults:
     iops: 20000
     throughput:
@@ -714,8 +718,10 @@ kubectl apply -f storage-pool.yaml
 kubectl -n simplyblock get storagepool tenant-a
 ```
 
-`spec.limits` (capacity, maximum volume size, IOPS, and throughput in MB/s) can be changed later. `spec.volumeDefaults`
-is immutable once set. `spec.allowedNodes` restricts the pool to specific Kubernetes nodes, see
+`spec.limits.capacity` and `spec.limits.maxVolumeSize` can be changed later. The pool-wide `spec.limits.iops` and
+`spec.limits.throughput` are refused by the API server and cannot be set. `spec.volumeDefaults` is immutable once set.
+`spec.allowedNodes` restricts the pool to specific Kubernetes nodes and requires
+`spec.volumeDefaults.enableDHCHAP: true`, see
 [Host Authentication and Encryption](../operations/security/authentication-encryption.md).
 
 ### Deleting a Pool
