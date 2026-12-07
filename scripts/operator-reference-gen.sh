@@ -1,7 +1,7 @@
+#!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 simplyblock GmbH
 # SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
 
-#!/usr/bin/env bash
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -60,6 +60,10 @@ title: "Simplyblock Operator Reference"
 description: "Reference for Simplyblock Operator Custom Resource Definitions (CRDs)."
 weight: 20091
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 <!--
 This file is generated. Do not edit it by hand.
