@@ -9,9 +9,9 @@ weight: 30000
 -->
 
 The Simplyblock Operator is deployed with a single Helm chart. The chart installs the operator, all simplyblock CRDs,
-the admission webhooks, and the metrics API. It also creates two custom resources, `ControlPlane/simplyblock` and
-`SimplyblockDriver/simplyblock`. From these, the operator installs the control plane (FoundationDB, the object store,
-and the management API) and the CSI driver. Storage clusters are created afterward, see
+the admission webhooks, and the metrics API. It also renders two custom resources, `ControlPlane/simplyblock` and
+`SimplyblockDriver/simplyblock`, which are applied by the operator. From these, the operator installs the control plane (FoundationDB and the management
+API) and the CSI driver. Storage clusters are created afterward, see
 [Create a Storage Cluster](k8s-storage-plane.md).
 
 ## Prerequisites
@@ -20,12 +20,13 @@ and the management API) and the CSI driver. Storage clusters are created afterwa
 - **Tools:** Helm 3 and `kubectl` configured with cluster-admin access.
 - **Storage for FoundationDB:** A StorageClass for the FoundationDB persistent volumes of the control plane. It should not
   be a simplyblock StorageClass, because the control plane has to start before any simplyblock volume can be served.
-- **Certificate issuer:** TLS is enabled by default and requires cert-manager, the chart's only certificate issuer. The
-  chart refuses to render until [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is installed,
+- **Certificate issuer:** TLS is enabled by default and requires cert-manager (`tls.provider=cert-manager`, the
+  default) or, on OpenShift, the OpenShift service CA (`tls.provider=openshift`, without mutual TLS). With the default
+  provider, the chart refuses to render until [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is installed,
   so it is installed before `helm install`. The operator's own installation of a missing cert-manager, described in
   [Prerequisite Add-ons](openshift.md#prerequisite-add-ons), applies only to a `ControlPlane` created outside the
-  chart, as with OperatorHub. Without cert-manager, TLS is disabled with `tls.enabled=false` and
-  `tls.mutual_enabled=false`. See [Securing the Control Plane](security.md).
+  chart, as with OperatorHub. Outside OpenShift, a cluster without cert-manager runs without TLS, with
+  `tls.enabled=false` and `tls.mutual_enabled=false`. See [Securing the Control Plane](security.md).
 - **Clean cluster:** Remains of an earlier simplyblock installation make the installation fail. They are removed with
   the cleanup script, see [Removing a Previous Installation](#removing-a-previous-installation).
 
@@ -39,7 +40,7 @@ helm repo add simplyblock https://install.simplyblock.io/helm
 helm repo update
 
 helm install simplyblock-operator simplyblock/simplyblock-operator \
-    --version 26.4.0-beta6 \
+    --version 26.4.0-beta7 \
     --namespace simplyblock \
     --create-namespace
 ```
@@ -66,14 +67,13 @@ instead of being ignored.
 | `controlplane.nodeSelector.create`, `.key`, `.value`         | `false`                                       | Pins the control plane workloads to labeled nodes.                                                                                                                                                                                                     |
 | `controlplane.tolerations.create`, `.list`                   | `false`                                       | Tolerations for the control plane workloads.                                                                                                                                                                                                           |
 | `controlplane.observability.enabled`                         | `false`                                       | Installs the optional logging and dashboard stack. `standalone` profile only.                                                                                                                                                                          |
-| `tls.enabled`                                                | `true`                                        | Encrypts control plane traffic with TLS. Requires cert-manager, the only certificate issuer the chart supports.                                                                                                                                        |
-| `tls.mutual_enabled`                                         | `true`                                        | Requires client certificates (mutual TLS).                                                                                                                                                                                                             |
+| `tls.enabled`                                                | `true`                                        | Encrypts control plane traffic with TLS. Requires the issuer selected by `tls.provider`.                                                                                                                                                               |
+| `tls.provider`                                               | `cert-manager`                                | Certificate issuer: `cert-manager` or `openshift` (the OpenShift service CA). `openshift` requires `tls.mutual_enabled=false`.                                                                                                                         |
+| `tls.mutual_enabled`                                         | `true`                                        | Requires client certificates (mutual TLS). Only allowed with `tls.provider=cert-manager`.                                                                                                                                                              |
 | `tls.cert-manager.createSelfSignedIssuer`, `.cluster-issuer` | `true`, `selfsigned`                          | The cert-manager `ClusterIssuer` the chart mints its CA from.                                                                                                                                                                                          |
 | `driver.*`                                                   |                                               | Copied into the `SimplyblockDriver` resource: `driverName`, `image.*`, `controllerReplicas`, `nodeSelector`, `tolerations`, `controllerNodeSelector`, `controllerTolerations`, `enableVolumeSnapshots`, `enableServiceAccountAuth`, `sidecarImages.*`. |
-| `controlplane.trustCSIServiceAccounts`                       | `false`                                       | Lets the control plane accept the CSI driver's service account tokens. Set together with `driver.enableServiceAccountAuth`.                                                                                                                            |
 | `metricsAPI.enabled`                                         | `true`                                        | Serves the read-only metrics API `metrics.simplyblock.io/v1alpha2`.                                                                                                                                                                                    |
 | `metricsAPI.prometheusURL`                                   | `http://simplyblock-prometheus:9090`          | Where the metrics API reads capacity samples from.                                                                                                                                                                                                     |
-| `reloader.enabled`                                           | `true`                                        | Rolls workloads that mount the FoundationDB cluster file when the coordinators move.                                                                                                                                                                   |
 | `snapshotcontroller.create`                                  | `true`                                        | Installs the CSI snapshot controller.                                                                                                                                                                                                                  |
 | `volumeMigration.legacy`                                     | `false`                                       | Re-enables the legacy `VolumeMigration` kind. Only needed while migrations raised against it drain after an upgrade.                                                                                                                                   |
 
@@ -96,8 +96,8 @@ kubectl -n simplyblock wait controlplane simplyblock \
 ```
 
 The phase moves from `Installing` to `Available`. `Degraded` means the control plane answers while a component
-behind it is short, and `status.components` lists which one. No storage resource is reconciled before the control
-plane is `Available`.
+behind it is short, and `status.components` lists which one. No storage cluster is created before the control plane
+is `Available` or `Degraded`.
 
 Afterward, the CSI driver is deployed:
 
@@ -117,14 +117,19 @@ that endpoint. Loopback and link-local endpoints are rejected. See
 
 ## Upgrading the Chart
 
-`helm upgrade` does not update CRDs. Before upgrading the chart, apply the CRDs of the new chart version with a
-server-side apply:
+A chart upgrade is a release upgrade and follows [Upgrading a Cluster](../operations/cluster/cluster-upgrade.md).
+With `upgrade.enabled=true`, the chart's upgrade Jobs apply the CRDs of the new version, upgrade the control plane
+through a `ControlPlaneOps`, and roll each storage cluster onto the new images. The values of the release are passed
+again with `--reset-then-reuse-values`, because the chart refuses an upgrade that drops them.
 
-```bash title="Update the CRDs before a chart upgrade"
-helm pull simplyblock/simplyblock-operator --untar
-kubectl apply --server-side -f simplyblock-operator/crds/
-helm upgrade simplyblock-operator simplyblock/simplyblock-operator -n simplyblock
+```bash title="Upgrading the chart with its upgrade Jobs"
+helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
+    -n simplyblock --version <version> --reset-then-reuse-values --set upgrade.enabled=true
 ```
+
+Without `upgrade.enabled`, `helm upgrade` updates no CRDs and writes the control plane image of the target chart
+directly, without the drain and the verification of an upgrade operation. The
+[step-by-step procedure](../operations/cluster/cluster-upgrade.md#upgrading-step-by-step) is followed instead.
 
 ## Uninstalling
 

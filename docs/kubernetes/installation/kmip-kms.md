@@ -143,7 +143,7 @@ spec:
     spec:
       containers:
         - name: kmip-server
-          image: registry.simplyblock.ai/simplyblock/simplyblock:<TAG>
+          image: quay.io/simplyblock-io/simplyblock:<TAG>
           command: ["python", "/etc/kmip/run_server.py"]
           ports:
             - containerPort: 5696
@@ -190,8 +190,9 @@ depend on the cluster it serves, since it does not persist anything at all).
 The storage cluster learns about the appliance through `kms.kmip.endpoint` in the cluster template of the
 `ClusterDeploymentConfig`. The expansion copies the block to `StorageCluster.spec.kms`, and the operator sends the
 endpoint to the control plane when it creates the cluster. The examples use the draft
-`discovered-initial-discovery` from [Create a Storage Cluster](k8s-storage-plane.md), whose cluster template names
-the cluster `production`.
+`discovered-initial-discovery` from [Create a Storage Cluster](k8s-storage-plane.md), with `spec.cluster.name` set to
+`production` before approval. A discovered draft names the cluster `discovered-initial-discovery-<ID>-cluster` until
+it is changed.
 
 ```bash title="Adding the KMIP endpoint to the draft deployment config"
 kubectl -n simplyblock patch clusterdeploymentconfig discovered-initial-discovery --type=merge \

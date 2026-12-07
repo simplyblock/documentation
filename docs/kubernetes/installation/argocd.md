@@ -75,19 +75,23 @@ kubectl -n simplyblock patch clusterdeploymentconfig discovered-initial-discover
     --type merge -p '{"spec":{"approved":true}}'
 ```
 
-The operator expands the approved document into a `StorageCluster` and its `StorageNodeSet`. Neither the draft nor
+The operator expands the approved document into a `StorageCluster` and its `StorageNode` resources. Neither the draft nor
 the objects it expands into belong to the `Application`, so `selfHeal` and `prune` do not touch them. Approval
 cannot be withdrawn.
 
 ## Operations
 
-`OperatorOps`, `StorageClusterOps`, `StorageNodeSetOps`, `ReplicationOps`, and the other `*Ops` resources are
+`OperatorOps`, `StorageClusterOps`, `StorageNodeOps`, `ReplicationOps`, and the other `*Ops` resources are
 imperative requests.
 They are applied with `kubectl` and not committed to a path that an `Application` syncs with `selfHeal`, since a
 completed request that Argo CD re-creates is a new request.
 
 The chart's CRDs are installed from its `crds/` directory, which Argo CD applies on the first sync and on every sync
 after that. A chart upgrade through Argo CD updates them, unlike a `helm upgrade`.
+
+Argo CD renders the chart as an installation on every sync. The release upgrade jobs that `upgrade.enabled` adds to a
+`helm upgrade` are therefore never rendered, and a release upgrade through Argo CD is run step by step, as described in
+[Upgrading Step by Step](../operations/cluster/cluster-upgrade.md#upgrading-step-by-step).
 
 ## Verification
 

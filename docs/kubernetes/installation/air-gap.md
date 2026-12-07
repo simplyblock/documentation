@@ -46,9 +46,9 @@ quay.io/simplyblock-io/cert-manager-webhook:v1.16.2
 quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
 quay.io/simplyblock-io/local-path-provisioner:v0.0.30
 quay.io/simplyblock-io/busybox:1.37.0
-quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta6
-quay.io/simplyblock-io/spdkcsi:v26.4.0-beta6
-quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta6
+quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
+quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7
+quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7
 quay.io/simplyblock-io/numa-resource-plugin:v1.0.0
 quay.io/simplyblock-io/csi-provisioner:v5.1.0
 quay.io/simplyblock-io/csi-attacher:v4.7.0
@@ -65,6 +65,25 @@ quay.io/simplyblock-io/alpine:3.20
 quay.io/simplyblock-io/alpine-tools:3.21.3
 quay.io/simplyblock-io/ubuntu:22.04
 quay.io/simplyblock-io/talosctl:v1.14.3
+```
+
+On Amazon EKS, the operator also installs the AWS EBS CSI driver when the cluster has none. Its images are mirrored
+from Amazon ECR Public:
+
+```plain title="Images of the AWS EBS CSI driver add-on (Amazon EKS only)"
+public.ecr.aws/ebs-csi-driver/aws-ebs-csi-driver:v1.67.1
+public.ecr.aws/csi-components/csi-attacher:v4.13.0-eksbuild.2
+public.ecr.aws/csi-components/csi-node-driver-registrar:v2.18.0-eksbuild.2
+public.ecr.aws/csi-components/csi-provisioner:v6.4.0-eksbuild.2
+public.ecr.aws/csi-components/csi-resizer:v2.3.0-eksbuild.2
+public.ecr.aws/csi-components/livenessprobe:v2.20.0-eksbuild.2
+```
+
+Upgrades run by the Helm chart (`upgrade.enabled=true`) additionally pull the upgrade tool, tagged with the chart
+version:
+
+```plain title="Image of the release upgrade jobs"
+quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7
 ```
 
 The `kubectl`, `alpine`, `alpine-tools`, and

@@ -106,8 +106,8 @@ If the kubelet does not come back with the new settings, the drop-in file is rem
 and the storage node is not added.
 
 The drop-in file is compared with the settings before it is written. A storage node whose drop-in file already holds
-them is added without a restart of the service, and a changed `reservedSystemCPU` of the storage cluster is applied
-at the next add or restart of its storage nodes.
+them is added without a restart of the service. The `reservedSystemCPU` of a storage cluster
+(`spec.storageNodes.reservedSystemCPU`) cannot be changed once it is set.
 
 ### K3s 1.31 and Earlier
 

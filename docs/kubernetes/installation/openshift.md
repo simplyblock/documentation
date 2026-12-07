@@ -93,7 +93,7 @@ metadata:
 spec:
   source:
     local:
-      image: quay.io/simplyblock-io/simplyblock:26.4.0-beta6
+      image: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
 ```
 
 ```bash title="Creating the control plane"
@@ -246,16 +246,18 @@ TLS cannot be changed once the `ControlPlane` exists. For details, see [Securing
 The add-on manifests are built into the operator, so no manifest is downloaded at install time. The images are not:
 `oc-mirror` copies the images the bundle lists (the operator, the control plane, the storage node, and the
 rebalancer) but not the images the operator deploys for the NUMA resource plugin, the control plane, and the
-add-ons. Those are added to the ImageSetConfiguration as additional images. The release images of the operator,
-the control plane (sbcli), and the storage plane (Ultra) are listed as well, so that every image is synchronized in one
-run. Their tags follow the installed release:
+add-ons. Those are added to the ImageSetConfiguration as additional images. The release images of the operator, the
+rebalancer, the release upgrade tool, the control plane (sbcli), and the storage plane (Ultra) are listed as well, so
+that every image is synchronized in one run. Their tags follow the installed release:
 
 ```yaml title="Additional images for an air-gapped installation (ImageSetConfiguration excerpt)"
 mirror:
   additionalImages:
-    - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta6
-    - name: quay.io/simplyblock-io/simplyblock:26.4.0-beta6
-    - name: quay.io/simplyblock-io/ultra:26.4.0-beta6
+    - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7
+    - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
+    - name: quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7
+    - name: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
+    - name: quay.io/simplyblock-io/ultra:26.4.0-beta7
     - name: quay.io/simplyblock-io/fdb-kubernetes-operator:v2.13.0
     - name: quay.io/simplyblock-io/fdb-kubernetes-monitor:7.3.63
     - name: quay.io/simplyblock-io/foundationdb-exporter:3.1.0
@@ -269,8 +271,8 @@ mirror:
     - name: quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
     - name: quay.io/simplyblock-io/local-path-provisioner:v0.0.30
     - name: quay.io/simplyblock-io/busybox:1.37.0
-    - name: quay.io/simplyblock-io/spdkcsi:v26.4.0-beta6
-    - name: quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta6
+    - name: quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7
+    - name: quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7
     - name: quay.io/simplyblock-io/numa-resource-plugin:v1.0.0
     - name: quay.io/simplyblock-io/csi-provisioner:v5.1.0
     - name: quay.io/simplyblock-io/csi-attacher:v4.7.0

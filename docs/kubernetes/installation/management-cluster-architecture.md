@@ -13,8 +13,8 @@ checks, collects metrics, and executes administrative tasks, while one or more *
 nodes that serve NVMe-oF I/O. The control plane performs no NVMe I/O itself.
 
 On Kubernetes, the control plane is described by a single `ControlPlane` resource named `simplyblock` in the
-operator's namespace. The Helm chart creates it, and the operator reconciles it. No storage resource is reconciled
-before the control plane reports the phase `Available`.
+operator's namespace. The Helm chart creates it, and the operator reconciles it. No storage cluster is created before
+the control plane reports the phase `Available` or `Degraded`.
 
 ## Local and Managed Control Planes
 
@@ -22,7 +22,7 @@ before the control plane reports the phase `Available`.
 `deployment.profile` and is immutable afterward.
 
 - **`local` (Helm profile `standalone`):** The operator installs the control plane in this Kubernetes cluster:
-  FoundationDB, the object store, and the management API with its companion services.
+  FoundationDB and the management API with its companion services.
 - **`managed` (Helm profile `managed`):** The control plane runs elsewhere. The operator installs nothing, only
   resolves and probes `spec.source.managed.endpoint` with the optional `credentialsSecretRef` and
   `caBundleSecretRef`, and reports the result. `ControlPlaneOps` actions are rejected for a managed control plane.
@@ -67,7 +67,7 @@ database.
 ## Installation Order
 
 For a local control plane, the operator applies the components in a fixed order, reported in `status.step.state`:
-`ApplyingFoundationDB`, `AwaitingFoundationDB`, `ApplyingDatastore`, `ApplyingAPI`, and `AwaitingAPI`. The database
+`ApplyingFoundationDB`, `AwaitingFoundationDB`, `BuildingIndices`, `ApplyingAPI`, `AwaitingAPI`, and `Installed`. The database
 has to reach quorum before the management API starts, so the first installation takes a few minutes.
 
 ```bash title="Watch the control plane"
@@ -96,12 +96,8 @@ replicas and whether the component is essential.
 | `simplyblock-fdb-exporter`           | No        | Exports FoundationDB status as Prometheus metrics.                                                                                                                                                                                                      |
 
 In addition, the Helm chart installs the `simplyblock-operator`, which reconciles the simplyblock custom resources into
-Management API calls, and, depending on its values, the following components:
-
-- **Reloader (`reloader.enabled`):** [Stakater Reloader](https://github.com/stakater/Reloader){:target="_blank" rel="noopener"}
-  rolls the workloads that mount the FoundationDB cluster file when the coordinators move.
-- **Observability stack (`controlplane.observability.enabled`):** The optional logging and dashboard stack with
-  Graylog, Grafana, and a log collector. Only available with the `standalone` profile.
+Management API calls. With `controlplane.observability.enabled`, the chart also installs the optional logging and
+dashboard stack with Graylog, Grafana, and a log collector. It is only available with the `standalone` profile.
 
 ## High Availability
 
@@ -123,7 +119,8 @@ FoundationDB stores its data on persistent volumes of the StorageClass set with 
 ## Control Plane Operations
 
 A local control plane is restarted, upgraded, or backed up with a `ControlPlaneOps` resource and the actions
-`Restart`, `Upgrade`, or `Backup`. See [Cluster Upgrade](../operations/cluster/cluster-upgrade.md) and
+`Restart`, `Upgrade`, or `Backup`. The action `HostMaintenance` takes a worker that runs FoundationDB processes through
+a node drain, and it is raised by the operator when such a worker is cordoned. See [Cluster Upgrade](../operations/cluster/cluster-upgrade.md) and
 [FoundationDB Backup](../operations/data-protection/foundationdb-backup.md).
 
 ## Creating Storage Clusters

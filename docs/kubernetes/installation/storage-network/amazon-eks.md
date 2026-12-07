@@ -206,7 +206,7 @@ the interface, so `device` is found in a chained definition.
     uses the main table and leaves through `eth0`.
 
     ```plain title="Routing inside the SPDK pod with sbr"
-    rule 32765:  from 10.10.8.37 lookup 100
+    rule 32765:  from 10.10.15.99 lookup 100
     main:        default via 10.10.1.110 dev eth0
     table 100:   10.10.0.0/20 dev data0
     ```
@@ -256,8 +256,8 @@ layout A is not needed.
 
 The SPDK pod's data interface is the only one in the data subnet, but the initiators sit in the node subnet. Without a
 route, the SPDK pod answers them through `eth0`. The definition therefore carries a route to the node subnet through
-the gateway of the data subnet, which is the first address of that subnet in a VPC. The `sbr` plugin then places the
-route in the data interface's own table.
+the gateway of the data subnet, which is the base address of that subnet plus one in a VPC. The `sbr` plugin then
+places the route in the data interface's own table.
 
 ```yaml title="NetworkAttachmentDefinition for layout B (fabric-data)"
 apiVersion: k8s.cni.cncf.io/v1
@@ -295,7 +295,7 @@ single TCP flow is limited by AWS as well, so the number of NVMe/TCP connections
 ## Deploying the Storage Cluster
 
 1. Install cert-manager and the Simplyblock Operator (see [Install Simplyblock Operator](../k8s-control-plane.md)). The
-   chart enables the CSI link between the operator and the CSI node plugins by default. The address read and the
+   chart always enables the CSI link between the operator and the CSI node plugins. The address read and the
    reachability check run over it, so the CSI node plugin has to run on every storage worker.
 2. Create the definition `fabric-data` in the namespace of the operator.
 3. Edit the discovered draft: replace its `network` with the data network, and remove `dataInterfaces` from every
