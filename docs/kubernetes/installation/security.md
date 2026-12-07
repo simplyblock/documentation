@@ -29,6 +29,7 @@ chart copies them into the `tls` block of the `ControlPlane` resource (`spec.sou
 |-------------------------------------------|----------------|-------------------|
 | `tls.enabled`                             | `true`         | `enableTLS`       |
 | `tls.mutual_enabled`                      | `true`         | `enableMutualTLS` |
+| `tls.min_version`                         | `"1.3"`        | `minVersion`      |
 | `tls.cert-manager.cluster-issuer`         | `selfsigned`   |                   |
 | `tls.cert-manager.createSelfSignedIssuer` | `true`         |                   |
 | `tls.cert-manager.namespace`              | `cert-manager` |                   |
@@ -36,6 +37,25 @@ chart copies them into the `tls` block of the `ControlPlane` resource (`spec.sou
 [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is the only certificate issuer the chart
 supports, including for mutual TLS. The chart refuses to render if TLS is enabled but the cluster does not serve
 `cert-manager.io/v1`. A cluster without cert-manager must set `tls.enabled=false`.
+
+### Minimum TLS Version
+
+Every simplyblock server requires TLS 1.3, the only TLS version with post-quantum key exchange. The management API is
+the one server that clients outside the deployment reach, such as `sbctl` hosts, the Proxmox plugin, or customer
+automation. Its minimum can be lowered to TLS 1.2 for a client whose TLS library does not support TLS 1.3. Such a
+client gets classical key exchange only.
+
+The minimum is set with `tls.min_version` (`"1.3"` or `"1.2"`) and copied into
+`ControlPlane.spec.source.local.tls.minVersion`. It applies to the management API only. All other servers keep
+requiring TLS 1.3. Unlike the other TLS settings, it can be changed after installation, which restarts the management
+API:
+
+```bash title="Allow TLS 1.2 clients on the management API"
+helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
+    --namespace simplyblock \
+    --reset-then-reuse-values \
+    --set tls.min_version=1.2
+```
 
 ### Prerequisites
 
