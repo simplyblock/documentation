@@ -225,8 +225,8 @@ kubectl get storagenodes -n simplyblock \
 ```
 
 A [Rolling Restart](rolling-restart.md) with `selection: OutOfDate` restarts every node that is not on its desired
-images, one at a time, and leaves the others alone. `refreshSNodeAPI` also replaces each node's storage-node pod, so
-it runs the new storage-node image when the node comes back.
+images, one batch at a time, and leaves the others alone. `refreshSNodeAPI` also replaces each node's storage-node pod,
+so it runs the new storage-node image when the node comes back.
 
 ```yaml title="Example of rolling the new images across the storage nodes (roll-storage-plane.yaml)"
 apiVersion: storage.simplyblock.io/v1alpha2

@@ -42,7 +42,7 @@ that is still waiting in `Holding` when the worker is uncordoned is called off a
 
 | Step           | Deadline   | Description                                                                                                 |
 |----------------|------------|-------------------------------------------------------------------------------------------------------------|
-| `Holding`      | 6 hours    | Waits for a maintenance slot, so that no more workers than allowed are in maintenance at once.              |
+| `Holding`      | 6 hours    | Waits for a maintenance slot. The eviction of the storage-node pod is already blocked while it waits.       |
 | `ShuttingDown` | 15 minutes | Blocks the eviction of the storage-node pod with a `PodDisruptionBudget`, then shuts the backend node down. |
 | `Releasing`    | 15 minutes | Relaxes the budget, so that the drain can evict the pod, and waits until the pod is gone.                   |
 | `AwaitingHost` | 4 hours    | Waits until the storage-node API on the worker answers again after the reboot.                              |
@@ -121,17 +121,17 @@ domain stays cordoned, with its drain blocked by the `PodDisruptionBudget`, unti
 
 ### Cluster State
 
-Like the other node operations, a maintenance window holds with a `ClusterNotReady` event while the cluster is not
-`active` or is rebalancing. Two exceptions admit a window to a `degraded` cluster:
+Like a volume relocation with `Migrate`, a maintenance window holds with a `ClusterNotReady` event while the cluster
+is not `active` or is rebalancing. Two exceptions admit a window to a `degraded` cluster:
 
 - **The window's own failure domain is down.** On a cluster where a failure domain is the unit, a window is admitted
   when a storage node of its own domain is down, no storage node of another domain is, and no device of another
   domain is out. Without this, the first worker of a domain to go down would hold back every other worker of the
   same domain.
-- **A device of the window's own host is out.** On every cluster, a window is admitted when a device of its own
-  host is out and nothing else is, neither a device nor a storage node elsewhere. This is the host that has to be
-  drained for the device to be replaced. Where a failure domain is the unit, the device may be on any host of the
-  window's domain.
+- **The window's own host is what degrades the cluster.** On every cluster, a window is admitted when a device of
+  its own host is out, or a storage node of its own host is down, and nothing else is, neither a device nor a storage
+  node elsewhere. This is the host that has to be drained for the repair. Where a failure domain is the unit, the
+  device or the storage node may be on any host of the window's domain.
 
 A device is out when it holds data and does not serve it, for example, in the status `unavailable`, `failed`, or
 `removed`. A device that is `read_only` or `cannot_allocate` takes no new writes and still serves its data, so it

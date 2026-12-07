@@ -201,6 +201,7 @@ In addition to the common operation events, a cluster operation emits the follow
 | `BatchShortened`        | A rolling restart ended a batch at the nodes already down.                                          |
 | `NodeRestarted`         | A rolling restart brought a node back online. A batch reports one event per node.                   |
 | `NodeCurrent`           | An `OutOfDate` rolling restart passed over a node that already runs its desired images.             |
+| `NodeSkipped`           | A rolling restart passed over a node that left the cluster, or whose removal started.               |
 | `ImageMismatch`         | A node came back from a rolling restart on images other than its desired ones, so the walk stopped. |
 | `TaskCanceled`          | The task named by a `CancelTask` operation is no longer running.                                    |
 

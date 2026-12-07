@@ -193,8 +193,9 @@ chunk of a stripe at most. Planned work also needs a spare domain, because a pla
 leave fewer than `data chunks + parity chunks` domains with a storage node online. A whole domain can therefore be
 taken down at once for a restart, an operating system update, or a hardware change when the cluster has at least
 `data chunks + parity chunks + fault tolerance` domains. With a 2+1 scheme and a fault tolerance of one, that is four
-domains. With a 1+1 scheme, it is three. Worker maintenance and rolling restarts proceed one failure domain at a time
-on such a cluster, and one storage node at a time on a cluster with fewer domains.
+domains. With a 1+1 scheme, it is three. On such a cluster, rolling restarts proceed one failure domain at a time,
+and worker maintenance takes as many failure domains at a time as the fault tolerance of the cluster. On a cluster
+with fewer domains, both proceed one storage node at a time.
 
 For operating instructions (cluster creation, node addition, node removal, and the expansion rules), see
 [Managing Failure Domains](../../kubernetes/operations/cluster/failure-domains.md). Failure domains are assigned
