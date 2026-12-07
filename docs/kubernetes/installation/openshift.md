@@ -326,9 +326,10 @@ spec:
 ### Image Mirror Sets
 
 The images are pulled from `quay.io/simplyblock-io`, some by digest and some by tag. Digest-pinned are the operator,
-the rebalancer, the NUMA resource plugin, FoundationDB, Prometheus, and the add-ons. Pulled by tag are the control
-plane image named in the `ControlPlane`, the FoundationDB exporter, the CSI driver and its sidecars, and the worker
-preparation images. The mirror sets `oc-mirror` generates cover each image only in the form it was mirrored in, so an
+the rebalancer, the NUMA resource plugin, the FoundationDB operator, the init container of the FoundationDB pods,
+Prometheus, and the add-ons. Pulled by tag are the control plane image named in the `ControlPlane`, the FoundationDB
+database processes (`fdb-kubernetes-monitor:7.3.63`, tagged with the FoundationDB version), the FoundationDB exporter,
+the CSI driver and its sidecars, and the worker preparation images. The mirror sets `oc-mirror` generates cover each image only in the form it was mirrored in, so an
 ImageDigestMirrorSet and an ImageTagMirrorSet for the whole `quay.io/simplyblock-io` namespace are applied, with the
 path `oc-mirror` wrote the images to:
 
