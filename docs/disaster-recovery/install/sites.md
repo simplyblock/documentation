@@ -3,6 +3,10 @@ title: "Joining Site Clusters"
 description: "Join site clusters to the DR hub with a bootstrap token and the dr-simplyblock-spoke chart, and verify the site stack the hub delivers."
 weight: 10130
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A site cluster is a Kubernetes cluster that runs protected applications or receives them after a failover. Each site
 cluster joins the hub as an Open Cluster Management (OCM) managed cluster. After the join, the hub installs the DR
@@ -153,15 +157,45 @@ VolumeSnapshotClass is only protected if its driver matches the provisioner of a
 storage, the class names the storage cluster of the site in its `cluster_id` parameter, which is how DR finds the
 backend to pair.
 
-## Zones
+## Sites With Their Own Control Plane
 
-For asynchronous plans, a site is a whole cluster: the protection plan names the cluster (`spec.sites[].cluster`),
+A site that runs its own simplyblock control plane, installed with the operator's `standalone` profile, is declared
+to the hub, so that the replication pairs the hub derives toward the storage cluster of that site name its control
+plane as their peer. The declaration is a Secret named `simplyblock-control-plane` in the cluster namespace of the
+site on the hub:
+
+```yaml title="Declaring the own control plane of a site on the hub (site-b-control-plane.yaml)"
+apiVersion: v1
+kind: Secret
+metadata:
+  name: simplyblock-control-plane
+  namespace: site-b
+stringData:
+  endpoint: https://cp.site-b.example.com
+  secret: <CLUSTER_SECRET_OF_THE_STORAGE_CLUSTER_OF_SITE_B>
+```
+
+| Key        | Description                                                                                                           |
+|------------|-----------------------------------------------------------------------------------------------------------------------|
+| `endpoint` | The root URL of the Management API of the site's control plane, as the other sites reach it.                          |
+| `secret`   | The credential the control plane accepts for the storage cluster of the site: its cluster secret.                     |
+| `ca.crt`   | Optional. The PEM bundle that signs the certificate of the control plane. Without it, the system trust store is used. |
+
+A Secret without an endpoint or a credential is reported as a problem of the protection plan, and no pair is derived
+toward the cluster. Without the Secret, the cluster is taken to share its control plane with its peers.
+
+On such a site, dr-agent talks to the site's own control plane with the admin token that the site's `ControlPlane`
+resource names in `spec.source.local.adminTokenSecretRef`. The hub chart value `agent.controlPlaneTokenSecrets` lists
+the Secrets in the storage namespace that the agent may read for that token. The `cp-token` of the managed profile is
+listed by default, and the admin token Secret of a site with its own control plane is added to the list. How a lost
+site is failed over without its control plane, and fenced when it returns, is described in
+[Failover With a Control Plane per Site](../../kubernetes/operations/data-protection/asynchronous-replication.md#failover-with-a-control-plane-per-site).
+
+## Clusters and Sites
+
+A site is a whole cluster: the protection plan names the cluster (`spec.sites[].cluster`),
 and every node of it belongs to the site. No node has to be labeled for DR. Within one plan, a cluster is exactly one
 site, while the same cluster can be a site in several plans.
-
-For synchronous plans, a site is a zone of one stretch cluster: every site of the plan names the same cluster and its
-own `spec.sites[].zone`, matched against the node label `topology.kubernetes.io/zone`. See
-[Replication Types](../configuration/replication-types.md#synchronous-replication).
 
 ## Verifying the Join
 

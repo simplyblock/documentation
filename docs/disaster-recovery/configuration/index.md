@@ -3,6 +3,10 @@ title: "Configuration"
 description: "The configuration model of simplyblock Disaster Recovery: DR configuration, protection plans, DR paths, protected applications, tiers, hooks, and Recipes."
 weight: 10200
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock Disaster Recovery is configured entirely through Kubernetes custom resources on the hub cluster, in the
 API groups `dr.simplyblock.io/v1alpha1` and `sitemap.simplyblock.io/v1alpha1`, by `kubectl` or through the

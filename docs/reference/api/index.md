@@ -3,6 +3,10 @@ title: "API / Developer SDK"
 description: "API / Developer SDK: Simplyblock offers a comprehensive API to manage and automate cluster operations."
 weight: 2080
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock offers a comprehensive API to manage and automate cluster operations. This includes all cluster-wide
 operations, logical volume-specific operations, health information, and

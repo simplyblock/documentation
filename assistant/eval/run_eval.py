@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Run sample questions through the assistant and write a review report.
 
 Every run calls Claude (costs money). Usage, from assistant/:

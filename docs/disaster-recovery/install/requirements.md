@@ -3,6 +3,10 @@ title: "Disaster Recovery Requirements"
 description: "Requirements for simplyblock Disaster Recovery: hub cluster sizing, Kubernetes versions, site cluster prerequisites, S3 buckets, networking, and site labeling."
 weight: 10105
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock Disaster Recovery (DR) consists of a hub cluster, which holds the DR configuration and drives every
 action, and two or more site clusters, which run the applications and the simplyblock storage. This page lists the
@@ -228,17 +232,16 @@ Within the hub, the standard Kubernetes cluster networking applies. The port of 
 distribution: 6443 for most distributions, 443 for many managed and hosted API endpoints.
 
 For storage-level replication, the storage clusters of the sites need network connectivity between their storage
-nodes, and between the storage nodes and the control plane they are attached to. The ports are listed in the network
-port table of [Kubernetes Storage Plane Installation](../../kubernetes/installation/k8s-storage-plane.md#networking). The
+nodes, and between the storage nodes and the control plane they are attached to. With a control plane per site, the
+control plane of the source site also reaches the Management API of the control plane of the target site. The ports
+are listed in the network port table of [Kubernetes Storage Plane Installation](../../kubernetes/installation/k8s-storage-plane.md#networking). The
 prerequisites of the replication relationship itself are described in
 [Asynchronous Replication](../../kubernetes/operations/data-protection/asynchronous-replication.md).
 
 ### Latency
 
-Synchronous (metro) replication adds the round-trip time between the sites to every write. There is no hard
-limit. As guidance, metro distances with a low single-digit millisecond round-trip time between the sites are
-recommended. Asynchronous replication has no latency requirement, but the bandwidth must be sufficient to transfer the
-changes of one scheduling interval within that interval.
+Asynchronous replication has no latency requirement, but the bandwidth must be sufficient to transfer the changes of
+one scheduling interval within that interval.
 
 ### DNS, GSLB, and Load Balancers
 
@@ -250,8 +253,7 @@ postTargetReady hooks. See [Site Profiles](../configuration/site-profiles.md).
 
 A site is assigned as a whole cluster. In a protection plan, every site names the Kubernetes cluster it runs on
 (`spec.sites[].cluster`, the name under which the cluster joined the hub), and all nodes and storage of that cluster
-belong to the site. With a separate cluster per site, which is the setup for asynchronous replication and for
-backups, no node has to be labeled or tagged for DR.
+belong to the site. No node has to be labeled or tagged for DR.
 
 ```yaml title="Two sites, each a whole cluster"
 spec:
@@ -279,23 +281,10 @@ plan with one partner and of a second plan with another partner.
 
 The optional `zone` and `region` of a site are descriptive attributes of the whole site.
 
-For a synchronous plan, the sites are the zones of one stretch cluster: every site names the same cluster and its own
-zone, matched against the node label `topology.kubernetes.io/zone`, and dr-agent moves the applications between the
-zones. See [Replication Types](../configuration/replication-types.md#synchronous-replication).
-
 Independent of DR, the standard node labels `topology.kubernetes.io/zone` and `topology.kubernetes.io/region` are
 still useful within a cluster, for example, for the topology-aware scheduling of workloads or for the failure domains
 of a storage cluster (see [Failure Domains](../../architecture/concepts/failure-domains.md)). They are not a DR
 requirement.
-
-### Stretched Storage Cluster
-
-Synchronous (metro) replication uses a stretched simplyblock storage cluster, a dedicated cluster type that spans two
-sites and presents the same volumes on both of them.
-
-!!! info "Coming soon"
-    The stretched storage cluster type is not available yet. Its deployment, including how its storage nodes are
-    assigned to the two sites, will be described here once it is released.
 
 ## Checklist
 
@@ -317,6 +306,7 @@ sites and presents the same volumes on both of them.
   site's store.
 - Every site reaches the hub API server over HTTPS (6443 or 443). No inbound connection to the sites is needed.
 - The storage clusters that replicate have network connectivity on the simplyblock storage ports.
-- For metro DR, the round-trip time between the sites is in the low single-digit milliseconds.
+- A site that runs its own control plane is declared on the hub with its `simplyblock-control-plane` Secret, and the
+  plan enables consistency groups.
 - Every site of a protection plan names the cluster it runs on.
 - A mirror registry is configured if the hub and sites have no internet access.

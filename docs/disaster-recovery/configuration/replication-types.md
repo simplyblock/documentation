@@ -1,12 +1,16 @@
 ---
 title: "Replication Types"
-description: "The five replication method types of simplyblock Disaster Recovery: sync, async, s3-backup, and their combinations, with use cases, recovery points, prerequisites, and constraints."
+description: "The three replication method types of simplyblock Disaster Recovery: async, s3-backup, and their combination, with use cases, recovery points, prerequisites, and constraints."
 weight: 10210
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A protection plan declares one or more replication methods. Each method has a type that decides how the data of a
-protected application reaches the other site: synchronous replication between the zones of a stretch cluster,
-asynchronous replication between two clusters, backups to S3, or a combination of replication and backups. The type
+protected application reaches the other site: asynchronous replication between two clusters, backups to S3, or a
+combination of replication and backups. The type
 determines the achievable recovery point, the failover behavior, and the storage prerequisites.
 
 Methods are declared in `spec.methods[]` of a [protection plan](protection-plans.md), and each protected application
@@ -16,8 +20,6 @@ uses exactly one of them. Every protection an application has is carried by that
 
 | Type              | Replication                                          | Backups to S3 | Data loss on unplanned failover |
 |-------------------|------------------------------------------------------|---------------|---------------------------------|
-| `sync`            | Synchronous, between the zones of a cluster          | No            | None                            |
-| `sync-s3-backup`  | Synchronous, between the zones of a cluster          | Yes           | None                            |
 | `async`           | Asynchronous, between two clusters                   | No            | Up to the scheduling interval   |
 | `async-s3-backup` | Asynchronous, between two clusters                   | Yes           | Up to the scheduling interval   |
 | `s3-backup`       | Through S3: the peer promotes from the newest backup | Yes           | Up to the backup interval       |
@@ -26,60 +28,25 @@ A combined type is one method with one replication class, not two methods. Each 
 
 - **`schedulingInterval`:** For `async` and `async-s3-backup`, the replication interval, for example, `5m`, `1h`, or
   `1d`.
-- **`s3Backup.interval`, `s3Backup.retention`:** For the three backup types, the backup interval in the same notation
+- **`s3Backup.interval`, `s3Backup.retention`:** For the two backup types, the backup interval in the same notation
   and the number of backups kept per volume. For `s3-backup`, the backup interval is also the scheduling interval.
 - **`replicationParameters`:** Up to 16 parameters passed verbatim to the CSI driver, for every type.
 
 The backup types need the plan's own site stores (`spec.s3Profiles`), because the storage writes the backups into them.
 
-## Synchronous Replication
-
-Synchronous replication (`sync`, `sync-s3-backup`) is a stretch cluster: one Kubernetes cluster that spans two zones,
-with one simplyblock storage cluster underneath that writes every block to both zones. Every write is acknowledged
-only after it has reached both zones, so a failover between the zones loses no data.
-
-- **Sites:** The sites of a sync plan are the zones of one cluster. Every site names the same cluster and its own
-  zone (`spec.sites[].zone`), matched against the node label `topology.kubernetes.io/zone`. The plan refuses sites
-  on different clusters.
-- **Protection:** A sync application is protected by dr-simplyblock end to end, without Ramen. dr-hub delivers a
-  zone binding to the cluster, and dr-agent keeps every volume primary in the current zone and every Deployment,
-  StatefulSet, and VirtualMachine pinned to it. The application must be `discovered`.
-- **Moves:** A Relocate or Failover stops the workloads, demotes and promotes the volumes to the other zone, and
-  starts the workloads pinned there. On a Failover, the nodes of a lost zone are tainted out of service, so their
-  pods and volume attachments are released. The achieved RPO is zero.
-- **Distance:** Synchronous replication adds the round trip between the zones to every write. It is intended for
-  zones at metro distance with low latency between them.
-- **Readiness:** The check `zone-protected` replaces `ramen-healthy`, and `storage-replicating` reads the volumes of
-  the zone binding.
-
-```yaml title="Synchronous method in a stretch cluster plan"
-sites:
-  - name: zone-a
-    cluster: stretch
-    zone: eu-central-1a
-  - name: zone-b
-    cluster: stretch
-    zone: eu-central-1b
-methods:
-  - name: sync
-    type: sync
-```
-
-!!! info "Coming soon"
-    - **Stretched storage cluster type:** The stretched simplyblock storage cluster that a sync plan protects is not
-      released yet. See [Stretched Storage Cluster](../install/requirements.md#stretched-storage-cluster).
-    - **Managed applications:** GitOps-delivered applications on a sync plan are refused, because their GitOps owner
-      would undo the pinning and scaling.
-    - **Restore of a `sync-s3-backup` application onto a rebuilt stretch cluster.**
-
 ## Asynchronous Replication
 
 Asynchronous replication (`async`, `async-s3-backup`) is regional DR between two independent site clusters, each with
-its own simplyblock storage cluster, under one simplyblock control plane. The storage replicates volume snapshots to
-the other cluster at the scheduling interval.
+its own simplyblock storage cluster. The two storage clusters are managed by one simplyblock control plane, or each
+by the control plane of its own site. The storage replicates volume snapshots to the other cluster at the scheduling
+interval.
 
-- **Topology:** Two clusters that are managed by one simplyblock control plane. A replication target is named by the
-  UUID of its storage cluster, so both storage clusters must belong to the same control plane.
+- **Topology:** Two storage clusters, managed by one simplyblock control plane or by a control plane per site. A
+  replication target is named by the UUID of its storage cluster. With a control plane per site, the pair toward the
+  other site names that site's control plane as its peer, which is declared on the hub as described in
+  [Join Sites](../install/sites.md#sites-with-their-own-control-plane), and the groups of a lost site are failed
+  over by the control plane of the surviving site from the copies it holds. The plan then enables consistency groups,
+  because a volume outside a group is failed over through the control plane of its source site.
 - **Distance:** No latency limit applies, because writes are acknowledged locally.
 - **I/O share:** Replication runs in its own service class on both storage clusters. Its share of the I/O, while
   client volumes compete with it, is set by `StorageCluster.spec.serviceClasses.replicationShare` (see
@@ -138,11 +105,12 @@ reach every storage cluster of the plan. Each site's driver configuration (the s
 `simplyblock-csi-secret-v2` in the operator's namespace) lists both clusters, and the site's own cluster is marked
 `local: true`. The Simplyblock Operator keeps this secret up to date on every sync of its `StorageCluster`: it writes
 its own cluster as local, adds one entry for every other cluster of the control plane, and drops the entries of
-clusters the control plane no longer lists. The secret is not edited by hand.
+clusters the control plane no longer lists. A `ReplicationPair` toward a cluster on another site's control plane adds
+that cluster's entry, marked as a peer, and keeps it as long as the pair exists. The secret is not edited by hand.
 
 ## Backups to S3
 
-The backup types (`s3-backup`, `sync-s3-backup`, `async-s3-backup`) make the storage back up every primary volume
+The backup types (`s3-backup`, `async-s3-backup`) make the storage back up every primary volume
 into the S3 store of its site at the backup interval and keep `retention` backups per volume. They protect against
 the loss of the hub and every site at once, for example, by a ransomware attack, when only the object storage remains.
 
@@ -210,19 +178,19 @@ application's owner meets before the PVCs are provisioned, and DR does not set o
   from a Helm chart or StatefulSet template, belongs in a plan with `consistencyGroups: Enabled`. Its volumes were
   created in one backend group, and moving them one by one with groups disabled can fail to promote them on the target.
 
-Consistency groups are disabled by default. A synchronous stretch volume is consistent across all volumes of an
-application by construction and needs no group.
+Consistency groups are disabled by default. With a control plane per site, they are enabled, because an application
+whose source site is lost is failed over by its groups.
 
 ## Prerequisites per Type
 
-| Prerequisite                                                 | `sync`, `sync-s3-backup` | `async`, `async-s3-backup` | `s3-backup` |
-|--------------------------------------------------------------|--------------------------|----------------------------|-------------|
-| Simplyblock CSI driver with csi-addons VolumeReplication     | Yes                      | Yes                        | Yes         |
-| One simplyblock control plane managing both storage clusters | No                       | Yes                        | Yes         |
-| Stretched simplyblock storage cluster across both zones      | Yes                      | No                         | No          |
-| Network path for storage replication between the sites       | Yes, low latency         | Yes                        | No          |
-| DR metadata bucket                                           | Yes                      | Yes                        | Yes         |
-| Per-site S3 stores in the plan (`spec.s3Profiles`)           | For `sync-s3-backup`     | For `async-s3-backup`      | Yes         |
+| Prerequisite                                                             | `async`, `async-s3-backup` | `s3-backup` |
+|--------------------------------------------------------------------------|----------------------------|-------------|
+| Simplyblock CSI driver with csi-addons VolumeReplication                 | Yes                        | Yes         |
+| One simplyblock control plane for both storage clusters, or one per site | Yes                        | Yes         |
+| Consistency groups enabled, with a control plane per site                | Yes                        | No          |
+| Network path for storage replication between the sites                   | Yes                        | No          |
+| DR metadata bucket                                                       | Yes                        | Yes         |
+| Per-site S3 stores in the plan (`spec.s3Profiles`)                       | For `async-s3-backup`      | Yes         |
 
 The hardware, network, and S3 requirements are described in
 [Disaster Recovery Requirements](../install/requirements.md).

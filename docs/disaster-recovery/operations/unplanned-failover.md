@@ -3,6 +3,10 @@ title: "Unplanned Failover"
 description: "Recover an application on the DR site after the loss of its primary site with a Failover recovery action, including overrides, achieved RPO, and cleanup."
 weight: 10430
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An unplanned failover recovers an application on the DR site when its primary site is lost or unusable. In simplyblock
 DR, it is a `RecoveryAction` of kind `Failover`. There is no final sync: the application starts from the last
@@ -15,7 +19,6 @@ the achieved RPO.
 - **Readiness:** With the source site down, readiness usually turns `NotReady` (for example, the peer site is not
   ready, or the last sync is too old). The action then needs an override.
 - **Permissions:** An override requires the `override` verb on `recoveryactions`, granted by the `dr-admin` role.
-- **Fencing for Metro DR:** A sync (Metro) method requires the source to be fenced first, see below.
 
 ## Starting an Unplanned Failover
 
@@ -52,19 +55,6 @@ The achieved RPO is reported in `status.report.achievedRPOSeconds` and the metri
 methods, it can lag the real replication state by up to one interval. On simplyblock storage, the promotion of a
 volume whose source is unreachable can take several minutes per volume, because the control plane waits for the
 source before it clones the newest replicated snapshot on the target.
-
-## Metro DR and Fencing
-
-With a sync method, both sites write to volumes with the same storage identity. Before failing over, the source must
-be fenced, so that it can no longer write.
-
-For a sync application on a stretch cluster, dr-agent taints the NotReady nodes of the lost zone out of service, so
-that their pods and volume attachments are released, demotes the volumes with a bounded wait, and promotes them in
-the target zone with force. No separate fencing step is needed.
-
-!!! info "Coming soon"
-    The fencing pre-flight is behind the `metroFencing` feature gate in `DRConfig.spec.featureGates` and waits on
-    CSI driver support for network fencing.
 
 ## After the Failover
 

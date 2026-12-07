@@ -3,11 +3,15 @@ title: "Backup and Restore"
 description: "Back up protected applications to S3 with the backup method types and restore them onto rebuilt sites with a RestoreAction after the loss of the hub and every site."
 weight: 10470
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Replication protects against the loss of one site: the peer site holds the data and takes over. It does not protect
 against the loss of the hub and every site at once, or against a ransomware attack that reaches all clusters. For
-these cases, a protection plan uses one of the backup method types (`s3-backup`, `sync-s3-backup`, or
-`async-s3-backup`): the storage backs every primary volume up to S3. After a total loss, the DR configuration is
+these cases, a protection plan uses one of the backup method types (`s3-backup` or `async-s3-backup`): the storage
+backs every primary volume up to S3. After a total loss, the DR configuration is
 restored from the state bundle, and each application is restored onto its rebuilt source site with a `RestoreAction`.
 
 The volume backups are the storage cluster's own backups, described in
@@ -44,9 +48,7 @@ spec:
 - **Objects:** The Kubernetes objects of the application are the captures Ramen keeps in the DR metadata bucket. No
   second capture is taken for a backup.
 
-The replication class of the method carries the interval, retention, and stores to the CSI driver. For a
-`sync-s3-backup` application, dr-agent keeps one VolumeReplication per PVC with that class on the zone the
-application runs in, because no Ramen object exists for a sync application.
+The replication class of the method carries the interval, retention, and stores to the CSI driver.
 
 !!! info "Coming soon"
     The backups of the backup types are written by the simplyblock CSI driver on the `integrate_csi_addons` branch of
@@ -114,7 +116,5 @@ lost.
 - **No failback:** A RestoreAction is not a failover. An application that is still protected is refused. Use a
   [failover](unplanned-failover.md) or [relocation](relocate-restart.md) instead.
 - **Managed applications:** A managed application has no capture. GitOps deploys it again once it is protected.
-- **Sync applications:** A `sync-s3-backup` application has no capture either, so it cannot be restored onto a
-  rebuilt stretch cluster yet.
 - **Shared S3 profile:** A plan that references an existing Ramen S3 profile (`spec.s3Profile`) cannot use a backup
   type, because dr-hub does not know its store.

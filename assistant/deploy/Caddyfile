@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 # TLS termination (Let's Encrypt) in front of the assistant API.
 {$ASSISTANT_HOST} {
 	encode gzip
@@ -5,6 +8,10 @@
 		reverse_proxy docs-assistant:8080 {
 			flush_interval -1
 		}
+	}
+	# MCP endpoint (assistant/app/mcp_server.py); same container, no streaming.
+	handle /mcp {
+		reverse_proxy docs-assistant:8080
 	}
 	handle {
 		respond "Not found" 404

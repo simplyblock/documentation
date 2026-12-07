@@ -3,6 +3,10 @@ title: "Storage Class"
 description: "How simplyblock StorageClasses are assigned to a StoragePool by labels, how pool volumeDefaults map to class parameters, and which parameters the CSI driver reads."
 weight: 30400
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A Kubernetes StorageClass defines the way dynamic storage provisioning is handled within a cluster. When a
 PersistentVolumeClaim (PVC) references a StorageClass, Kubernetes provisions a PersistentVolume (PV) according to the
@@ -30,7 +34,9 @@ in `status.storageClassNames`.
 ## StorageClass Created by a Storage Pool
 
 The operator writes exactly one StorageClass itself: the class of a cluster's default pool `<cluster>-default`, named
-`simplyblock-<namespace>-<cluster>`. It carries the three labels and the label
+`simplyblock-<namespace>-<cluster>`, without repeating a leading `simplyblock-` of the namespace or the cluster name
+(`simplyblock-production` for the cluster `production` in the namespace `simplyblock`). It carries the three labels
+and the label
 `storage.simplyblock.io/managed-by=storagecluster`, uses `volumeBindingMode: WaitForFirstConsumer`,
 `reclaimPolicy: Delete`, and `allowVolumeExpansion: true`, and is not marked as the default class of the Kubernetes
 cluster. Its name is recorded in the pool's `status.defaultStorageClassName`.

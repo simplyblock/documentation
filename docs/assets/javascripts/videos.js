@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 simplyblock GmbH
+// SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 /*
  * Video gallery of the Tutorials section (rendered by scripts/hooks/videos.py).
  *

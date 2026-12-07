@@ -3,6 +3,10 @@ title: "Recovery Plans"
 description: "Fail over or relocate several applications in order with a RecoveryPlan: priorities, dependencies, gates, failure handling, and plan-level hooks."
 weight: 10460
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A `RecoveryPlan` groups applications that must move together along one DR path, for example, a database, the
 services that use it, and a web front end. A recovery action that references the plan moves all of its applications

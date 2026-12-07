@@ -3,6 +3,10 @@ title: "Automatic Rebalancing"
 description: "How simplyblock rebalances data across devices and nodes after failures, expansions, and removals, with bounded impact on client I/O."
 weight: 30700
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Automatic rebalancing keeps the data of a storage cluster evenly distributed across its devices and nodes. When the
 cluster changes, for example, through a failure, an expansion, or a removal, simplyblock moves data in the background

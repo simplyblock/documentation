@@ -3,6 +3,10 @@ title: "Acronyms & Abbreviations"
 description: "Reference table of Simplyblock acronyms and abbreviations used across architecture, deployment, operations, Kubernetes, NVMe, and security documentation."
 weight: 20450
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 | Acronym or Abbreviation | Explanation                                                     |
 |-------------------------|-----------------------------------------------------------------|

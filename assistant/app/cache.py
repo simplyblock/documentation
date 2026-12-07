@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Answer cache: similar questions, kept on disk, valid as long as its pages are unchanged.
 
 * Similar questions share one answer. A question is reduced to a key: lowercase

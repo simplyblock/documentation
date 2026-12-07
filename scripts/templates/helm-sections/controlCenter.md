@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 ## Control Center
 
 The `controlCenter` block deploys the Control Center web console. The console proxies the Kubernetes API, so

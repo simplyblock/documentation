@@ -3,6 +3,10 @@ title: "DR Protection Plans"
 description: "A protection plan declares the DR sites, the storage classes to protect, the replication methods, and the S3 stores. DR paths declare the allowed directions."
 weight: 30900
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A protection plan is the central configuration object of simplyblock Disaster Recovery (DR). It describes which
 sites take part in disaster recovery, which simplyblock storage is protected, how data is replicated between the
@@ -17,7 +21,7 @@ between two and sixteen sites. Every site has a name that is used throughout the
 managed cluster it runs on. The whole cluster is assigned to the site at once, so no node has to be labeled for DR.
 Optionally, a site records a zone and a region, and the namespace of its Velero installation. Within an asynchronous
 plan, a site is exactly one cluster and a cluster is exactly one site. The same cluster can be a site in several
-plans. Within a synchronous plan, the sites are the zones of one stretch cluster, and the zone is mandatory.
+plans.
 
 ## Storage Profile
 
@@ -37,14 +41,12 @@ one method of its plan.
 
 | Method type       | Also known as | Behavior                                                                                                  |
 |-------------------|---------------|-----------------------------------------------------------------------------------------------------------|
-| `sync`            | Metro DR      | A stretch cluster writes every block to both zones of one cluster.                                        |
 | `async`           | Regional DR   | Volumes are replicated between two clusters at a fixed scheduling interval, for example, every 5 minutes. |
 | `s3-backup`       | Vault         | Every primary volume is backed up to S3 at an interval, and the peer promotes from the newest backup.     |
-| `sync-s3-backup`  |               | Synchronous replication with backups to S3.                                                               |
 | `async-s3-backup` |               | Asynchronous replication with backups to S3.                                                              |
 
-A plan cannot mix synchronous and asynchronous types. A combined type is one method with one replication class, so
-every protection an application has is visible in one place. The replication types and their parameters are
+A combined type is one method with one replication class, so every protection an application has is visible in one
+place. The replication types and their parameters are
 described in [Replication Types](../../disaster-recovery/configuration/replication-types.md).
 
 ### Storage-Level and Application-Level Protection
@@ -59,8 +61,8 @@ snapshots form an incremental chain. The data gap after an unplanned failover th
 interval plus any time the replication was behind schedule.
 
 The same storage-level replication can also be used on its own, without simplyblock DR, per volume between two
-storage clusters of one control plane. Volumes of one cluster can replicate to different target clusters and on
-different schedules. Typical uses are disaster recovery with an RPO of minutes for volumes whose applications are
+storage clusters, on one control plane or on a control plane per site. Volumes of one cluster can replicate to
+different target clusters and on different schedules. Typical uses are disaster recovery with an RPO of minutes for volumes whose applications are
 recovered by other means, the distribution of data to other sites, and the migration of volumes to another cluster.
 See [Asynchronous Replication](../../kubernetes/operations/data-protection/asynchronous-replication.md).
 

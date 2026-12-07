@@ -3,6 +3,10 @@ title: "Security"
 description: "Secure a simplyblock deployment on Kubernetes: authenticate the NVMe-oF transport per storage pool, encrypt volumes, and isolate tenants from each other."
 weight: 10700
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Security covers three layers of the storage stack. The NVMe-oF transport between an initiator and a storage node is
 restricted to allowed hosts and authenticated per `StoragePool`, a volume is encrypted at rest with keys that can be

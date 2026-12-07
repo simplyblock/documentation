@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 Simplyblock requires a number of TCP and UDP ports to be reachable from the control and the storage network. The
 following table lists every port required for operation as a storage node.
 

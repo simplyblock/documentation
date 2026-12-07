@@ -3,6 +3,10 @@ title: "Reference"
 description: "Reference: Simplyblock provides multiple interfaces for managing and interacting with its distributed storage system, including the command-line interface (CLI)."
 weight: 10800
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock provides multiple interfaces for managing and interacting with its distributed storage system, including the
 `{{ cliname }}` command-line interface (CLI) and Management API. The `{{ cliname }}` CLI offers a

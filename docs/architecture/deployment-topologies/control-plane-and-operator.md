@@ -3,6 +3,10 @@ title: "Control Plane and Operator"
 description: "Placement of the simplyblock control plane and Simplyblock Operator: local on every Kubernetes cluster, or centralized on a hub cluster with lightweight agents."
 weight: 20251
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The simplyblock control plane holds the state of the storage clusters, exposes the Management API, and orchestrates
 the storage nodes. The Simplyblock Operator reconciles the simplyblock custom resources into control plane calls.
@@ -38,6 +42,30 @@ with the number of clusters.
 A single local control plane can manage more than one storage cluster. See
 [Deployment Architectures](../../deployment-preparation/deployment-architectures.md) for a Kubernetes cluster with
 several storage clusters.
+
+## Control Plane per Site
+
+Two sites that replicate to each other each run the local model: every site has its own control plane, which
+manages only the storage cluster of that site, and the two control planes share no database. Asynchronous
+replication between the two storage clusters then crosses the control planes. The replication pair on the source site
+names the control plane of the target site as its peer, and the source control plane reaches the target cluster
+through the peer API of the target's control plane, authenticated with the cluster secret of the target cluster. The
+CSI driver of each site is given an entry for the cluster of the other site, so that the handles of moved volumes
+resolve.
+
+Characteristics of a control plane per site:
+
+- **No stretched control plane:** Neither control plane depends on the other site, or on the link between the sites,
+  for its quorum. The loss of a site takes down only the control plane of that site.
+- **Failover from the copies:** When a site is lost, the control plane of the other site fails consistency groups over
+  from the replicated copies it holds, without any record of the lost control plane.
+- **Fencing on return:** A returning site keeps no record of the failover. Its control plane is told to fence the
+  superseded groups, by the DR hub or by an administrator, before the site replicates again.
+
+The replication across the control planes is described in
+[Replicating to a Cluster on Another Control Plane](../../kubernetes/operations/data-protection/asynchronous-replication.md#replicating-to-a-cluster-on-another-control-plane),
+and the architecture in
+[Two Sites With a Control Plane per Site](../../deployment-preparation/deployment-architectures.md#two-sites-with-a-control-plane-per-site).
 
 ## Centralized Control Plane and Operator on a Hub
 
@@ -83,8 +111,9 @@ and, for edge sites, in [Installing Edge Clusters](../../kubernetes/installation
 
 Disaster recovery uses a hub cluster as well. The DR hub runs the Open Cluster Management hub, the Ramen hub
 operator, and dr-hub, and it coordinates failover and relocation between site clusters. The DR hub works with local
-control planes on the sites as well as with a centralized control plane: the same hub cluster can host both the DR
-components and the simplyblock control plane.
+control planes on the sites, one per site, as well as with a centralized control plane: the same hub cluster can host
+both the DR components and the simplyblock control plane. A site that runs its own control plane is declared to the
+DR hub as described in [Join Sites](../../disaster-recovery/install/sites.md#sites-with-their-own-control-plane).
 
 The hub requirements are described in
 [Disaster Recovery Requirements](../../disaster-recovery/install/requirements.md), and the combinations of DR and

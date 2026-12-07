@@ -3,6 +3,10 @@ title: Host Authentication and Encryption
 description: "Host access control and DH-HMAC-CHAP authentication for NVMe-oF on Kubernetes, configured on a StoragePool and its StorageClass."
 weight: 10710
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock protects the NVMe-oF transport between a worker node and a storage node with host access control and
 DH-HMAC-CHAP authentication. Only a host registered as an allowed host of a storage pool can connect to the NVMe-oF

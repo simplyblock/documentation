@@ -3,6 +3,10 @@ title: "Install"
 description: "Install simplyblock on Kubernetes: Helm installs the operator, then custom resources drive the control plane, CSI driver, and storage cluster."
 weight: 20000
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock on Kubernetes is installed and managed by the Simplyblock Operator. The operator is installed with a
 single Helm chart, and every further step is driven by custom resources of the API group

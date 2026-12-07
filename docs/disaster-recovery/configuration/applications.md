@@ -3,6 +3,10 @@ title: "Protected Applications"
 description: "Protect discovered and GitOps-managed applications with a ProtectedApplication: namespaces, PVC selection, source, target, method, and probes."
 weight: 10240
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A ProtectedApplication binds one application to a protection plan. It names the site the application runs on, the one
 site it recovers to, and the replication method. It also defines how the application is selected, how its recovery is
@@ -23,7 +27,6 @@ Applications come in two kinds, set by `spec.kind`:
 | Placement                      | Not required                                                 | Provided by the user, scheduling disabled                                   |
 | Boot order                     | Tiers or a hand-written Recipe                               | GitOps sync order (tiers are not executed)                                  |
 | Test failover                  | Supported                                                    | Not supported                                                               |
-| Sync plans (stretch cluster)   | Supported                                                    | Refused                                                                     |
 
 ### Discovered Applications
 
@@ -66,10 +69,6 @@ A managed application is declared in the application's own namespace, next to th
 | `spec.dependsOn[]`                      | No         | Applications in the same namespace that must be healthy first, in recovery plans and tests.                    |
 
 Changing the target or the method requires a new ProtectedApplication, which starts with a full initial sync.
-
-An application on a sync plan is protected without Ramen: dr-hub delivers a zone binding to the stretch cluster, and
-dr-agent keeps the volumes primary in the current zone and the workloads pinned to it (see
-[Replication Types](replication-types.md#synchronous-replication)).
 
 ## Selecting the Data
 

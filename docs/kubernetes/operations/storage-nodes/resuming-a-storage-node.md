@@ -3,6 +3,10 @@ title: "Resuming a Storage Node"
 description: "Return a suspended simplyblock storage node to normal service with a Resume operation of a StorageNodeOps resource, so new volumes are placed on it again."
 weight: 10218
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A resume returns a suspended storage node to normal service, so that new volumes are placed on it again. The operation
 succeeds once the node reports the status `online`.

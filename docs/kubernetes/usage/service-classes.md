@@ -3,6 +3,10 @@ title: "Service Classes"
 description: "Define the I/O service classes of a storage cluster, place volumes in a class through a storage pool or StorageClass, and set the share of replication traffic."
 weight: 40650
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Service classes divide the I/O capacity of a storage cluster between groups of volumes in relative terms. Each class
 has a weight, and when the classes compete for the same storage, each class receives a share of the cluster's I/O in

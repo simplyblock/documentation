@@ -3,6 +3,10 @@ title: "Activating a Storage Cluster"
 description: "Activate a simplyblock storage cluster on Kubernetes with an Activate operation, and learn when the operator raises the activation on its own."
 weight: 10112
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Activation makes a storage cluster serve I/O for the first time. It is normally automatic. A cluster deployed from a
 `ClusterDeploymentConfig` is activated by the Simplyblock Operator once every storage node the document created is

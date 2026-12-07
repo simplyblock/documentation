@@ -3,6 +3,10 @@ title: "Storage Arrays: Pass-Through Mode"
 description: "How simplyblock runs on LUNs of an existing FC, iSCSI, or NVMe-oF storage array, and which tasks stay with the array and which move to simplyblock."
 weight: 30655
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock can run on the LUNs of an existing storage array instead of local NVMe devices. Every storage node's
 host is given LUNs over Fibre Channel, iSCSI (also iSER), or NVMe over Fabrics (NVMe/FC, NVMe/TCP, NVMe/RoCE), and
@@ -83,5 +87,3 @@ NVMe-oF LUNs are used with the native NVMe multipathing of the Linux kernel, whi
 device. Device-mapper multipath devices (`dm-multipath`) are not accepted as storage devices yet. SCSI LUNs over
 Fibre Channel or iSCSI are therefore connected over a single path per host. The loss of that path is handled like a
 device failure by simplyblock's erasure coding.
-
-See [Storage Arrays](../../deployment-preparation/storage-arrays.md) for the planning of a deployment.

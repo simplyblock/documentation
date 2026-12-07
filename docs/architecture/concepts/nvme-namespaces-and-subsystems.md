@@ -3,6 +3,10 @@ title: NVMe Namespaces And Subsystems
 description: "How simplyblock exposes volumes as NVMe namespaces in NVMe-oF subsystems, and when several volumes should share one subsystem."
 weight: 30190
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A host reaches an NVMe-oF volume through two entities: a subsystem, which the host connects to, and a namespace,
 which holds the data.

@@ -3,6 +3,10 @@ title: "Amazon EKS"
 description: "Attach a dedicated data ENI to simplyblock storage nodes on Amazon EKS with Cilium ENI mode and Multus, in the node subnet or a dedicated subnet."
 weight: 40060
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 On Amazon EKS, the storage traffic can run on a second elastic network interface (ENI) of each storage node, which
 Multus moves into the SPDK pod. The storage traffic then has an interface, an address, and a security group of its own.

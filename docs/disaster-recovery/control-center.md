@@ -3,6 +3,10 @@ title: "Control Center"
 description: "Deploy the simplyblock Control Center with the operator or the DR hub chart and manage plans, paths, applications, site mappings, actions, and tests in the browser."
 weight: 10500
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The simplyblock Control Center is the web console of simplyblock. Its *Disaster recovery* section is a client of the
 DR resources on the hub: everything that is declared as a custom resource in this documentation can also be created
@@ -22,13 +26,13 @@ The console runs on the hub cluster, next to dr-hub, in one of two modes:
   the DR role the console's ServiceAccount holds.
 
 ```bash title="Enabling the DR-only console on the hub"
-helm upgrade dr-simplyblock-hub simplyblock/dr-simplyblock-hub -n dr-simplyblock --reuse-values \
+helm upgrade dr-simplyblock-hub simplyblock/dr-simplyblock-hub -n dr-simplyblock --reset-then-reuse-values \
   --set console.enabled=true --set console.role=admin \
   --set console.ingress.enabled=true --set console.ingress.host=dr.example.com
 ```
 
 ```bash title="Enabling the full console with the Simplyblock Operator chart"
-helm upgrade simplyblock-operator simplyblock/simplyblock-operator -n simplyblock --reuse-values \
+helm upgrade simplyblock-operator simplyblock/simplyblock-operator -n simplyblock --reset-then-reuse-values \
   --set controlCenter.enabled=true --set controlCenter.mode=full \
   --set controlCenter.ingress.enabled=true --set controlCenter.ingress.host=console.example.com
 ```

@@ -3,6 +3,10 @@ title: "Securing the Control Plane"
 description: "Configure TLS and mutual TLS for simplyblock control plane traffic on Kubernetes and store volume encryption keys in HashiCorp Vault or OpenBao."
 weight: 30050
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This page covers two security features for simplyblock on Kubernetes: transport-layer encryption and mutual
 authentication for the control plane (mTLS), and offloading volume encryption keys to an external Key Management
@@ -21,26 +25,17 @@ TLS and mutual TLS are **enabled by default**. The settings are made with the `t
 chart copies them into the `tls` block of the `ControlPlane` resource (`spec.source.local.tls`) and of the
 `SimplyblockDriver` resource (`spec.tls`):
 
-| Helm value                                | Default        | Resource field              |
-|-------------------------------------------|----------------|-----------------------------|
-| `tls.enabled`                             | `true`         | `enableTLS`                 |
-| `tls.mutual_enabled`                      | `true`         | `enableMutualTLS`           |
-| `tls.provider`                            | `cert-manager` | `provider` (`cert-manager`) |
-| `tls.cert-manager.cluster-issuer`         | `selfsigned`   |                             |
-| `tls.cert-manager.createSelfSignedIssuer` | `true`         |                             |
-| `tls.cert-manager.namespace`              | `cert-manager` |                             |
+| Helm value                                | Default        | Resource field    |
+|-------------------------------------------|----------------|-------------------|
+| `tls.enabled`                             | `true`         | `enableTLS`       |
+| `tls.mutual_enabled`                      | `true`         | `enableMutualTLS` |
+| `tls.cert-manager.cluster-issuer`         | `selfsigned`   |                   |
+| `tls.cert-manager.createSelfSignedIssuer` | `true`         |                   |
+| `tls.cert-manager.namespace`              | `cert-manager` |                   |
 
-The chart refuses to render if TLS is enabled but the provider is not available: `tls.provider=cert-manager`
-requires that the cluster serves `cert-manager.io/v1`, and `tls.provider=openshift` requires an OpenShift cluster.
-Mutual TLS is only allowed with `tls.provider=cert-manager`, so every other setting is combined with
-`tls.mutual_enabled=false`. A cluster without cert-manager sets `tls.enabled=false` and `tls.mutual_enabled=false`.
-
-!!! important "TLS on OpenShift"
-    On OpenShift, a Helm installation can use the OpenShift service CA with `tls.provider=openshift` and
-    `tls.mutual_enabled=false`, and needs no cert-manager. The service CA issues serving certificates only, so mutual
-    TLS, and with it an external KMS, requires [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"}.
-    An OperatorHub installation uses cert-manager as well, because the CA bundle ConfigMap the service CA provider
-    depends on is created only by the Helm chart. See [OpenShift](openshift.md#tls-on-openshift).
+[cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is the only certificate issuer the chart
+supports, including for mutual TLS. The chart refuses to render if TLS is enabled but the cluster does not serve
+`cert-manager.io/v1`. A cluster without cert-manager must set `tls.enabled=false`.
 
 ### Prerequisites
 
@@ -55,7 +50,6 @@ Mutual TLS is only allowed with `tls.provider=cert-manager`, so every other sett
 tls:
   enabled: true
   mutual_enabled: true
-  provider: cert-manager
   cert-manager:
     createSelfSignedIssuer: false
     cluster-issuer: my-cluster-issuer
@@ -69,7 +63,6 @@ helm install simplyblock-operator simplyblock/simplyblock-operator \
     --create-namespace \
     --set tls.enabled=true \
     --set tls.mutual_enabled=true \
-    --set tls.provider=cert-manager \
     --set tls.cert-manager.createSelfSignedIssuer=false \
     --set tls.cert-manager.cluster-issuer=my-cluster-issuer
 ```
@@ -78,7 +71,7 @@ Replace `my-cluster-issuer` with the name of the `ClusterIssuer` the chart shoul
 
 ### What Gets Provisioned
 
-With `tls.provider=cert-manager`, the chart mints a CA certificate from the configured issuer and creates a dedicated
+With TLS enabled, the chart mints a CA certificate from the configured issuer and creates a dedicated
 `ClusterIssuer` named `simplyblock-certificate-authority-issuer`, which signs all internal component certificates. With
 mutual TLS, client certificates are issued for the operator, the two CSI plugins, Prometheus, and the FoundationDB
 peers. The same issuer can be used to mint certificates for other workloads that need to talk to simplyblock, in

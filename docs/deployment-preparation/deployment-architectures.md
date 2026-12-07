@@ -1,8 +1,12 @@
 ---
 title: "Deployment Architectures"
-description: "Supported simplyblock architectures with and without disaster recovery: single or multiple storage clusters, a DR hub (metro, async, backup), and a central hub."
+description: "Supported simplyblock architectures with and without disaster recovery: single or multiple storage clusters, two sites with a control plane per site, a DR hub, and a central hub."
 weight: 29970
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock deployment architecture defines how many Kubernetes clusters and storage clusters are involved, where
 the control plane and the Simplyblock Operator run, and whether a hub cluster coordinates disaster recovery (DR)
@@ -13,14 +17,14 @@ within a cluster (hyper-converged, disaggregated, or hybrid) is independent of t
 
 ## Overview
 
-| Architecture                                         | Kubernetes clusters      | Storage clusters               | Hub cluster         | DR            |
-|------------------------------------------------------|--------------------------|--------------------------------|---------------------|---------------|
-| Single Kubernetes cluster, single storage cluster    | 1                        | 1                              | No                  | No            |
-| Single Kubernetes cluster, multiple storage clusters | 1                        | 2 or more                      | No                  | No            |
-| DR hub with local storage: metro                     | 1 hub + 2 sites          | 1, stretched across both sites | Yes, DR only        | `sync`        |
-| DR hub with local storage: async                     | 1 hub + 2 or more sites  | 1 per site                     | Yes, DR only        | `async`       |
-| DR hub with local storage: backup                    | 1 hub + 1 or more sites  | 1 per site                     | Yes, DR only        | `snapshot-s3` |
-| Central hub for DR and storage                       | 1 hub + managed clusters | 1 or more per managed cluster  | Yes, DR and storage | All           |
+| Architecture                                         | Kubernetes clusters      | Storage clusters              | Hub cluster         | DR                    |
+|------------------------------------------------------|--------------------------|-------------------------------|---------------------|-----------------------|
+| Single Kubernetes cluster, single storage cluster    | 1                        | 1                             | No                  | No                    |
+| Single Kubernetes cluster, multiple storage clusters | 1                        | 2 or more                     | No                  | No                    |
+| Two sites with a control plane per site              | 2                        | 1 per site                    | No                  | Storage-level `async` |
+| DR hub with local storage: async                     | 1 hub + 2 or more sites  | 1 per site                    | Yes, DR only        | `async`               |
+| DR hub with local storage: backup                    | 1 hub + 1 or more sites  | 1 per site                    | Yes, DR only        | `snapshot-s3`         |
+| Central hub for DR and storage                       | 1 hub + managed clusters | 1 or more per managed cluster | Yes, DR and storage | All                   |
 
 ## Single Kubernetes Cluster, Single Storage Cluster
 
@@ -64,6 +68,37 @@ The architecture has the following properties.
   this protects against the loss of a storage cluster but not against the loss of the Kubernetes cluster or the
   site.
 
+## Two Sites With a Control Plane per Site
+
+Two Kubernetes clusters at two sites each run the full local stack: the Simplyblock Operator, the control plane, the
+CSI driver, and the storage nodes of one storage cluster. The storage cluster of one site replicates its volumes to
+the storage cluster of the other site with simplyblock asynchronous replication, across the two control planes. No
+hub cluster is involved.
+
+![Two sites with a control plane per site and asynchronous replication between them](../assets/images/architecture/deploy-two-sites.svg)
+
+The architecture has the following properties.
+
+- **When to use:** Two sites that protect each other's volumes at the storage level, where the applications are
+  recovered by other means, such as a redeployment through GitOps, and where no third site is available for a hub.
+- **Components:** Two Kubernetes clusters, each with the operator, the control plane, the CSI driver, and one storage
+  cluster. A `ReplicationPair` on the source site names the control plane of the target site as its peer, and the
+  source control plane reaches the target cluster through the peer API of that control plane.
+- **Failure behavior:** The loss of a site takes down only the control plane of that site. The other site keeps
+  serving its own volumes, and its control plane keeps its quorum. The consistency groups of the lost site are failed
+  over on the control plane of the surviving site from the replicated copies it holds, and the data written after
+  the last replicated snapshot is lost. When the lost site returns, its groups are fenced before it replicates again.
+- **Replication types:** Storage-level asynchronous replication, declared per volume or per storage class. Backups to
+  S3 with the simplyblock [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md)
+  resources can be added.
+
+Simplyblock Disaster Recovery adds the orchestration of whole applications on top of this architecture: with a DR
+hub, the same two sites become the sites of an `async` protection plan, see
+[DR Hub with Local Storage](#dr-hub-with-local-storage). The replication across the control planes is described in
+[Replicating to a Cluster on Another Control Plane](../kubernetes/operations/data-protection/asynchronous-replication.md#replicating-to-a-cluster-on-another-control-plane),
+and the placement of the control planes in
+[Control Plane and Operator](../architecture/deployment-topologies/control-plane-and-operator.md#control-plane-per-site).
+
 ## DR Hub with Local Storage
 
 For disaster recovery across sites, a separate hub cluster runs simplyblock Disaster Recovery: the Open Cluster
@@ -72,7 +107,7 @@ storage clusters, their operators, and their control planes run locally at the s
 applications) and drives failover, relocation, and tests. It never serves storage and never holds a kubeconfig of a
 site.
 
-Components common to all three variants:
+Components common to both variants:
 
 - **Hub cluster:** OCM hub, Ramen hub operator, dr-hub, and optionally the DR console.
 - **Site clusters:** OCM klusterlet, dr-agent, Ramen DR cluster operator, Velero, simplyblock storage (including the
@@ -85,34 +120,6 @@ If the hub fails, protected applications keep running and replicating, but no DR
 is available again or has been rebuilt. See [Hub Recovery](../disaster-recovery/operations/hub-recovery.md). The
 requirements for the hub and the sites are listed in [Disaster Recovery Requirements](../disaster-recovery/install/requirements.md).
 
-### Metro: Stretched Storage Cluster with Synchronous Replication
-
-One simplyblock storage cluster of the stretched type spans two sites in metro distance and presents the same
-volumes at both sites. Each site runs its own Kubernetes cluster for the applications, and both consume the stretched
-storage cluster. A protection plan with a `sync` method protects the applications across the two sites.
-
-![Metro DR with a storage cluster stretched across two sites](../assets/images/architecture/deploy-dr-metro.svg)
-
-The architecture has the following properties.
-
-- **When to use:** Two datacenters or availability zones with low latency between them, where no data may be lost
-  on the loss of a site (RPO of zero).
-- **Components:** Hub cluster, two site Kubernetes clusters with the DR site stack, and one stretched storage
-  cluster with storage nodes at both sites.
-- **Failure behavior:** On the loss of one site, the stretched storage cluster continues serving the volumes from
-  the other site. The applications are then moved to the surviving site with an unplanned failover, without data
-  loss.
-- **Replication types:** `sync`, optionally combined with `snapshot-s3`.
-
-!!! info "Coming soon"
-    The stretched storage cluster type is not available yet. Its deployment and its failure behavior will be
-    described in detail once it is released.
-
-!!! warning
-    Every write crosses the link between the sites, so the latency between the sites adds to the write latency of
-    every volume. Unplanned failover with metro fencing is still behind a feature gate, see
-    [Failover](../architecture/concepts/failover.md#fencing-for-metro-dr).
-
 ### Async: Separate Site Clusters with Asynchronous Replication
 
 Every site runs its own Kubernetes cluster with its own storage cluster. The volumes of protected applications are
@@ -123,8 +130,7 @@ captured by Velero into the site's S3 bucket.
 
 The architecture has the following properties.
 
-- **When to use:** Sites in different regions or at distances where synchronous replication is not practical, and
-  where a recovery point of minutes is acceptable.
+- **When to use:** Sites in different regions, where a recovery point of minutes is acceptable.
 - **Components:** Hub cluster and two or more site clusters, each with the Simplyblock Operator, the CSI driver, its
   own storage cluster, and the DR site stack.
 - **Failure behavior:** On the loss of a site, the applications are failed over to their target site. Data written
@@ -135,8 +141,10 @@ The architecture has the following properties.
 !!! note
     The storage-level replication between the storage clusters is provided by simplyblock
     [asynchronous replication](../kubernetes/operations/data-protection/asynchronous-replication.md). Its
-    prerequisites, such as network connectivity between the storage clusters and the control plane both storage
-    clusters are attached to, apply to this architecture as well.
+    prerequisites, such as the network connectivity between the storage clusters and between their control planes,
+    apply to this architecture as well. Each site's control plane manages the storage cluster of its own site, and
+    the replication pair toward the other site names that site's control plane as its peer, see
+    [Two Sites With a Control Plane per Site](#two-sites-with-a-control-plane-per-site).
 
 ### Backup: Backup and Restore via S3
 
@@ -147,7 +155,7 @@ the hub and all sites are lost, for example, after a ransomware attack, and only
 
 The architecture has the following properties.
 
-- **When to use:** As a last line of defense in addition to `sync` or `async` replication, or as the only protection
+- **When to use:** As a last line of defense in addition to `async` replication, or as the only protection
   where a recovery point of one backup interval and a longer restore time are acceptable.
 - **Components:** Hub cluster, one or more site clusters, and S3 buckets per site. The buckets should use versioning
   and object lock.
@@ -174,7 +182,7 @@ The architecture has the following properties.
   profile, the CSI driver, and the storage nodes.
 - **Failure behavior:** Volumes keep serving I/O while the hub is unavailable, but neither storage management nor DR
   actions are possible, so the hub has to be highly available and its state recoverable.
-- **Replication types:** `sync`, `async`, and `snapshot-s3`, depending on the protection plans.
+- **Replication types:** `async` and `snapshot-s3`, depending on the protection plans.
 
 The management model is described in
 [Control Plane and Operator](../architecture/deployment-topologies/control-plane-and-operator.md), and the
@@ -186,9 +194,9 @@ installation in [Connecting to an External Control Plane](../kubernetes/installa
 pNFS) is not a separate architecture. It is added to any of the architectures above that run simplyblock on
 Kubernetes, and it is not available on a legacy Docker-based deployment.
 
-It adds one component: a metadata server per storage cluster. The metadata server runs as a StatefulSet of one replica
-in the operator's namespace, on a worker node with a usable `/dev/kvm`. The CSI node plugin labels such nodes with
-`storage.simplyblock.io/kvm-capable=true`. The metadata server is created when the first pNFS volume of a storage
+It adds one component: a metadata server per storage cluster. The metadata server runs as a StatefulSet in the
+operator's namespace: an active pod and, by default, one standby, each on its own worker node with a usable
+`/dev/kvm`. The CSI node plugin labels such nodes with `storage.simplyblock.io/kvm-capable=true`. The metadata server is created when the first pNFS volume of a storage
 cluster is provisioned, after pNFS has been enabled on the `SimplyblockDriver` resource
 ([Enabling pNFS](../kubernetes/usage/pnfs.md#enabling-pnfs)).
 
@@ -207,13 +215,14 @@ How it fits each architecture:
 
 Placement considerations:
 
-- At least two KVM-capable worker nodes are recommended, so that the metadata server can be rescheduled when its node
-  is drained. The metadata server is a single instance. While it restarts, metadata operations on its volumes stall,
-  and clients resume without remounting.
-- The metadata server pod must be allowed to run privileged in the operator's namespace (it uses `/dev/kvm` and
+- At least one KVM-capable worker node per metadata server pod is needed, that is, one plus the number of standbys.
+  One more is recommended, so that a replacement pod can start while a node is down. When the active pod is deleted
+  or its node is lost, a standby takes over. During the takeover, metadata operations on its volumes stall, and
+  clients resume without remounting.
+- The metadata server pods must be allowed to run privileged in the operator's namespace (it uses `/dev/kvm` and
   `/dev/net/tun`), but it uses neither the host network nor the host PID namespace.
-- Network access to the metadata server pods (NFS over TCP port 2049, through a Service ClusterIP per export) and to
-  the storage cluster's NVMe/TCP targets should be limited to the cluster's nodes.
+- Network access to the metadata server pods (NFS over TCP port 2049, through one Service ClusterIP per metadata
+  server) and to the storage cluster's NVMe/TCP targets should be limited to the cluster's nodes.
 
 The node requirements are listed in
 [Hardware Requirements](hardware-requirements.md#virtualization-support-for-pnfs) and
@@ -226,9 +235,9 @@ The node requirements are listed in
 | One site, one storage tier                                                               | Single Kubernetes cluster, single storage cluster                      |
 | One site, several isolated storage tiers or tenants                                      | Single Kubernetes cluster, multiple storage clusters                   |
 | Protection against loss of the cluster, recovery point of one backup interval acceptable | Single cluster plus simplyblock backups to S3                          |
-| Two sites at metro distance, no data loss on site loss                                   | DR hub with metro (stretched storage cluster, `sync`)                  |
+| Two sites that protect each other's volumes, no hub cluster                              | Two sites with a control plane per site                                |
 | Sites in different regions, recovery point of minutes                                    | DR hub with async (separate site clusters, `async`)                    |
-| Recovery from loss of all clusters or ransomware                                         | Add `snapshot-s3` backups to a metro or async plan                     |
+| Recovery from loss of all clusters or ransomware                                         | Add `snapshot-s3` backups to an async plan                             |
 | Many small or edge clusters, central management                                          | Central hub for DR and storage                                         |
 | Strict isolation between clusters, independent upgrades                                  | Local control plane and operator per cluster, with or without a DR hub |
 | Files shared by pods on many nodes (`ReadWriteMany`)                                     | Any architecture above, plus [pNFS](#shared-file-storage-pnfs)         |

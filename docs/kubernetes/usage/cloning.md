@@ -3,6 +3,10 @@ title: "Cloning"
 description: "Clone a simplyblock-backed PersistentVolumeClaim instantly through a copy-on-write clone, named as the dataSource of a new claim."
 weight: 40200
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Kubernetes PersistentVolumes, backed by simplyblock, can be instantly cloned. A clone refers back to the same data, as
 simplyblock is a full [copy-on-write](../../important-notes/terminology.md#cow-copy-on-write) storage engine. That
@@ -19,7 +23,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: my-persistent-volume-clone
 spec:
-  storageClassName: simplyblock-simplyblock-production
+  storageClassName: simplyblock-production
   dataSource:
     name: original-persistent-volume-name # <- Name of the original volume
     kind: PersistentVolumeClaim

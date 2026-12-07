@@ -3,6 +3,10 @@ title: "Install"
 description: "Installation flow of simplyblock Disaster Recovery: the hub cluster, the archive, the state bundle, the site clusters, and the components each of them runs."
 weight: 10100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock Disaster Recovery (component name `dr-simplyblock`) is installed with two Helm charts. The
 `dr-simplyblock-hub` chart turns a Kubernetes cluster into the DR hub, and the `dr-simplyblock-spoke` chart joins each

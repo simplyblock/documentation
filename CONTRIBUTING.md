@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 # Contributing to the Simplyblock Documentation
 
 🎉 Thanks for your interest in contributing!  

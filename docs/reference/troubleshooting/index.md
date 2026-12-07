@@ -3,6 +3,10 @@ title: "Troubleshooting"
 description: "Troubleshooting: Simplyblock is designed as a system for minimal manual intervention."
 weight: 20600
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock is designed as a system for minimal manual intervention. However, once in a while, there may be issues that
 require some special treatment.

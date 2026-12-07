@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Sync the video catalog (docs/tutorials/videos.yml) with the Google Drive folder.
 
 The Drive folder named in the catalog (`drive.folder`) holds one subfolder per

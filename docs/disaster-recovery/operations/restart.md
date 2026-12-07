@@ -3,6 +3,10 @@ title: "Restart After a Storage Recovery"
 description: "Restart protected applications in place and in boot order after their storage cluster recovers from a suspension, automatically per plan or with a Restart action."
 weight: 10455
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock storage cluster suspends when too many nodes or devices fail at once, and it comes back by itself once
 enough of them return. The applications on the site did not move, but they did not recover either: their workloads

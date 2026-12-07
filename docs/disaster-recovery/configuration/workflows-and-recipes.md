@@ -3,6 +3,10 @@ title: "Workflows and Recipes"
 description: "Define the boot order of an application on the target site with tiers and ready conditions, add external hooks, and use hand-written Ramen Recipes."
 weight: 10250
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 When an application recovers on the target site, its objects must often start in a particular order: configuration
 before workloads, the database before the application servers, the application servers before the web front end. A

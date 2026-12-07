@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Shared helpers for the documentation quality gates.
 
 The gates all walk the same set of Markdown files and all have to tell prose

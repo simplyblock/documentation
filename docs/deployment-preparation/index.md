@@ -3,6 +3,10 @@ title: "Deployment Preparation"
 description: "Plan a simplyblock deployment before installing it: the architecture, fault tolerance, sizing, hardware and storage devices, network, and software."
 weight: 10090
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This section covers the decisions to make and the infrastructure to prepare before simplyblock is installed. The pages
 follow the order in which a deployment is usually planned. The installation itself, including the preparation of
@@ -22,7 +26,6 @@ specific platforms such as EKS, GKE, OpenShift, Rancher, or Talos, is described 
 | Page                                                     | Covers                                                                                     |
 |----------------------------------------------------------|--------------------------------------------------------------------------------------------|
 | [Hardware and Storage Devices](hardware-requirements.md) | Minimum hardware, CPU architectures, virtualization, NVMe devices, and Linux block devices |
-| [Storage Arrays](storage-arrays.md)                      | Running on FC, iSCSI, or NVMe-oF array LUNs presented to each host (pass-through mode)     |
 | [Unified DataStore](unified-datastore.md)                | Running on LUNs of an FC, iSCSI, or NVMe-oF array that simplyblock provisions              |
 | [Network](network.md)                                    | Storage and management networks, fabrics, ports, and edge sites                            |
 | [Software Requirements](software-requirements.md)        | Kubernetes distributions, client node kernels, NVMe multipathing, and pNFS                 |

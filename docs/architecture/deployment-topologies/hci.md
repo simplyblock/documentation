@@ -3,6 +3,10 @@ title: "HCI (Hyper-Converged)"
 description: "Hyper-converged simplyblock deployments run storage nodes on the same Kubernetes workers as the applications, with optional, best-effort data locality."
 weight: 20252
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 In a hyper-converged (HCI) deployment, compute, storage, and networking are integrated on the same nodes. Simplyblock
 storage nodes run as pods on the same Kubernetes workers as the application workloads, and the local NVMe devices of

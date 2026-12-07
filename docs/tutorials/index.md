@@ -6,5 +6,9 @@ hide:
     - navigation
     - toc
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 <!-- sb:video-gallery -->

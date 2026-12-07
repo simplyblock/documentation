@@ -3,6 +3,10 @@ title: "Recovering from Path Loss"
 description: "How the simplyblock CSI node plugin restores NVMe-oF paths after a storage node outage, and how to opt a workload into an automatic pod restart."
 weight: 10430
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An NVMe-oF path breaks when the storage node serving a volume goes away, during a node restart, a worker reboot, or a
 cluster outage. The paths are re-established by the CSI node plugin, which needs no intervention. What sometimes does

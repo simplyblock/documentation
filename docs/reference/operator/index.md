@@ -3,6 +3,10 @@ title: "Simplyblock Operator"
 description: "Overview of the Simplyblock Operator API storage.simplyblock.io/v1alpha2: served versions, resource kinds, the common Ops shape, metrics, and label keys."
 weight: 20090
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The Simplyblock Operator provides a declarative, Kubernetes-native interface for installing and operating simplyblock.
 The control plane, the CSI driver, storage clusters, storage nodes, devices, pools, and backups are described by

@@ -3,6 +3,10 @@ title: "Protection Plans"
 description: "Declare sites, protected StorageClasses, replication methods, and S3 stores with a ProtectionPlan, and monitor its readiness and conditions."
 weight: 10220
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A ProtectionPlan is the cluster-scoped resource that defines a disaster recovery topology: which site clusters take
 part, which StorageClasses are protected, which replication methods are available, and where each site keeps its
@@ -19,7 +23,7 @@ The concepts behind plans are explained in [Protection Plans and Paths](../../ar
 | `spec.sites[]`                                    | Yes              | 2 to 16 sites.                                                                                                                                                           |
 | `spec.sites[].name`                               | Yes              | Site name within the plan (DNS label, at most 40 characters). DR paths and applications refer to it.                                                                     |
 | `spec.sites[].cluster`                            | Yes              | Name of the OCM ManagedCluster, equal to `clusterName` of the spoke chart.                                                                                               |
-| `spec.sites[].zone`                               | For `sync`       | Topology zone the site stands for (node label `topology.kubernetes.io/zone`). The sites of a sync plan are the zones of one cluster; optional for async plans.           |
+| `spec.sites[].zone`                               | No               | Topology zone the site stands for (node label `topology.kubernetes.io/zone`), a descriptive attribute of the site.                                                       |
 | `spec.sites[].region`                             | No               | Region of the site.                                                                                                                                                      |
 | `spec.sites[].veleroNamespace`                    | No               | Velero namespace on this site, overriding `spec.veleroNamespace`.                                                                                                        |
 | `spec.storageProfile.storageClassSelector`        | Yes              | Label selector for the protected StorageClasses on every site.                                                                                                           |
@@ -29,9 +33,9 @@ The concepts behind plans are explained in [Protection Plans and Paths](../../ar
 | `spec.storageProfile.provision`                   | No               | Has dr-hub create the replicated StorageClass on every site of the plan (`name`, `pool`, `fsType`). See [Provisioning the StorageClass](#provisioning-the-storageclass). |
 | `spec.methods[]`                                  | Yes              | 1 to 8 replication methods.                                                                                                                                              |
 | `spec.methods[].name`                             | Yes              | Method name, at most 20 characters. Applications refer to it.                                                                                                            |
-| `spec.methods[].type`                             | Yes              | `sync`, `async`, `s3-backup`, `sync-s3-backup`, or `async-s3-backup`. See [Replication Types](replication-types.md).                                                     |
+| `spec.methods[].type`                             | Yes              | `async`, `s3-backup`, or `async-s3-backup`. See [Replication Types](replication-types.md).                                                                               |
 | `spec.methods[].schedulingInterval`               | For async types  | Replication interval of `async` and `async-s3-backup`, for example, `5m`, `1h`, or `1d`.                                                                                 |
-| `spec.methods[].s3Backup.interval`                | For backup types | Backup interval of `s3-backup`, `sync-s3-backup`, and `async-s3-backup`, in the same notation.                                                                           |
+| `spec.methods[].s3Backup.interval`                | For backup types | Backup interval of `s3-backup` and `async-s3-backup`, in the same notation.                                                                                              |
 | `spec.methods[].s3Backup.retention`               | For backup types | Number of backups kept per volume (at least 1).                                                                                                                          |
 | `spec.methods[].replicationParameters`            | No               | Up to 16 parameters passed verbatim to the CSI driver.                                                                                                                   |
 | `spec.s3Profile.name`                             | One of           | Name of an existing S3 profile, shared by all sites.                                                                                                                     |
@@ -191,34 +195,6 @@ spec:
       region: eu-central-1
       secretRef: ramen-s3-secret
   veleroNamespace: velero
-```
-
-### Synchronous Replication Between the Zones of a Stretch Cluster
-
-The sites of a sync plan are the zones of one cluster with a stretched simplyblock storage cluster underneath:
-
-```yaml title="Stretch cluster plan with synchronous replication (plan-metro.yaml)"
-apiVersion: dr.simplyblock.io/v1alpha1
-kind: ProtectionPlan
-metadata:
-  name: metro
-spec:
-  sites:
-    - name: dc1
-      cluster: ocp-stretch
-      zone: dc1
-    - name: dc2
-      cluster: ocp-stretch
-      zone: dc2
-  storageProfile:
-    storageClassSelector:
-      matchLabels:
-        simplyblock.io/metro: "true"
-  methods:
-    - name: sync
-      type: sync
-  s3Profile:
-    name: ramen-metro
 ```
 
 ### Three Sites With a Fallback Site

@@ -4,6 +4,10 @@ description: "Upgrade simplyblock."
 weight: 20000
 headless: true
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock regularly provides new releases with new features, performance enhancements, bugfixes, and more.
 

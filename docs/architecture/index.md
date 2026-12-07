@@ -3,6 +3,10 @@ title: Architecture
 description: "The architecture of simplyblock: one NVMe-oF storage platform for block, shared file (pNFS), and object storage, with its components and core concepts."
 weight: 10080
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock is a cloud-native, software-defined storage platform built for high performance, scalability, and
 resilience. It is deployed and operated through Kubernetes, and it serves three kinds of storage from the same

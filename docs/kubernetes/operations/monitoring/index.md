@@ -3,6 +3,10 @@ title: "Monitoring"
 description: "Monitor a simplyblock cluster on Kubernetes through the status of its custom resources, the capacity metrics API, Grafana dashboards, alerts, and Graylog."
 weight: 10600
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Monitoring the health, performance, and resource utilization of a simplyblock cluster is crucial for ensuring optimal
 operation, early issue detection, and efficient capacity planning. On Kubernetes, the first source is the status of

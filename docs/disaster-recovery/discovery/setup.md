@@ -3,6 +3,10 @@ title: "Setup"
 description: "Enable discovery in the DR configuration, run the eBPF flow collector on the sites, connect a GitOps repository, and grant the roles for approval."
 weight: 10281
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Discovery is configured in the section `spec.discovery` of the DRConfig `default` on the hub. The site agents receive
 their settings from the hub, so no configuration is needed on the sites.

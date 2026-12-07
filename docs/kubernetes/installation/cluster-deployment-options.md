@@ -3,6 +3,10 @@ title: "Cluster Deployment Options"
 description: "The options of a simplyblock storage cluster deployed by the operator: what is set in the deployment document, what is fixed at creation, and what can change."
 weight: 30120
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage cluster is deployed by the Simplyblock Operator from a `ClusterDeploymentConfig`, the deployment
 document described in [Create a Storage Cluster](k8s-storage-plane.md). Its `spec.cluster` section holds the options
@@ -20,7 +24,7 @@ cluster.
 | `clusterMode`                              | `Standard` (default), `Single` for a one-node cluster, or `Dual` for a two-node cluster (see [Deploying Edge Clusters](edge-clusters.md)).                                             |
 | `fabricType`                               | The NVMe-oF transport the cluster serves volumes over, for example, `tcp` or `rdma`.                                                                                                   |
 | `enableFailureDomains`                     | Spreads data, journal copies, and failover paths across [failure domains](../../architecture/concepts/failure-domains.md). Every group of the document then names its `failureDomain`. |
-| `enableJournalDevice`                      | Dedicates the smallest device of each worker to the journal, instead of a journal partition on every device. Required for Linux block devices.                                         |
+| `enableJournalDevice`                      | Dedicates one device of each storage node to the journal. Without it, every device carries a journal partition, with NVMe and with Linux block devices.                                |
 | `enableChecksumValidation`                 | Inline CRC validation of every I/O, which detects silent data corruption.                                                                                                              |
 | `enableAtomicity4K`                        | Enforces 4K write atomicity on devices with a smaller logical block size, so that checksum validation can run on them. Requires `enableChecksumValidation`.                            |
 | `socketsToUse`, `nodesPerSocket`           | The NUMA sockets used on each worker and the number of storage nodes per socket (see [NUMA Considerations](../../deployment-preparation/sizing.md)).                                   |
@@ -29,13 +33,13 @@ cluster.
 
 ## Sizing Options
 
-| Option                   | Description                                                                                                                                                                                                        |
-|--------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `vcpuCount`              | Required. The vCPUs each storage node dedicates to the data plane, at least 4. Discovery proposes 10% of a socket, at least 5 (see [vCPU Count](k8s-storage-plane.md#vcpu-count)).                                 |
-| `minHugePagesSize`       | The minimum huge page memory of each storage node, for example, `16G`. The effective allocation is the larger of this value and the computed minimum.                                                              |
-| `maxSubsystemCount`      | Required. The maximum number of NVMe-oF subsystems per storage node, which sizes the huge page memory. It can be raised later and reaches each node at its next restart (see [Limits](../../reference/limits.md)). |
-| `nodeProvisioningBudget` | How many workers are added to the cluster in parallel.                                                                                                                                                             |
-| `enableDriveFormat`      | Formats every listed device before use. **Destructive.**                                                                                                                                                           |
+| Option                   | Description                                                                                                                                                                                                         |
+|--------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `vcpuCount`              | Required. The vCPUs each worker dedicates to the data plane, split evenly across its storage nodes, at least 4. Discovery proposes 10% of a socket, at least 5 (see [vCPU Count](k8s-storage-plane.md#vcpu-count)). |
+| `minHugePagesSize`       | The minimum huge page memory of each storage node, for example, `16G`. The effective allocation is the larger of this value and the computed minimum.                                                               |
+| `maxSubsystemCount`      | Required. The maximum number of NVMe-oF subsystems per storage node, which sizes the huge page memory. It can be raised later and reaches each node at its next restart (see [Limits](../../reference/limits.md)).  |
+| `nodeProvisioningBudget` | How many workers are added to the cluster in parallel.                                                                                                                                                              |
+| `enableDriveFormat`      | Formats every listed device before use. **Destructive.**                                                                                                                                                            |
 
 ## Options That Can Change Later
 

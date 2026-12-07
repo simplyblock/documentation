@@ -2,6 +2,10 @@
 name: release-notes
 description: Write, extend, or correct a release notes page under docs/release-notes/. Use when a new simplyblock release is prepared, when the entries of a release note are collected from the source repositories, or when an existing release note is brought into the house style. Covers the split into Simplyblock (Control Plane, Storage Plane) and Kubernetes (Operator, CSI Driver), the wording of a feature, a fix, and an important change, the harvest from a git range, and the quality gates the page has to pass.
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 # Writing simplyblock release notes
 

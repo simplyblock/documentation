@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Render the Command Assistant widget.
 
 Replaces the marker ``<!-- sb:command-assistant -->`` in a page with the form

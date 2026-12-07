@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 | Service              | Direction       | Hosts            | Network | Port(s)   | Protocol(s)             |
 |----------------------|-----------------|------------------|---------|-----------|-------------------------|
 | ICMP                 | ingress         | control          | Control | -         | ICMP                    |

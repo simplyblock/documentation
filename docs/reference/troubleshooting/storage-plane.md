@@ -3,6 +3,10 @@ title: Storage Plane
 description: "Storage Plane: Symptom: After a fresh deployment, the cluster cannot be activated."
 weight: 30200
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 ## Fresh Cluster Cannot Be Activated
 

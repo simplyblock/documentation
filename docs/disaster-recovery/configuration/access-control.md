@@ -3,6 +3,10 @@ title: "Access Control"
 description: "The dr-viewer, dr-operator, and dr-admin roles, the override verb for readiness overrides, creator stamping, and the admission checks."
 weight: 10270
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Access to disaster recovery is controlled with Kubernetes RBAC on the hub cluster. The hub chart creates three
 ClusterRoles that separate reading, operating, and administering disaster recovery. Admission checks add rules that

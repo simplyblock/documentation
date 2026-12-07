@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="424" viewBox="0 0 960 424" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t">
+<title id="t">Two sites with a control plane per site</title>
+<defs>
+<marker id="arr-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+<marker id="arr-sb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3949ab"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="423" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="24" y="38" font-size="18" font-weight="600" fill="#24292f">Two sites with a control plane per site</text>
+<rect x="24" y="72" width="392" height="290" rx="10" fill="#f4f8fe" stroke="#7aa7e6" stroke-width="1.5"/>
+<text x="38" y="94" font-size="14" font-weight="600" fill="#1d4f91" text-anchor="start">Site A cluster</text>
+<rect x="40" y="108" width="86" height="36" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.25"/>
+<text x="83.0" y="130.5" font-size="13" font-weight="600" fill="#1b5e20" text-anchor="middle">App pods</text>
+<rect x="40" y="156" width="180" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="130.0" y="178.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">Simplyblock Operator</text>
+<rect x="232" y="156" width="102" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="283.0" y="178.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">CSI driver</text>
+<rect x="40" y="208" width="360" height="90" rx="10" fill="#f3f4fb" stroke="#9fa8da" stroke-width="1.5"/>
+<text x="54" y="230" font-size="13" font-weight="600" fill="#283593" text-anchor="start">Storage cluster A</text>
+<rect x="50" y="246" width="124" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="112.0" y="268.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">Control plane</text>
+<rect x="186" y="246" width="60" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="216.0" y="268.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">SN</text>
+<rect x="258" y="246" width="60" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="288.0" y="268.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">SN</text>
+<rect x="330" y="246" width="60" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="360.0" y="268.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">SN</text>
+<rect x="544" y="72" width="392" height="290" rx="10" fill="#f4f8fe" stroke="#7aa7e6" stroke-width="1.5"/>
+<text x="558" y="94" font-size="14" font-weight="600" fill="#1d4f91" text-anchor="start">Site B cluster</text>
+<rect x="560" y="108" width="86" height="36" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.25"/>
+<text x="603.0" y="130.5" font-size="13" font-weight="600" fill="#1b5e20" text-anchor="middle">App pods</text>
+<rect x="560" y="156" width="180" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="650.0" y="178.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">Simplyblock Operator</text>
+<rect x="752" y="156" width="102" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="803.0" y="178.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">CSI driver</text>
+<rect x="560" y="208" width="360" height="90" rx="10" fill="#f3f4fb" stroke="#9fa8da" stroke-width="1.5"/>
+<text x="574" y="230" font-size="13" font-weight="600" fill="#283593" text-anchor="start">Storage cluster B</text>
+<rect x="570" y="246" width="124" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="632.0" y="268.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">Control plane</text>
+<rect x="706" y="246" width="60" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="736.0" y="268.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">SN</text>
+<rect x="778" y="246" width="60" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="808.0" y="268.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">SN</text>
+<rect x="850" y="246" width="60" height="36" rx="6" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="880.0" y="268.5" font-size="13" font-weight="600" fill="#1a237e" text-anchor="middle">SN</text>
+<path d="M400,230 L560,230" fill="none" stroke="#57606a" stroke-width="1.25" marker-end="url(#arr-gray)"/>
+<rect x="449" y="220" width="62" height="19" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+<text x="480" y="234.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="middle">peer API</text>
+<path d="M400,272 L560,272" fill="none" stroke="#3949ab" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr-sb)"/>
+<rect x="457.1" y="262" width="45.8" height="19" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+<text x="480" y="276.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="middle">async</text>
+<line x1="24" y1="384" x2="936" y2="384" stroke="#d0d7de" stroke-width="1"/>
+<rect x="24" y="395" width="20" height="14" rx="3" fill="#f4f8fe" stroke="#7aa7e6" stroke-width="1.25"/>
+<text x="52" y="406.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="start">Kubernetes cluster</text>
+<rect x="198.7" y="395" width="20" height="14" rx="3" fill="#e8eaf6" stroke="#3949ab" stroke-width="1.25"/>
+<text x="226.7" y="406.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="start">simplyblock</text>
+<rect x="323.35" y="395" width="20" height="14" rx="3" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.25"/>
+<text x="351.35" y="406.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="start">apps</text>
+<path d="M398,402 L424,402" stroke="#57606a" stroke-width="1.25" marker-end="url(#arr-gray)" fill="none"/>
+<text x="432" y="406.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="start">control</text>
+<path d="M500,402 L526,402" stroke="#3949ab" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr-sb)" fill="none"/>
+<text x="534" y="406.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="start">replication</text>
+</svg>

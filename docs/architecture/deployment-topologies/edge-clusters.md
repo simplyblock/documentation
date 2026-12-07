@@ -3,6 +3,10 @@ title: "Edge Clusters"
 description: "Small simplyblock storage clusters with one or two nodes at edge sites, managed by a central control plane on a hub cluster."
 weight: 20254
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An edge cluster is a small simplyblock storage cluster at an edge site, such as a branch office, a factory, or a
 store. It consists of one or two storage nodes on the Kubernetes cluster of the site. The edge cluster does not run a
@@ -61,13 +65,13 @@ on a different device of the node, so any supported scheme can be used as long a
 
 The journal has its own protection, which depends on where it is placed:
 
-- **Journal partitions (NVMe devices, the default):** The journal is mirrored across the devices of the node: two
-  devices form a mirror (RAID 1), more devices form a mirror of two striped groups (RAID 0+1). The journal survives
-  the failure of any one device. Two devices failing at the same time are only survived if both are in the same
-  group, so a one-node cluster with 1+2, 2+2, or 4+2 is guaranteed to survive one device failure at a time, not
-  two at once.
-- **Dedicated journal device (`enableJournalDevice`, always used with Linux block devices):** The journal is on one
-  device and is not mirrored. A failure of that device stops the node, whatever the erasure-coding scheme.
+- **Journal partitions (the default):** Every device of the node carries a journal partition, with NVMe devices and
+  with Linux block devices alike. The journal is mirrored across the devices of the node: two devices form a mirror
+  (RAID 1), more devices form a mirror of two striped groups (RAID 0+1). The journal survives the failure of any one
+  device. Two devices failing at the same time are only survived if both are in the same group, so a one-node
+  cluster with 1+2, 2+2, or 4+2 is guaranteed to survive one device failure at a time, not two at once.
+- **Dedicated journal device (`enableJournalDevice`):** The journal is on one device and is not mirrored. A failure
+  of that device stops the node, whatever the erasure-coding scheme.
 
 After a device failure, the data of the failed device is rebuilt onto the remaining devices of the node. This data
 migration runs in relaxed placement, which places chunks without the anti-affinity a larger cluster enforces, so it

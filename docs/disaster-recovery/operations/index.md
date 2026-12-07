@@ -3,6 +3,10 @@ title: "Operations"
 description: "Operating simplyblock DR with recovery actions: monitoring, failover, relocation, recovery plans, backups, restores, and recovery of a lost hub."
 weight: 10400
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Every disaster recovery operation in simplyblock DR is a custom resource on the hub cluster. A `RecoveryAction` moves
 one application, or all applications of a recovery plan, along one declared DR path. Its status is a journal of every
@@ -19,9 +23,8 @@ path must list the kind in `spec.actions`. A `Restart` names no path, because it
 | `Failover` | [Unplanned failover](unplanned-failover.md) when the source site is lost or unusable               | No         | Up to the achieved RPO | No                                                                                |
 | `Restart`  | [Restart in place](restart.md) after the application's storage cluster recovered from a suspension | None       | None                   | No                                                                                |
 
-A failback is a `Relocate` along the reverse path. Every kind restarts the application. For a sync application, the
-sites are the zones of one stretch cluster, and dr-agent moves the application between them without Ramen. Moving
-running workloads without a restart is described in [Relocate (Online)](relocate-online.md).
+A failback is a `Relocate` along the reverse path. Every kind restarts the application. Moving running workloads
+without a restart is described in [Relocate (Online)](relocate-online.md).
 
 ## RecoveryAction Lifecycle
 

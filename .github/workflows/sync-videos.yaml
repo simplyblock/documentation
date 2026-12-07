@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 name: Sync Tutorial Videos
 # Pulls new or re-cut videos from the shared Google Drive folder into
 # docs/tutorials/videos.yml and opens a pull request.

@@ -3,6 +3,10 @@ title: "Unified DataStore"
 description: "How simplyblock creates, presents, fences, and takes over the LUNs of an FC, iSCSI, or NVMe-oF storage array through array plug-ins."
 weight: 30656
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 {{experimental}}
 

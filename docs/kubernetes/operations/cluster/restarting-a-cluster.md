@@ -3,6 +3,10 @@ title: "Restarting a Storage Cluster"
 description: "Restart an entire simplyblock storage cluster on Kubernetes with a Restart operation, which sequences a shutdown and a start, and follow its two steps."
 weight: 10118
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A restart sequences a shutdown and a start of the whole storage cluster, since the control plane offers no cluster
 restart of its own. Both halves are driven by one `StorageClusterOps`, and the operation succeeds once the cluster is

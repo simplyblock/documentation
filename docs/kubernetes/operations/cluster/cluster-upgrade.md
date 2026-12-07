@@ -3,6 +3,10 @@ title: "Upgrading a Cluster"
 description: "Upgrade a simplyblock deployment on Kubernetes to the next release, with the chart's upgrade Jobs or step by step from the CRDs to the storage plane."
 weight: 10130
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock deployment on Kubernetes upgrades in a fixed order. The CRDs of the new release are applied first, then
 the Simplyblock Operator is upgraded with Helm, then the control plane with a `ControlPlaneOps` operation, and last the
@@ -26,6 +30,7 @@ absorb an upgrade.
 - No `StorageClusterOps`, `StorageNodeOps`, or `ControlPlaneOps` is `Pending` or `Running`.
 - The [upgrade notes](../../../upgrades/index.md) of every release between the running one and the target are read,
   and anything they ask to be done on the running release is done.
+- Helm is version 3.14 or later, which has `--reset-then-reuse-values`.
 
 ```bash title="Checking that the deployment is healthy"
 kubectl get storageclusters,storagenodes -n simplyblock
@@ -38,6 +43,23 @@ The chart is taken from the simplyblock Helm repository.
 helm repo add simplyblock https://install.simplyblock.io/helm
 helm repo update
 ```
+
+## Passing the Release's Values
+
+Every `helm upgrade` of the chart passes the values of the release again. `--reset-then-reuse-values` takes the
+defaults of the new chart and lays the values the release was installed or last upgraded with over them. Passing the
+deployment's own values file with `-f` does the same.
+
+The chart refuses the two other ways before Helm changes anything:
+
+| Upgrade               | Why the chart refuses it                                                                                                                                                                                                                                                                                                    |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| With `--reuse-values` | It keeps the defaults of the chart the release was installed with, so values the new chart adds are missing, and defaults it changes, its image tags among them, stay at the old release. A values file copied whole from an older chart's `values.yaml` carries `chartDefaultsVersion` and is refused for the same reason. |
+| Without values        | Every value the release set falls back to the chart's default, which silently reverts settings such as the TLS configuration. The error names the values the upgrade would reset.                                                                                                                                           |
+
+The chart records which values each release set. A release installed by an older chart has no such record, so its
+first upgrade is refused only when it passes no values at all. To reset values to their defaults on purpose, the upgrade
+adds `--set upgrade.allowDroppedValues=true`.
 
 ## Upgrading with the Chart's Upgrade Jobs
 
@@ -53,16 +75,13 @@ With `upgrade.enabled` set, `helm upgrade` runs the whole upgrade:
 
 ```bash title="Upgrading with the chart's upgrade Jobs"
 helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
-    -n simplyblock --version <version> --reuse-values --set upgrade.enabled=true
+    -n simplyblock --version <version> --reset-then-reuse-values --set upgrade.enabled=true
 ```
 
 ```bash title="Following the rollout"
 kubectl logs -n simplyblock -f job/simplyblock-upgrade-<version-with-dashes>
 kubectl get controlplaneops,storageclusterops -n simplyblock -w
 ```
-
-`--reuse-values` keeps the values the release was installed with. Without it, every value that was set at install time
-falls back to the chart default, which silently reverts settings such as the TLS configuration.
 
 The rollout keeps no state of its own. Every step creates an operation named for the target release, such as
 `upgrade-<version>` for the control plane and `upgrade-<version>-<cluster>-restart` for a cluster's rolling restart, and
@@ -73,12 +92,13 @@ operation is deleted, and the Job is deleted so that the next `helm upgrade` to 
 With `upgrade.enabled` set, `helm upgrade` no longer moves the control-plane image itself: the chart renders the image
 the `ControlPlane` already runs, and only the rollout's `ControlPlaneOps` changes it.
 
-| Value                     | Default | Description                                                                                                                                                                                                    |
-|---------------------------|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `upgrade.enabled`         | `false` | Runs the upgrade from the chart.                                                                                                                                                                               |
-| `upgrade.rollout.enabled` | `true`  | `false` runs only the pre-upgrade hook, for a deployment that upgrades the control plane and the storage plane in its own maintenance window, with the steps below.                                            |
-| `upgrade.skip`            | `[]`    | Identities of checks or steps to skip, for a finding that was looked at and accepted. Every skipped rule is reported.                                                                                          |
-| `upgrade.spdkImage`       | `""`    | The SPDK image the new control plane uses by default. When set, the rollout waits for every cluster to report exactly it before rolling. When empty, it waits a settle period after the control-plane upgrade. |
+| Value                        | Default | Description                                                                                                                                                                                                    |
+|------------------------------|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `upgrade.enabled`            | `false` | Runs the upgrade from the chart.                                                                                                                                                                               |
+| `upgrade.rollout.enabled`    | `true`  | `false` runs only the pre-upgrade hook, for a deployment that upgrades the control plane and the storage plane in its own maintenance window, with the steps below.                                            |
+| `upgrade.skip`               | `[]`    | Identities of checks or steps to skip, for a finding that was looked at and accepted. Every skipped rule is reported.                                                                                          |
+| `upgrade.spdkImage`          | `""`    | The SPDK image the new control plane uses by default. When set, the rollout waits for every cluster to report exactly it before rolling. When empty, it waits a settle period after the control-plane upgrade. |
+| `upgrade.allowDroppedValues` | `false` | Lets one upgrade reset values the release set to their defaults, see [Passing the Release's Values](#passing-the-releases-values).                                                                             |
 
 ## Upgrading Step by Step
 
@@ -124,13 +144,19 @@ helm show crds simplyblock/simplyblock-operator --version <version> \
 
 ### Step 3: Upgrade the Operator
 
-```bash title="Upgrading the Helm release"
-helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
-    -n simplyblock --version <version> --reuse-values --no-hooks
+```bash title="Reading the control-plane image the deployment runs"
+kubectl get controlplane simplyblock -n simplyblock -o jsonpath='{.spec.source.local.image}'
 ```
 
-`--no-hooks` keeps Helm from running the pre-upgrade hook, which only repeats Step 2. With `--reuse-values`, the
-control-plane image value stays at the running release, so this step does not move the control plane: Step 4 does.
+```bash title="Upgrading the Helm release"
+helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
+    -n simplyblock --version <version> --reset-then-reuse-values --no-hooks \
+    --set image.simplyblock.tag=<running-version>
+```
+
+`--no-hooks` keeps Helm from running the pre-upgrade hook, which only repeats Step 2. `image.simplyblock.tag` is set to
+the tag of the image the control plane runs, the part after the last `:`, so this step does not move the control plane:
+Step 4 does. Without it, the default tag of the target chart would apply.
 
 !!! warning
     Without `upgrade.enabled`, the chart writes `spec.source.local.image` of `ControlPlane/simplyblock` from the values
@@ -176,7 +202,7 @@ move the control plane back.
 
 ```bash title="Raising the control-plane image in the Helm values"
 helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
-    -n simplyblock --version <version> --reuse-values --no-hooks \
+    -n simplyblock --version <version> --reset-then-reuse-values --no-hooks \
     --set image.simplyblock.tag=<version>
 ```
 

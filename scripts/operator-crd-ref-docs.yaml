@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 processor:
   # The reference documents the v1alpha2 API, plus the replication kinds, which
   # are still v1alpha1-only and have no v1alpha2 to supersede them.

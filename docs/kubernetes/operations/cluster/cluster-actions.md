@@ -3,6 +3,10 @@ title: "Storage Cluster Actions"
 description: "Request cluster-wide lifecycle operations on a simplyblock storage cluster with a StorageClusterOps resource, and track them through their steps."
 weight: 10110
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Cluster-wide lifecycle operations are requested declaratively on Kubernetes. A `StorageClusterOps` resource names a
 `StorageCluster`, carries one action, and is driven to completion by the Simplyblock Operator, which calls the control
@@ -32,16 +36,17 @@ kubectl apply -f shutdown-cluster.yaml
 
 The operation lives in the namespace of its cluster. `spec.clusterRef` and `spec.action` are required and immutable.
 
-| Action                  | Effect                                                                      | Completes when                     | Page                                                                   |
-|-------------------------|-----------------------------------------------------------------------------|------------------------------------|------------------------------------------------------------------------|
-| `Activate`              | Activates a cluster whose nodes have joined but which is not yet live.      | The cluster is `active`.           | [Activating a Storage Cluster](activating-a-cluster.md)                |
-| `Expand`                | Finalizes an expansion of nodes that were added without the expansion flag. | The cluster is `active`.           | [Expanding a Storage Cluster](../scaling/expanding-storage-cluster.md) |
-| `Shutdown`              | Shuts the whole cluster down.                                               | The cluster is no longer `active`. | [Shutting Down a Storage Cluster](shutting-down-a-cluster.md)          |
-| `Start`                 | Starts a previously shut down cluster.                                      | The cluster is `active`.           | [Starting a Storage Cluster](starting-a-cluster.md)                    |
-| `Restart`               | Runs a shutdown followed by a start.                                        | The cluster is `active`.           | [Restarting a Storage Cluster](restarting-a-cluster.md)                |
-| `RollingRestart`        | Restarts every storage node of the cluster, one batch after another.        | Every node has been restarted.     | [Rolling Restart](rolling-restart.md)                                  |
-| `CancelTask`            | Cancels one task of the control plane.                                      | The task is no longer running.     | [Canceling a Task](#canceling-a-task)                                  |
-| `SwitchWriteProtection` | Moves an upgraded cluster from v1 to v2 distrib write protection.           | The cluster reports `V2`.          | [Switching Write Protection](#switching-write-protection)              |
+| Action                  | Effect                                                                                                                   | Completes when                     | Page                                                                   |
+|-------------------------|--------------------------------------------------------------------------------------------------------------------------|------------------------------------|------------------------------------------------------------------------|
+| `Activate`              | Activates a cluster whose nodes have joined but which is not yet live.                                                   | The cluster is `active`.           | [Activating a Storage Cluster](activating-a-cluster.md)                |
+| `Expand`                | Builds a logical volume store for every online node that has none. A growth never needs it.                              | The cluster is `active`.           | [Expanding a Storage Cluster](../scaling/expanding-storage-cluster.md) |
+| `Shutdown`              | Shuts the whole cluster down.                                                                                            | The cluster is no longer `active`. | [Shutting Down a Storage Cluster](shutting-down-a-cluster.md)          |
+| `Start`                 | Starts a previously shut down cluster.                                                                                   | The cluster is `active`.           | [Starting a Storage Cluster](starting-a-cluster.md)                    |
+| `Restart`               | Runs a shutdown followed by a start.                                                                                     | The cluster is `active`.           | [Restarting a Storage Cluster](restarting-a-cluster.md)                |
+| `RollingRestart`        | Restarts every storage node of the cluster, one batch after another.                                                     | Every node has been restarted.     | [Rolling Restart](rolling-restart.md)                                  |
+| `CancelTask`            | Cancels one task of the control plane.                                                                                   | The task is no longer running.     | [Canceling a Task](#canceling-a-task)                                  |
+| `GrowDevices`           | Grows every Linux block device of the cluster by the smallest growth of its LUN, after the LUNs were grown on the array. | The cluster is `active`.           | [Operating on Storage Arrays](storage-arrays.md#growing-the-luns)      |
+| `SwitchWriteProtection` | Moves an upgraded cluster from v1 to v2 distrib write protection.                                                        | The cluster reports `V2`.          | [Switching Write Protection](#switching-write-protection)              |
 
 Any other value is rejected by the CRD schema.
 
@@ -67,12 +72,12 @@ cluster is already in the state the call would produce, for example, a `Start` o
 This makes an operation safe to resume after a restart of the operator, and it makes a request against a cluster that
 is already in the target state succeed at once.
 
-| Action                                                  | Steps                                                                                                                  |
-|---------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `Activate`, `Expand`, `Shutdown`, `Start`, `CancelTask` | `Requesting` → `Awaiting`                                                                                              |
-| `Restart`                                               | `ShuttingDown` → `Starting`                                                                                            |
-| `RollingRestart`                                        | Per batch: `CheckingPeers` → `ShuttingDownNode` → [`RefreshingPod` → `AwaitingPod`] → `RestartingNode` → `Rebalancing` |
-| `SwitchWriteProtection`                                 | `CheckingPeers` → `Switching`                                                                                          |
+| Action                                                                 | Steps                                                                                                                  |
+|------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `Activate`, `Expand`, `Shutdown`, `Start`, `CancelTask`, `GrowDevices` | `Requesting` → `Awaiting`                                                                                              |
+| `Restart`                                                              | `ShuttingDown` → `Starting`                                                                                            |
+| `RollingRestart`                                                       | Per batch: `CheckingPeers` → `ShuttingDownNode` → [`RefreshingPod` → `AwaitingPod`] → `RestartingNode` → `Rebalancing` |
+| `SwitchWriteProtection`                                                | `CheckingPeers` → `Switching`                                                                                          |
 
 A request that the control plane refuses with a transient error is retried, and the reason is written to
 `status.message`. The operation fails when a step outlives its deadline.
@@ -80,6 +85,7 @@ A request that the control plane refuses with a transient error is retried, and 
 | Step                           | Deadline   |
 |--------------------------------|------------|
 | `Requesting`                   | 2 minutes  |
+| `Requesting` of `GrowDevices`  | 30 minutes |
 | `Awaiting`                     | 30 minutes |
 | `ShuttingDown`, `Starting`     | 30 minutes |
 | `CheckingPeers`                | 2 hours    |
@@ -178,8 +184,7 @@ The operation holds in `CheckingPeers` until every node of the cluster that is n
 asks the control plane for the switch once, and succeeds when the cluster reports `V2`. The switch restarts nothing:
 the control plane moves every online node at runtime and records v2 for the others, which pick it up at their next
 restart. A cluster already on `V2` succeeds without a call. When the control plane refuses the switch because a node
-rejected it, the cluster stays on v1, and the request is made again after a few minutes until the step's deadline. On
-a stretched cluster the operation runs on the leader site, like the other cluster-wide actions.
+rejected it, the cluster stays on v1, and the request is made again after a few minutes until the step's deadline.
 
 The operation can be aborted in `CheckingPeers`. Once it is `Switching`, the switch may already have reached the
 nodes, and the webhook refuses deleting the operation.

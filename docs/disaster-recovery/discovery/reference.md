@@ -3,6 +3,10 @@ title: "Reference"
 description: "Reference of discovery: graphs, bundles with their phases, DR configuration settings, discovery runs, request annotations, and the allowed label keys."
 weight: 10283
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 All kinds are in the API group `dr.simplyblock.io/v1alpha1` on the hub.
 
@@ -167,9 +171,9 @@ configured. `open-pr` is refused without a GitOps target, and `reject` applies o
 
 A bundle and a LabelRequest may only set or remove these labels. Anything else is refused by dr-hub and by dr-agent.
 
-| Object                                  | Label keys                                                                 |
-|-----------------------------------------|----------------------------------------------------------------------------|
-| StorageClass                            | `simplyblock.io/replicated`, `simplyblock.io/dr`, `simplyblock.io/stretch` |
-| Node                                    | `topology.kubernetes.io/zone`, `topology.kubernetes.io/region`             |
-| PersistentVolumeClaim                   | `app`, `storage.simplyblock.io/consistency-group`                          |
-| VirtualMachine, Deployment, StatefulSet | `app`, `dr.simplyblock.io/tier` (on the object and its pod template)       |
+| Object                                  | Label keys                                                           |
+|-----------------------------------------|----------------------------------------------------------------------|
+| StorageClass                            | `simplyblock.io/replicated`, `simplyblock.io/dr`                     |
+| Node                                    | `topology.kubernetes.io/zone`, `topology.kubernetes.io/region`       |
+| PersistentVolumeClaim                   | `app`, `storage.simplyblock.io/consistency-group`                    |
+| VirtualMachine, Deployment, StatefulSet | `app`, `dr.simplyblock.io/tier` (on the object and its pod template) |

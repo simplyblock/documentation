@@ -3,6 +3,10 @@ title: "Array Plug-ins"
 description: "Reference of the simplyblock array plug-ins for Unified DataStores: supported arrays, protocols, LUN sizes, login fields, and plug-in options."
 weight: 20170
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 {{experimental}}
 

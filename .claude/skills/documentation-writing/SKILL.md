@@ -2,6 +2,10 @@
 name: documentation-writing
 description: Write or edit pages of the simplyblock documentation below docs/ or snippets/. Use when a page is created, rewritten, or extended, when existing text is brought into the house style, and when a quality gate reports a finding that has to be fixed. Covers the voice, the reference style, the spelling of names, American English, the Oxford comma, and the mkdocs structure the gates enforce.
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 # Writing simplyblock documentation
 

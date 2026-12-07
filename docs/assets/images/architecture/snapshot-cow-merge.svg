@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t">
 <title id="t">Lifecycle of a page copy on one device: the snapshot and the volume share a physical page, new writes go to a new physical page, and after the snapshot is deleted a merge folds the volume's data back into one physical page</title>
 <defs>

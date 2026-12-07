@@ -3,6 +3,10 @@ title: "Control Plane"
 description: "Control Plane: Symptom: FoundationDB error. All services that rely upon the FoundationDB key-value storage are offline or refuse to start."
 weight: 30100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 ## FoundationDB Error
 

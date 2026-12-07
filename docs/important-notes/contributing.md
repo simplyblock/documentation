@@ -3,6 +3,10 @@ title: "Contributing"
 description: "Contributing: Simplyblock's documentation is publicly available, and contributions from the community to improve clarity, fix errors, and enhance it are welcome."
 weight: 20600
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 # Contributing to Simplyblock Documentation
 

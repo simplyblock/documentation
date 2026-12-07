@@ -3,6 +3,10 @@ title: "Usage"
 description: "Use simplyblock volumes on Kubernetes through the simplyblock CSI driver: StorageClasses, provisioning, QoS, encryption, placement, snapshots, clones, and expansion."
 weight: 30000
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock integrates with Kubernetes through its Container Storage Interface (CSI) driver, enabling dynamic
 provisioning and management of high-performance logical volumes directly from Kubernetes workloads. The driver is

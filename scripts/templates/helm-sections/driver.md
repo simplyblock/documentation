@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 ## CSI Driver
 
 The `driver` block is copied into `SimplyblockDriver/simplyblock`. From it, the CSI node and controller plugins, their

@@ -3,6 +3,10 @@ title: "Migration From VMware Live Site Recovery"
 description: "Import the protection groups and recovery plans of VMware Live Site Recovery (SRM) and propose them for the VMs migrated to KubeVirt, for approval."
 weight: 10285
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A VMware Live Site Recovery setup consists of protection groups, recovery plans with priorities and dependencies,
 startup settings, network mappings, and IP customization. An SRM import turns that setup into a

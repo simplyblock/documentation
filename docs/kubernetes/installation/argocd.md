@@ -3,6 +3,10 @@ title: "Argo CD"
 description: "Deploy simplyblock with Argo CD: the Application for the operator chart, the approved storage plane, and the values that differ from Helm."
 weight: 30350
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock is deployed with Argo CD from one `Application` that installs the Helm chart, which brings up the
 operator, the control plane, and the CSI driver. The storage plane is not synced from Git: a discovery run writes it

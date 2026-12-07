@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Check that product names, projects and acronyms are spelled the way their owners spell them.
 
 "Kubernetes" is never "kubernetes", "OpenShift" is never "Openshift" and NVMe is

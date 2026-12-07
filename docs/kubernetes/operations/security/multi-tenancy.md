@@ -3,6 +3,10 @@ title: "Multi-Tenancy"
 description: "Isolate tenants on Kubernetes with one StorageCluster per namespace, StoragePools as tenancy units, and the RBAC aggregate roles."
 weight: 10720
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock is designed to support secure and efficient multi-tenancy, enabling multiple independent tenants to share
 the same physical infrastructure without compromising data isolation, performance guarantees, or security. On

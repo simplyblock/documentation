@@ -3,6 +3,10 @@ title: "Device Health"
 description: "Slow-device detection and SMART health checks of the Simplyblock Operator, recorded on each StorageDevice and reported as alerts."
 weight: 10625
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage device rarely fails all at once. A drive that wears out, or whose host storage degrades, usually keeps
 answering I/O for a long time before it stops, so the control plane never marks it unavailable. In the meantime, it

@@ -3,6 +3,10 @@ title: Kubernetes CSI
 description: "Kubernetes CSI: Controller Plugin runs as a StatefulSet and manages volume provisioning and deletion. Node Plugin runs as a DaemonSet and handles volume attachment and mounts."
 weight: 30300
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock CSI integrates Kubernetes volume lifecycle operations (provision, attach, mount, unmount, delete) with the
 simplyblock storage backend.

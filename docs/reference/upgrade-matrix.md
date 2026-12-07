@@ -3,6 +3,10 @@ title: "Upgrade Matrix"
 description: "Upgrade Matrix: Simplyblock supports in-place upgrades of existing clusters. However, not all versions can be upgraded straight to the latest versions."
 weight: 20150
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock supports in-place upgrades of existing clusters. However, not all versions can be upgraded straight to
 the latest versions. Hence, some upgrades may include multiple steps.

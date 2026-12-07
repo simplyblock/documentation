@@ -3,6 +3,10 @@ title: "NVMe over Fabrics Security"
 description: "NVMe-oF security in simplyblock provides host access control, DH-HMAC-CHAP authentication, and TLS/PSK encryption for NVMe-oF connections."
 weight: 30200
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock supports NVMe-oF transport security to protect data in transit and restrict access to storage subsystems.
 Security is enabled at a storage pool level. Turning it on for a storage pool applies to all volume created in that

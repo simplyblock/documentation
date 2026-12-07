@@ -3,6 +3,10 @@ title: "Deploying Edge Clusters"
 description: "Deploy a simplyblock edge cluster with one or two nodes: prepare the hub, install the operator in the managed profile, and approve the draft."
 weight: 30250
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 An edge cluster is deployed with the same resources as any storage cluster. This page covers only the steps that
 differ for edge clusters. The edge-specific requirements are noted in
@@ -108,11 +112,14 @@ spec:
     enableControlPlaneNodes: true
     # Linux block devices instead of NVMe devices:
     # enableLogicalBlockDevices: true
-    # forceJournalDevice: true
+    # enableJournalDevice: true
 ```
 
-With Linux block devices, `forceJournalDevice` lets the run dedicate one of several equal devices to the journal. The discovery proposes whole disks only. Partitions of a disk shared with the operating system are selected
-explicitly, as described in [Linux Block Devices](../../architecture/concepts/linux-block-devices.md#partitions).
+With Linux block devices, every device of a node carries a journal partition by default, and `enableJournalDevice`
+has the run dedicate one whole disk of each worker to the journal instead. The discovery proposes whole disks. With
+`blockDeviceUnit: Partitions`, it proposes partitions instead, one of each disk, for disks that are shared with the
+operating system, as described in
+[Linux Block Devices](../../architecture/concepts/linux-block-devices.md#partitions).
 
 ## Draft for a One-Node Edge Cluster
 

@@ -1,3 +1,8 @@
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 ## Observability
 
 The `controlplane.observability` block installs the optional logging, metrics, and dashboard stack: Graylog, Grafana,

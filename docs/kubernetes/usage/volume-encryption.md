@@ -3,6 +3,10 @@ title: "Volume Encryption"
 description: "Encrypt simplyblock logical volumes at rest using the AES_XTS crypto bdev. Keys are managed by the cluster and can optionally be offloaded to an external KMS."
 weight: 40000
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock supports encryption of logical volumes at rest, ensuring that sensitive data remains protected across the
 distributed storage cluster. Internally, simplyblock uses the industry-proven

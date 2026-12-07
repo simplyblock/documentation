@@ -3,6 +3,10 @@ title: "Deploying a Unified DataStore"
 description: "Deploy a simplyblock Unified DataStore on Kubernetes: state the storage array before discovery, review the draft, and let the operator provision the LUNs."
 weight: 30110
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 {{experimental}}
 

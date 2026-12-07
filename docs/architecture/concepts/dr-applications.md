@@ -3,6 +3,10 @@ title: "DR Applications"
 description: "A protected application binds workloads and volumes to a protection plan as a discovered or managed application, with tiers, hooks, probes, and path readiness."
 weight: 30910
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A protected application is the unit that simplyblock Disaster Recovery (DR) replicates, fails over, relocates, and
 tests. It binds a set of Kubernetes objects and their persistent volumes to a protection plan, names the site it runs

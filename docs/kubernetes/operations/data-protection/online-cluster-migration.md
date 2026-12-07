@@ -3,6 +3,10 @@ title: "Online Cluster Migration"
 description: "Move volumes online from one simplyblock cluster to another with migration plans: forecast, dry run, one volume per node, and a short-freeze cutover."
 weight: 10525
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Online cluster migration moves volumes from one simplyblock storage cluster to another while the workloads that use
 them keep running. It is built on [asynchronous replication](asynchronous-replication.md) in the `migration` mode: the

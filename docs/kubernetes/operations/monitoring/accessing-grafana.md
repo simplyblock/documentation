@@ -3,6 +3,10 @@ title: "Accessing Grafana"
 description: "Enable the Grafana dashboards of a simplyblock control plane on Kubernetes, reach them through a port-forward, and retrieve the admin password."
 weight: 10640
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The observability stack of a local simplyblock control plane includes Prometheus, Grafana, and Graylog. Grafana
 retrieves metric data from Prometheus, including capacity, I/O statistics, and the cluster event log, and it delivers
@@ -13,7 +17,7 @@ value `controlplane.observability.enabled` is `true`, which is not the default.
 
 ```bash title="Enabling the observability stack"
 helm upgrade simplyblock-operator simplyblock/simplyblock-operator \
-  -n simplyblock --reuse-values \
+  -n simplyblock --reset-then-reuse-values \
   --set controlplane.observability.enabled=true
 ```
 

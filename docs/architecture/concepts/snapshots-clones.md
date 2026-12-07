@@ -3,6 +3,10 @@ title: "Snapshots and Clones"
 description: "Simplyblock snapshots capture a volume instantly with copy-on-write, and clones turn any snapshot into a writable volume without copying data."
 weight: 30500
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Snapshots and clones both capture the state of a volume at a point in time. A snapshot is a read-only record of that
 state, used for protection and recovery. A clone is a new, writable volume that starts from a snapshot.

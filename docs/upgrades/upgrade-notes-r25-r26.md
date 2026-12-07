@@ -3,6 +3,10 @@ title: K8s Upgrade With Maintenance Window Upgrade (R25 to R26)
 description: "Maintenance-window procedure to upgrade a Kubernetes cluster from the R25 Helm charts to the R26 Simplyblock Operator, from node shutdown to workload restart."
 weight: 20000
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 This is the maintenance-window procedure only (Steps 1–11). It assumes **Phase 1** (R25.x cluster deployed)
 and **Phase 2** (pre-upgrade data, snapshots, clones, and captured baseline state) are complete, and is followed by

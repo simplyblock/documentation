@@ -3,6 +3,10 @@ title: "Cluster Health"
 description: "Check the health of a simplyblock cluster on Kubernetes through the ControlPlane, StorageCluster, StorageNode, and StorageDevice status, and with the CLI."
 weight: 10610
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock cluster consists of the control plane and the storage nodes of the storage plane, working together to
 deliver a resilient, distributed storage platform. On Kubernetes, the Simplyblock Operator mirrors the state of both

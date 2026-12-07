@@ -3,6 +3,10 @@ title: "Planned Failover"
 description: "Move an application to its DR site without data loss with a Relocate recovery action: pre-checks, final sync, phases, rollback, hooks, and the report."
 weight: 10420
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A planned failover moves a healthy application from its current site to the DR site while both sites are available.
 In simplyblock DR, it is a `RecoveryAction` of kind `Relocate` along a forward DR path. A final sync of the volumes

@@ -3,6 +3,10 @@ title: "Removing"
 description: "Remove simplyblock-backed volumes through the Kubernetes lifecycle, and clean up retained PersistentVolumes and their logical volumes."
 weight: 40400
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock-managed logical volume which is connected to a Kubernetes PersistentVolumeClaim is targeted to Kubernetes'
 automatic lifecycle management. Therefore, if the PVC is removed, the logical volume is removed as well.

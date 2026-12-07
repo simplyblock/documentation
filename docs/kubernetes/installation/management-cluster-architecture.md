@@ -3,6 +3,10 @@ title: "Control Plane Cluster Architecture"
 description: "The simplyblock control plane on Kubernetes: the ControlPlane resource with its two sources, the installed components, and FoundationDB redundancy."
 weight: 29900
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock uses a **two-tier model**: a **control plane** holds all state, exposes the Management API, runs health
 checks, collects metrics, and executes administrative tasks, while one or more **storage clusters** run the storage
@@ -47,6 +51,14 @@ spec:
 
 The `local` member also accepts `replicas` for the management API (default 2), `resources`, `tolerations`,
 `nodeSelector`, and `foundationDB.storageClassName` and `foundationDB.resources`.
+
+`foundationDB.nodeSelector` and `foundationDB.tolerations` place the FoundationDB processes apart from the rest of the
+control plane and replace `nodeSelector` and `tolerations` for them. Adding a storage node reboots its worker, so two
+workers that run FoundationDB are never added as storage nodes at the same time. In large deployments, FoundationDB is
+therefore placed on nodes that are not storage workers, for example, infrastructure nodes, see
+[Parallel Storage Node Addition](../operations/scaling/parallel-node-addition.md#pinning-foundationdb-to-dedicated-workers).
+The selector has to match at least `foundationDB.replicas` nodes, because the node is the fault domain of the
+database.
 
 ## Architecture Diagram
 

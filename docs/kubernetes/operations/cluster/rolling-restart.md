@@ -3,6 +3,10 @@ title: "Rolling Restart"
 description: "Restart every storage node of a simplyblock cluster with a RollingRestart operation, one node or one failure domain at a time, optionally replacing the storage-node pods."
 weight: 10120
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A rolling restart restarts every backend storage node of a cluster in batches, and waits for the cluster to finish
 rebalancing before it moves on to the next batch. A batch is one storage node, or, on a cluster with failure domains,

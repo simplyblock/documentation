@@ -3,6 +3,10 @@ title: "Logical Volumes"
 description: "Logical volumes in simplyblock are thin-provisioned virtual NVMe devices, carved from a storage pool and spread across all devices of a storage cluster."
 weight: 30100
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A logical volume (LV) is a virtual NVMe device that simplyblock carves out of a storage pool. To a host, it looks
 like a local NVMe drive. Its data, however, is spread across all devices of all storage nodes in the cluster, and it

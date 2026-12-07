@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 simplyblock GmbH
+# SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+
 """Abuse and cost protection: per-IP rate limit, daily budget, Turnstile."""
 
 from __future__ import annotations

@@ -3,6 +3,10 @@ title: "Distributed File Storage"
 description: "How simplyblock provides shared file storage: pNFS separates file metadata from file data, so many nodes read and write one filesystem directly over NVMe/TCP."
 weight: 30240
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock logical volume is a block device. A block device carries a filesystem that only one host may mount at a
 time, which is enough for most databases and stateful services but not for workloads that share files between many

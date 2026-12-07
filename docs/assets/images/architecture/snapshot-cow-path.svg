@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
+
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t">
 <title id="t">Copy-on-write after a snapshot: the logical volume store offloads the cluster copy through the striped volume to the back storage, which records it as a page copy without moving data</title>
 <defs>

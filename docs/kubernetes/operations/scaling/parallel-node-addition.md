@@ -3,6 +3,10 @@ title: "Parallel Storage Node Addition"
 description: "How the Simplyblock Operator adds storage nodes in parallel within a node-provisioning budget, while workers that host FoundationDB are added one at a time."
 weight: 10320
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 When a deployment document creates storage nodes on several workers, the Simplyblock Operator can add them
 concurrently rather than one after another. This significantly reduces the provisioning time of large deployments and
@@ -78,6 +82,10 @@ kubectl get storagecluster simplyblock-cluster -n simplyblock \
 A node that waits for a slot emits an `AwaitingSlot` event, which names how many slots are in flight and which
 workers hold them. Waiting workers go first in the order of their names, so a worker that is told to wait is not
 overtaken by one that arrived later. `AwaitingSlot` has a deadline of four hours.
+
+On a cluster with failure domains, a free slot goes first to a waiting worker of the domain with the fewest hosts. The
+control plane refuses a node addition that leaves the host counts of two domains more than one apart, and this order
+keeps every addition within that rule. Names decide only between workers of equally small domains.
 
 ```bash title="Checking which nodes wait for a slot"
 kubectl get events -n simplyblock \

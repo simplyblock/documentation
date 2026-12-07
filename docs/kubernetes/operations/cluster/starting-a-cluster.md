@@ -3,6 +3,10 @@ title: "Starting a Storage Cluster"
 description: "Bring a suspended simplyblock storage cluster on Kubernetes back into service with a Start operation, and follow the rebalancing that may follow it."
 weight: 10116
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A start brings a suspended storage cluster back into service. The Simplyblock Operator calls the start of the control
 plane and waits until the cluster reports the backend status `active`.

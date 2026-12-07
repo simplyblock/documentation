@@ -3,6 +3,10 @@ title: "Test Failover"
 description: "Run a test failover with a TestBubble: clone replicated volumes on the target site, restore in isolation, validate, report, and tear down."
 weight: 10310
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A `TestBubble` recovers one protected application, or every application of a recovery plan, along a DR path that
 declares `Test`. It recovers onto the path's target site into renamed, isolated namespaces, then validates the
@@ -210,12 +214,6 @@ The test reports `Unsupported` rather than risk a false pass or a connection to 
 Teardown deletes every object the test created on the target site, including the bubble namespaces, then waits until
 nothing remains. It then checks that production and replication did not change. Finished tests are
 retained and pruned together with reports, as described in [Monitoring](../operations/monitoring.md#reports).
-
-## Sync Applications
-
-A test of a sync application runs the bubble on the stretch cluster, in the target zone. The clones come from the
-storage's newest replicated snapshots of that zone, the objects from a Velero backup of the application's namespaces
-that dr-agent takes at the start of the test, and the bubble's workloads are pinned to the target zone.
 
 !!! info "Coming soon"
     - **Hosted-cluster test mode:** Tests inside a hosted cluster with mirrored test networks, MAC address

@@ -3,6 +3,10 @@ title: "Relocation"
 description: "Restart-based relocation of whole workloads between sites with simplyblock DR, and the online migration of volumes between clusters and nodes."
 weight: 30930
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Relocation moves a running workload to another location. Simplyblock distinguishes three kinds of relocation. A DR
 relocation moves entire applications between Kubernetes clusters and restarts them on the target site. An online

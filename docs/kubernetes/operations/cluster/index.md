@@ -3,6 +3,10 @@ title: "Cluster"
 description: "Operate a simplyblock storage cluster on Kubernetes: request cluster operations, restart it node by node, upgrade it, and set its data placement."
 weight: 10100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A storage cluster is described by its `StorageCluster` resource and operated through `StorageClusterOps` resources.
 Each `StorageClusterOps` names the cluster, carries one action, and is driven to completion by the

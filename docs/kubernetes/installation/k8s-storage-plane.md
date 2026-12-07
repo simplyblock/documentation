@@ -3,6 +3,10 @@ title: "Create a Storage Cluster"
 description: "Create a simplyblock storage cluster: discover workers and devices, review and approve the ClusterDeploymentConfig, and provision a first volume."
 weight: 30100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 With the [Simplyblock Operator](k8s-control-plane.md) installed and the control plane `Available`, the next step is
 to bring up a storage cluster. A storage cluster is described by a single `ClusterDeploymentConfig` (CDC) document.
@@ -139,17 +143,52 @@ A run scans one class of device. The PCI filters select NVMe, which is the defau
 `enableLogicalBlockDevices`. A filter for the class the run is not scanning is refused rather than ignored, so a
 narrowed run is never silently un-narrowed.
 
-| Field                             | Class | Purpose                                                     |
-|-----------------------------------|-------|-------------------------------------------------------------|
-| `pcieAllowList`, `pcieDenyList`   | NVMe  | Select or exclude devices by PCI address.                   |
-| `pcieModel`                       | NVMe  | Select by model string.                                     |
-| `enableLogicalBlockDevices`       | Block | Scans Linux block devices instead of NVMe.                  |
-| `blockAllowList`, `blockDenyList` | Block | Select or exclude devices by path, for example, `/dev/sdb`. |
-| `driveSizeRange`                  | Both  | For example, `1T-4T`.                                       |
-| `enablePartitionedDevices`        | Block | Includes devices that already carry a partition table.      |
+| Field                             | Class | Purpose                                                                  |
+|-----------------------------------|-------|--------------------------------------------------------------------------|
+| `pcieAllowList`, `pcieDenyList`   | NVMe  | Select or exclude devices by PCI address.                                |
+| `pcieModel`                       | NVMe  | Select by model string.                                                  |
+| `enableLogicalBlockDevices`       | Block | Scans Linux block devices instead of NVMe.                               |
+| `blockAllowList`, `blockDenyList` | Block | Select or exclude devices by path, for example, `/dev/sdb`.              |
+| `blockDeviceUnit`                 | Block | `Disks` (default) or `Partitions`: what the run proposes.                |
+| `driveSizeRange`                  | Both  | For example, `1T-4T`.                                                    |
+| `enablePartitionedDevices`        | Both  | Includes a disk that carries a stale partition table and takes it whole. |
 
-`enablePartitionedDevices` works with Linux block devices only, not in an NVMe setup. The Helm value
-`discovery.enablePartitionedDevices` therefore only takes effect together with `discovery.enableLogicalBlockDevices`.
+A run with `enableLogicalBlockDevices` proposes either whole disks or partitions, never both, as set by
+`blockDeviceUnit` (Helm value `discovery.blockDeviceUnit`). The field is refused in an NVMe run, which takes every
+device whole.
+
+| `blockDeviceUnit` | Devices proposed by a run with `enableLogicalBlockDevices`                       |
+|-------------------|----------------------------------------------------------------------------------|
+| `Disks` or unset  | Whole disks, and no partition. A disk that carries a partition table is refused. |
+| `Partitions`      | Partitions, and no whole disk: one empty partition of each disk, the largest.    |
+
+`enablePartitionedDevices` includes a disk whose only problem is a stale partition table, and the disk is taken
+whole. It applies to an NVMe run and to a run of whole disks, and has no effect with `blockDeviceUnit: Partitions`.
+The Helm value `discovery.enablePartitionedDevices` is on by default for an NVMe run and off for a run with
+`enableLogicalBlockDevices`.
+
+A device that carries only what an earlier simplyblock cluster left on it is proposed again by either setting,
+without wiping. A device that a running process holds open, such as a device of a running storage node, is never
+proposed.
+
+!!! warning "Changed default for block-device runs"
+    In earlier versions, a run with `enableLogicalBlockDevices` proposed empty partitions and whole disks together,
+    and the Helm chart set `enablePartitionedDevices` for every run. A run now proposes whole disks only, unless
+    `blockDeviceUnit` is set to `Partitions` in the Helm value `discovery.blockDeviceUnit` or in
+    `spec.discover.blockDeviceUnit` of the OperatorOps object. A values file that does not set the key is
+    affected after `helm upgrade`. Configurations that are already approved and running clusters are not changed.
+
+    A whole disk for the journal beside partitions requires the control plane image of the same release as the
+    operator. Older control plane images do not support that selection.
+
+
+The journal is requested with `spec.discover.enableJournalDevice` (Helm value `discovery.enableJournalDevice`). Set
+to `true`, the run dedicates one device of each worker to the journal and sets `enableJournalDevice` in the draft.
+With partitions, that device is one whole disk per worker, proposed beside the partitions, which must not be larger
+than the smallest of them. Set to `false`, no device is dedicated. When it is not set, an NVMe run dedicates a
+device only where every worker has exactly one device smaller than its others, and a run with
+`enableLogicalBlockDevices` dedicates none. When one worker has no device for the journal, none is dedicated in the
+whole cluster, and the draft names that worker.
 All settings that depend on the device class are listed in
 [Settings by Device Class](../../architecture/concepts/linux-block-devices.md#settings-by-device-class).
 
@@ -174,7 +213,7 @@ spec:
   approved: false
   environment: K3s
   cluster:
-    name: discovered-initial-discovery-cluster
+    name: discovered-initial-discovery-1f3a9c2e-cluster
     enableDriveFormat: true
     maxSubsystemCount: 30
     minHugePagesSize: 16G
@@ -239,14 +278,14 @@ and which of them can change later are explained in [Cluster Deployment Options]
 
 | Field                                                         | Value                               | Purpose                                                                                                                                                                                  |
 |---------------------------------------------------------------|-------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `name`                                                        | Required, at most 63 characters     | Name of the `StorageCluster`. Discovery proposes `<draft name>-cluster`.                                                                                                                 |
-| `maxSubsystemCount`                                           | Required, 10 to 500                 | NVMe subsystems the cluster serves.                                                                                                                                                      |
-| `vcpuCount`                                                   | Required, at least 4                | vCPUs per storage node. Discovery proposes 10% of a socket, at least 5, see [vCPU Count](#vcpu-count).                                                                                   |
+| `name`                                                        | Required, at most 63 characters     | Name of the `StorageCluster`. Discovery proposes `<draft name>-<id>-cluster`, see below.                                                                                                 |
+| `maxSubsystemCount`                                           | Required, 10 to 500                 | NVMe subsystems each storage node serves.                                                                                                                                                |
+| `vcpuCount`                                                   | Required, at least 4                | vCPUs per worker, split across its storage nodes. Discovery proposes 10% of a socket, at least 5, see [vCPU Count](#vcpu-count).                                                         |
 | `minHugePagesSize`                                            | For example, `16G`                  | Minimum huge page memory per storage node.                                                                                                                                               |
 | `stripe`                                                      | `dataChunks` and `parityChunks`     | The [erasure coding scheme](../../deployment-preparation/erasure-coding-scheme.md). Allowed: 1+0, 1+1, 2+1, 4+1, 1+2, 2+2, 4+2.                                                          |
 | `fabricType`                                                  | For example, `tcp`                  | The NVMe-oF transport.                                                                                                                                                                   |
 | `enableDriveFormat`                                           | Off                                 | Formats every listed device. **Destructive.**                                                                                                                                            |
-| `enableJournalDevice`                                         | Off                                 | Dedicates each worker's smallest NVMe device to the journal manager.                                                                                                                     |
+| `enableJournalDevice`                                         | Off                                 | Dedicates each storage node's smallest device to the journal manager.                                                                                                                    |
 | `socketsToUse`, `nodesPerSocket`                              | Up to 16 sockets, 1 to 8 nodes each | How many storage nodes run per worker. Empty `socketsToUse` means socket 0 only.                                                                                                         |
 | `nodeProvisioningBudget`                                      | At least 1                          | How many workers are provisioned in parallel, see [Parallel Storage Node Addition](../operations/scaling/parallel-node-addition.md).                                                     |
 | `enableChecksumValidation`, `enableAtomicity4K`               | Off                                 | Data integrity. `enableAtomicity4K` requires checksum validation.                                                                                                                        |
@@ -257,10 +296,16 @@ and which of them can change later are explained in [Cluster Deployment Options]
 | `ports`                                                       | —                                   | Overrides the NVMe-oF, RPC, and node-agent ports.                                                                                                                                        |
 | `tolerations`, `containerResources`, `initContainerResources` | —                                   | Placement and sizing of the storage node workload.                                                                                                                                       |
 
+In the proposed name, `<id>` is the first eight hexadecimal characters of the UID of the `kube-system` namespace. It
+identifies the Kubernetes cluster, so two Kubernetes clusters that share a control plane never propose the same
+cluster name.
+
 ### vCPU Count
 
-`vcpuCount` is the number of vCPUs every storage node of the cluster dedicates to the data plane. The value is the same
-for all storage nodes of a cluster, and it is fixed when the cluster is created.
+`vcpuCount` is the number of vCPUs every worker of the cluster dedicates to the data plane. The count is split evenly
+across the sockets in `socketsToUse` and then across the storage nodes of each socket, so a worker with two sockets
+in use and a `vcpuCount` of 16 runs two storage nodes with 8 vCPUs each. The value is the same for all workers of a
+cluster, and it is fixed when the cluster is created.
 
 When the deployment document states no `vcpuCount`, discovery proposes one from the smallest worker it found:
 
@@ -313,9 +358,15 @@ Each group carries:
 | `mgmtInterface`, `dataInterfaces` | The management and data network interfaces, up to 32 data interfaces. `dataInterfaces` only with `spdkOnHostNetwork`.              |
 | `devices`                         | Either `nvme` (PCI addresses) or `block` (for example, `/dev/sdb`), up to 128 each. Every group of a node set uses the same class. |
 | `failureDomain`                   | The failure domain of all workers in the group, see [below](#failure-domains).                                                     |
-| `spdkSystemMemory`                | Huge page memory for the storage nodes of this group, for example, `8G`.                                                           |
+| `spdkSystemMemory`                | Ordinary (non-huge-page) memory of the SPDK container on this group's nodes, for example, `8G`, see below.                         |
 | `reservedSystemCPU`               | CPUs reserved for the host, for example, `0,1` or `0-3`.                                                                           |
 | `journalManager`                  | Journal copy count and per-device share.                                                                                           |
+
+`spdkSystemMemory` sets the SPDK container's memory request and limit, which is separate from its huge pages.
+Unset, the control plane computes 2 GiB plus 0.7 GiB per TiB of the node's raw device capacity. When the node is
+added, a stated value replaces the computed one rather than adding to it, so a value below it starves SPDK. A restart
+of the storage node computes the value again from the capacity. Huge pages are sized from
+`vcpuCount` and `maxSubsystemCount`, with `minHugePagesSize` as the lower bound.
 
 Workers or devices that should not become part of the cluster, for example, a boot disk, are removed from the draft
 before approving.
@@ -326,9 +377,10 @@ set above the limit is refused with `MemberTooLarge`.
 ### Storage Array LUNs
 
 On a [storage array](../../architecture/concepts/storage-arrays.md), the devices are the LUNs of each worker, listed
-under `devices.block`. Block devices require `enableJournalDevice`, which dedicates the smallest LUN of each worker
-to the journal. A discovery run with `enableLogicalBlockDevices` and `forceJournalDevice` drafts the document, or it
-is written by hand.
+under `devices.block`. By default, every LUN of a storage node is partitioned into a journal partition and a data
+partition when the node is configured, so a single LUN per worker is enough and every LUN carries data. With
+`enableJournalDevice`, the smallest LUN of each storage node is dedicated to the journal instead, and no LUN is
+partitioned. A discovery run with `enableLogicalBlockDevices` drafts the document, or it is written by hand.
 
 Every worker has its own LUNs with their own WWNs, so the persistent device paths differ per worker. Each worker
 then gets a group of its own:
@@ -343,7 +395,6 @@ spec:
   approved: false
   cluster:
     name: array-cluster
-    enableJournalDevice: true
     vcpuCount: 8
     minHugePagesSize: 8G
     stripe:
@@ -356,19 +407,17 @@ spec:
           workers: [worker-01]
           devices:
             block:
-              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a01   # journal LUN, the smallest
-              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a02   # data LUN
+              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a01   # journal and data partitions
         - name: worker-02
           workers: [worker-02]
           devices:
             block:
               - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a11
-              - /dev/disk/by-id/wwn-0x600a098038304331395d4f4a2d2f4a12
         # ... one group per worker, at least six workers for 4+1
 ```
 
 The LUN layout, the erasure coding scheme, and the multipathing requirements are described in
-[Storage Arrays](../../deployment-preparation/storage-arrays.md).
+[Storage Arrays: Pass-Through Mode](../../architecture/concepts/storage-arrays.md).
 
 In a [Unified DataStore](unified-datastore.md), the LUNs are created and presented by simplyblock itself while the
 storage nodes are added, so they are not listed in the deployment document. The array is stated in the discovery run
@@ -538,8 +587,9 @@ The expansion creates the following resources:
   DaemonSet, and its devices appear as `StorageDevice` resources.
 - **`StorageClusterOps` `<cluster>-activate`:** Raised once all storage nodes are `Online`.
 
-With a cluster named `production` in the namespace `simplyblock`, the default pool is `production-default` and the
-StorageClass is `simplyblock-simplyblock-production`.
+The StorageClass name does not repeat a leading `simplyblock` of the namespace or the cluster name. With a cluster named
+`production` in the namespace `simplyblock`, the default pool is `production-default` and the StorageClass is
+`simplyblock-production`.
 
 The `ClusterDeploymentConfig` is no longer needed after it reaches `Expanded` and can be deleted.
 
@@ -735,7 +785,7 @@ spec:
   resources:
     requests:
       storage: 10Gi
-  storageClassName: simplyblock-simplyblock-production
+  storageClassName: simplyblock-production
 ```
 
 ```bash title="Create the PVC"
@@ -744,8 +794,8 @@ kubectl get pvc simplyblock-test-pvc
 ```
 
 ```plain title="Example output of PVC status"
-NAME                    STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS                         AGE
-simplyblock-test-pvc    Pending                                       simplyblock-simplyblock-production   5s
+NAME                    STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS             AGE
+simplyblock-test-pvc    Pending                                       simplyblock-production   5s
 ```
 
 Since provisioning is asynchronous, the PVC status is initially `Pending`. The StorageClass uses
@@ -787,8 +837,8 @@ kubectl get pvc simplyblock-test-pvc
 ```
 
 ```plain title="Example output of PVC status"
-NAME                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS                         AGE
-simplyblock-test-pvc    Bound    pvc-3f2a1c9e-84b1-4d2e-9f3a-1234abcd5678   10Gi       RWO            simplyblock-simplyblock-production   30s
+NAME                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS             AGE
+simplyblock-test-pvc    Bound    pvc-3f2a1c9e-84b1-4d2e-9f3a-1234abcd5678   10Gi       RWO            simplyblock-production   30s
 ```
 
 It is now possible to access the data written to the volume when the pod started up.

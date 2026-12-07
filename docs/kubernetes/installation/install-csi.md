@@ -3,6 +3,10 @@ title: "Connecting to an External Control Plane"
 description: "Use the managed profile of the Simplyblock Operator to consume simplyblock storage from a control plane outside the Kubernetes cluster."
 weight: 30200
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 The simplyblock CSI driver is deployed and managed by the Simplyblock Operator through the `SimplyblockDriver`
 resource. The separate CSI Helm chart used by earlier releases is replaced by the operator chart. For a Kubernetes
@@ -83,7 +87,9 @@ endpoint must meet two conditions:
 - **Its certificate is trusted by the consumer cluster.** The Management API's own certificate names only its
   in-cluster Service, so the exposed endpoint serves a certificate for its external hostname. With the installation
   below, the CSI driver verifies that certificate against the system trust store of its image, so a publicly
-  trusted certificate is required.
+  trusted certificate is required. A storage cluster declared in `spec.remoteClusters` can instead name the private
+  CA that signs the certificate, as described in
+  [Remote Storage Clusters With a Private CA](#remote-storage-clusters-with-a-private-ca).
 - **It satisfies the Management API's mutual TLS, when that is on.** With `tls.mutual_enabled` set on the storage
   cluster, which is the default, the Management API accepts only clients that present a certificate issued by the
   storage cluster's CA. The exposing component then connects to it with such a client certificate, as described below.
@@ -111,9 +117,10 @@ consumer cluster                          storage cluster
                                                                cert
 ```
 
-- **Hop 1, from the consumer cluster to the ingress:** ordinary HTTPS. The ingress presents its publicly trusted
-  certificate, and the consumer cluster presents none. The consumer cluster authenticates to the Management API with
-  the storage cluster's cluster secret, which the CSI driver sends with every request and the ingress passes on.
+- **Hop 1, from the consumer cluster to the ingress:** ordinary HTTPS. The ingress presents its certificate, which
+  is publicly trusted or signed by the CA named in `caBundleSecretRef`, and the consumer cluster presents none. The
+  consumer cluster authenticates to the Management API with the storage cluster's cluster secret, which the CSI
+  driver sends with every request and the ingress passes on.
 - **Hop 2, from the ingress to the Management API:** HTTPS with mutual TLS. The ingress presents the client
   certificate below, and verifies the Management API against the storage cluster's CA.
 
@@ -314,9 +321,165 @@ control plane runs. A storage cluster whose storage nodes run in this Kubernetes
 `ClusterDeploymentConfig`, exactly as described in [Create a Storage Cluster](k8s-storage-plane.md).
 
 For every `StorageCluster`, the operator writes the cluster ID, the endpoint, and the cluster secret into the Secret
-`simplyblock-csi-secret-v2`, which the CSI driver reads. A consumer cluster that only uses a remote storage cluster
-has no `StorageCluster`, and the Secret is written from the Helm values described in
-[Installing With the Managed Profile](#installing-with-the-managed-profile).
+`simplyblock-csi-secret-v2`, which the CSI driver reads. A `ReplicationPair` toward a cluster on another site's control
+plane adds that cluster with the endpoint of its control plane, marked as a peer, see
+[Replicating to a Cluster on Another Control Plane](../operations/data-protection/asynchronous-replication.md#replicating-to-a-cluster-on-another-control-plane). A consumer cluster that only uses a remote storage cluster
+has no `StorageCluster`. Its storage clusters are declared in `spec.remoteClusters` on the `SimplyblockDriver`, as
+described in [Declaring Remote Storage Clusters](#declaring-remote-storage-clusters), or written from the Helm
+values described in [Installing With the Managed Profile](#installing-with-the-managed-profile).
+
+## Declaring Remote Storage Clusters
+
+A storage cluster whose Management API runs outside the Kubernetes cluster is declared in `spec.remoteClusters` on
+the `SimplyblockDriver`. The operator writes one entry per item into `simplyblock-csi-secret-v2`, each with its own
+endpoint, and reports per cluster whether the Management API accepts the cluster secret. This works the same for a
+Helm and an OperatorHub installation, and it is the only way for an OperatorHub installation, which has no chart
+values. Several storage clusters behind different Management APIs can be listed.
+
+The cluster secret of each storage cluster is kept in an ordinary Secret in the operator's namespace, under the key
+`cluster_secret`. Such a Secret can be managed by External Secrets or Sealed Secrets:
+
+```yaml title="Credentials of a remote storage cluster (eu-west-creds.yaml)"
+apiVersion: v1
+kind: Secret
+metadata:
+  name: eu-west-creds
+  namespace: simplyblock
+stringData:
+  cluster_secret: <CLUSTER-SECRET>
+```
+
+```yaml title="SimplyblockDriver with two remote storage clusters (excerpt)"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: SimplyblockDriver
+metadata:
+  name: simplyblock
+  namespace: simplyblock
+spec:
+  driverName: csi.simplyblock.io
+  remoteClusters:
+    - clusterID: 7c1e5b0a-2f4d-4c8e-9a61-0d3b5e7f1a22
+      endpoint: https://storage-api-eu.example.com
+      credentialsSecretRef:
+        name: eu-west-creds
+    - clusterID: 3f9a2d11-8b7c-4e05-b2d4-6a1c9e0f4b37
+      endpoint: https://storage-api-us.example.com
+      credentialsSecretRef:
+        name: us-east-creds
+```
+
+| Field                  | Description                                                                                                                                                                                                       |
+|------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `clusterID`            | The storage cluster's UUID. Each one can be listed only once.                                                                                                                                                     |
+| `endpoint`             | The base URL of the Management API, `http` or `https`.                                                                                                                                                            |
+| `credentialsSecretRef` | A Secret in the operator's namespace that holds the cluster secret under the key `cluster_secret`.                                                                                                                |
+| `caBundleSecretRef`    | Optional. A Secret in the operator's namespace that holds the PEM CA bundle for the endpoint under the key `ca.crt`. See [Remote Storage Clusters With a Private CA](#remote-storage-clusters-with-a-private-ca). |
+
+Without `caBundleSecretRef`, an HTTPS endpoint must present a certificate from a publicly trusted CA, which is
+verified against the system trust store. The CSI driver uses the system trust store only with its own TLS turned off
+(`spec.tls.enableTLS: false`), as in [Installing With the Managed Profile](#installing-with-the-managed-profile). The
+TLS mode is driver-wide: with TLS on, the CSI driver connects to every endpoint over HTTPS, and a storage cluster
+served over plain HTTP cannot be used. An endpoint whose certificate a private CA signs is declared with
+`caBundleSecretRef`, as described in
+[Remote Storage Clusters With a Private CA](#remote-storage-clusters-with-a-private-ca). The driver's TLS mode does
+not apply to such a cluster.
+
+Each cluster is checked when the `SimplyblockDriver` or a referenced Secret changes, and every two minutes:
+
+```bash title="Checking the remote storage clusters"
+kubectl -n simplyblock get simplyblockdriver simplyblock
+kubectl -n simplyblock get simplyblockdriver simplyblock \
+  -o jsonpath='{range .status.remoteClusters[*]}{.clusterID}{"\t"}{.state}{"\t"}{.message}{"\n"}{end}'
+```
+
+The columns `REMOTECLUSTERS` and `CONNECTED` count the listed clusters and those that are `Connected`. The state of
+each cluster is in `status.remoteClusters`:
+
+| State                | Meaning                                                                                                             | Entry in the CSI Secret |
+|----------------------|---------------------------------------------------------------------------------------------------------------------|-------------------------|
+| `Connected`          | The Management API accepted the cluster secret.                                                                     | Written                 |
+| `Unreachable`        | The Management API did not answer.                                                                                  | Written                 |
+| `Unauthorized`       | The Management API refused the cluster secret.                                                                      | Written                 |
+| `CredentialsMissing` | The Secret or its `cluster_secret` key does not exist, or the CA bundle Secret holds no certificate under `ca.crt`. | Not written             |
+| `Conflict`           | A local `StorageCluster` already manages this cluster ID. The local entry stays in use.                             | Not written             |
+
+An unreachable or unauthorized cluster still has its entry written, so a transient outage does not remove it, and it does not
+change the phase of the `SimplyblockDriver`. Every change of state is recorded as an event on the
+`SimplyblockDriver` (`RemoteClusterConnected`, `RemoteClusterUnreachable`, `RemoteClusterUnauthorized`,
+`RemoteClusterCredentialsMissing`, or `RemoteClusterConflict`).
+
+A rotated cluster secret is written into the CSI Secret within one reconcile of the changed Secret. The CSI driver
+reads the CSI Secret from a mounted volume, so a new or changed entry takes up to about a minute to reach it, and
+the first provisioning attempts on a just-added cluster fail and are retried.
+
+Removing an item from `spec.remoteClusters` removes its entry, and deleting the `SimplyblockDriver` removes the
+entries of every listed cluster. An entry is removed even while volumes on that cluster still exist. The volumes keep
+their data, but they cannot be provisioned, expanded, or deleted through the CSI driver, and a
+`RemoteClusterRemovedWithVolumes` warning event names them. Such a cluster is retired by adding the item back,
+deleting its claims, and removing the item again.
+
+!!! warning
+    Entries written into `simplyblock-csi-secret-v2` by hand are not kept. On a cluster with a local
+    `StorageCluster`, the next sync of that `StorageCluster` removes every entry that is neither local nor listed in
+    `spec.remoteClusters`. Remote storage clusters are declared in `spec.remoteClusters` instead.
+
+### Remote Storage Clusters With a Private CA
+
+A Management API whose certificate a private CA signs, for example, an ingress certificate issued by an internal
+cert-manager issuer, is declared with `caBundleSecretRef`. It names a Secret in the operator's namespace that holds
+the PEM CA bundle under the key `ca.crt`, the key cert-manager writes. The Secret is
+created from the certificate of the CA that signs the ingress certificate:
+
+```bash title="CA bundle of a remote storage cluster"
+kubectl -n simplyblock create secret generic eu-west-ca --from-file=ca.crt=eu-west-ca.pem
+```
+
+```yaml title="SimplyblockDriver with a remote storage cluster behind a private CA (excerpt)"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: SimplyblockDriver
+metadata:
+  name: simplyblock
+  namespace: simplyblock
+spec:
+  driverName: csi.simplyblock.io
+  remoteClusters:
+    - clusterID: 7c1e5b0a-2f4d-4c8e-9a61-0d3b5e7f1a22
+      endpoint: https://storage-api-eu.example.com
+      credentialsSecretRef:
+        name: eu-west-creds
+      caBundleSecretRef:
+        name: eu-west-ca
+```
+
+The following rules apply:
+
+- **HTTPS endpoints:** the bundle verifies an `https://` endpoint. An `http://` endpoint has no certificate to verify,
+  so the bundle has no effect on it.
+- **Only this bundle is trusted:** the operator and the CSI driver (controller plugin, node plugin, and MDS proxy)
+  verify the endpoint's certificate against this bundle alone. Neither the system trust store nor the CA of the local
+  control plane is used for this cluster, and the driver's `spec.tls` settings do not apply to it. The endpoint is
+  used as written.
+- **No client certificate:** no client certificate is presented to the endpoint. A Management API that requires
+  mutual TLS cannot be reached directly. Instead, an ingress or gateway in front of it terminates the TLS connection
+  and presents the client certificate to the Management API, as described in
+  [Presenting a Client Certificate to the Management API](#presenting-a-client-certificate-to-the-management-api).
+
+The bundle is copied into the cluster's entry in `simplyblock-csi-secret-v2`. If the Secret does not exist, or it
+holds no PEM certificate under `ca.crt`, the cluster is reported as `CredentialsMissing` with the reason in
+`status.remoteClusters[].message`, and the event `RemoteClusterCredentialsMissing` is recorded. No entry is written for
+the cluster. An entry written before, with a previous bundle, is kept, so a broken update does not remove a working
+cluster.
+
+A CA bundle is rotated by updating its Secret. The operator rewrites the cluster's entry, and the CSI plugins use the
+new bundle once the kubelet has synced the CSI Secret into their volume, usually after one to two minutes. The plugins
+are not restarted. To rotate a CA without an interruption, the bundle first contains the old and the new CA
+certificate, the endpoint then switches to a certificate from the new CA, and the old CA certificate is removed last:
+
+```bash title="CA bundle with the old and the new CA"
+cat eu-west-ca.pem eu-west-ca-new.pem > eu-west-ca-bundle.pem
+kubectl -n simplyblock create secret generic eu-west-ca --from-file=ca.crt=eu-west-ca-bundle.pem \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
 
 ## Multi-Cluster Storage Classes
 

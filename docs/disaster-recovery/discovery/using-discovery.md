@@ -3,6 +3,10 @@ title: "Using Discovery"
 description: "Run discovery, read the graph and candidates of a site, review a bundle, approve it through a pull request or in the Control Center, and roll it back."
 weight: 10282
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Discovery is used from the Control Center (**Disaster Recovery → Discovery** and **Disaster Recovery → Proposals**)
 or with `kubectl` on the hub. Graphs are cluster-scoped. Bundles live in the Ramen operations namespace

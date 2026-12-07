@@ -3,6 +3,10 @@ title: "Simplyblock Architecture"
 description: "The simplyblock architecture: Simplyblock Operator, control plane, CSI driver, and a distributed storage plane with separate front storage and back storage."
 weight: 20100
 ---
+<!--
+  SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 Simplyblock is a cloud-native, distributed storage platform for Kubernetes. It pools the block devices of many
 storage nodes into one storage cluster: local NVMe devices, other local SSDs and disks, or the LUNs of a storage

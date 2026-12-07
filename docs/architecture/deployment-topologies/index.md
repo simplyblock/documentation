@@ -3,6 +3,10 @@ title: "Deployment Topologies"
 description: "How simplyblock places its control plane, operator, and storage nodes: local or hub-based management combined with HCI, disaggregated, or hybrid storage."
 weight: 20250
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 A simplyblock deployment is described by two independent decisions. The first decides where the control plane and
 the Simplyblock Operator run, which defines the management scope and the blast radius of a management failure. The
@@ -24,7 +28,8 @@ and a large datacenter cluster can run disaggregated storage with its own local 
 
 ## Control Plane and Operator Placement
 
-- **Local:** Every Kubernetes cluster runs its own control plane and Simplyblock Operator.
+- **Local:** Every Kubernetes cluster runs its own control plane and Simplyblock Operator. Two sites that replicate
+  to each other each run their own, and the replication crosses the two control planes.
 - **Hub:** A hub (management) cluster runs the control plane centrally, and the managed clusters only run the
   Simplyblock Operator in the `managed` profile, the CSI driver, and the storage nodes.
 

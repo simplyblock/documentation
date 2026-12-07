@@ -3,6 +3,10 @@ title: "OpenShift"
 description: "Install simplyblock on OpenShift through OperatorHub: SCC grants, the subscription, the control plane, the storage cluster, and the CSI driver."
 weight: 40100
 ---
+<!--
+  SPDX-FileCopyrightText: 2026 simplyblock GmbH
+  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+-->
 
 On OpenShift, simplyblock is installed through OperatorHub. The operator is subscribed to once, and everything else
 is created from custom resources: the `ControlPlane`, the `SimplyblockDriver`, a discovery run, and the
@@ -11,7 +15,8 @@ missing, installed by the operator itself.
 
 OpenShift differs from other Kubernetes distributions in three ways that matter here: the privileged Security Context
 Constraint (SCC) has to be granted to the namespace explicitly, it ships its own snapshot controller, and the storage
-nodes apply their host configuration through MachineConfig objects.
+nodes receive their kubelet settings through a KubeletConfig that the Machine Config Operator rolls out, as described
+in [OpenShift Environment](#openshift-environment).
 
 !!! info
     In OpenShift deployments, not all worker nodes must host storage components.
@@ -173,7 +178,8 @@ oc -n simplyblock get simplyblockdriver
 The storage cluster moves through `Creating`, `Provisioning`, and `Activating` to `Online`. Each storage node goes
 from `Provisioning` to `Online`, and the driver becomes `Ready` once its node and controller plugins run. The nodes
 come up one after another, so several minutes are to be expected. The expansion creates a storage pool and a
-StorageClass for it, named `simplyblock-<namespace>-<cluster>`, from which volumes are provisioned.
+StorageClass for it, from which volumes are provisioned. The class is named `simplyblock-<namespace>-<cluster>`
+without repeating a leading `simplyblock`, so in the `simplyblock` namespace it is `simplyblock-<cluster>`.
 
 ## Prerequisite Add-ons
 
@@ -233,9 +239,6 @@ operator installs it and creates the issuer chain the control plane's certificat
 root, the certificate authority, the `simplyblock-certificate-authority-issuer` ClusterIssuer, and the client
 certificate the operator itself presents. An existing `simplyblock-certificate-authority-issuer` is left as it is.
 
-cert-manager is the provider for an OperatorHub installation. The OpenShift service CA (`provider: OpenShift`)
-provides one-way TLS only, and it relies on objects that only the Helm chart creates.
-
 TLS cannot be changed once the `ControlPlane` exists. For details, see [Securing the Control Plane](security.md).
 
 ## Air-Gapped Installation
@@ -266,6 +269,23 @@ mirror:
     - name: quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
     - name: quay.io/simplyblock-io/local-path-provisioner:v0.0.30
     - name: quay.io/simplyblock-io/busybox:1.37.0
+    - name: quay.io/simplyblock-io/spdkcsi:v26.4.0-beta6
+    - name: quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta6
+    - name: quay.io/simplyblock-io/numa-resource-plugin:v1.0.0
+    - name: quay.io/simplyblock-io/csi-provisioner:v5.1.0
+    - name: quay.io/simplyblock-io/csi-attacher:v4.7.0
+    - name: quay.io/simplyblock-io/csi-snapshotter:v8.2.0
+    - name: quay.io/simplyblock-io/csi-snapshotter:v8.4.0
+    - name: quay.io/simplyblock-io/csi-snapshotter:v8.7.0
+    - name: quay.io/simplyblock-io/csi-external-health-monitor-controller:v0.14.0
+    - name: quay.io/simplyblock-io/csi-node-driver-registrar:v2.12.0
+    - name: quay.io/simplyblock-io/csi-resizer:v1.14.0
+    - name: quay.io/simplyblock-io/csi-addons-k8s-sidecar:v0.15.0
+    - name: quay.io/simplyblock-io/kubectl:1.34.1
+    - name: quay.io/simplyblock-io/alpine:3.20
+    - name: quay.io/simplyblock-io/alpine-tools:3.21.3
+    - name: quay.io/simplyblock-io/ubuntu:22.04
+    - name: quay.io/simplyblock-io/talosctl:v1.14.3
 ```
 
 The NUMA resource plugin image is set per release. The exact reference is the value of `SB_NUMA_PLUGIN_IMAGE` in
@@ -276,15 +296,19 @@ oc get csv -n simplyblock -l operators.coreos.com/simplyblock-operator.simplyblo
   -o jsonpath='{.items[0].spec.install.spec.deployments[0].spec.template.spec.containers[0].env[?(@.name=="SB_NUMA_PLUGIN_IMAGE")].value}'
 ```
 
+The `kubectl`, `alpine`, `alpine-tools`, and
+`ubuntu` images run the jobs that prepare a worker for a storage node.
+The `talosctl` image is needed only on Talos.
+
 The add-on images are needed only for the add-ons the operator installs. The snapshot controller is never
 installed on OpenShift, cert-manager is installed only where the cluster runs none, and the prometheus-operator
-images are needed unless `installPrometheusOperator` is `false`.
+images are needed unless `installPrometheusOperator` is `false`. Prometheus stores the control plane's metrics, such
+as capacity and I/O statistics, and is always installed, even when `enableMonitoring` is `false`.
 
-The operator pulls every one of these images by digest, except the FoundationDB monitor image, to which the
-FoundationDB operator appends the version tag, and the FoundationDB exporter image, which is pulled by tag. On
-OpenShift, the ImageDigestMirrorSet generated by `oc-mirror` therefore covers all of them once they are mirrored, and
-the two tag-pulled images need ImageTagMirrorSet entries for `quay.io/simplyblock-io/fdb-kubernetes-monitor` and
-`quay.io/simplyblock-io/foundationdb-exporter`.
+The FoundationDB monitor, the FoundationDB exporter, the rebalancer, the NUMA resource plugin, the CSI images, the
+worker preparation images (`kubectl`, `alpine`, `alpine-tools`, `ubuntu`) and `talosctl` are pulled by tag
+and need ImageTagMirrorSet entries. All other images are pulled by digest and are covered by the
+ImageDigestMirrorSet generated by `oc-mirror`.
 
 Without mirror sets, the operator rewrites the registry of every image it deploys, keeping each image's path, tag,
 and digest, when `SB_IMAGE_MIRROR_REGISTRY` is set in its environment:
@@ -331,12 +355,36 @@ spec:
             nvme: ["0000:01:00.0", "0000:02:00.0"]
 ```
 
+The excerpt uses `br-ex`, the OVS bridge of the OpenShift node network, as management and data interface. This suits
+an evaluation. A production cluster names a dedicated storage NIC in `dataInterfaces`, because the
+[network requirements](../../deployment-preparation/network.md#storage-traffic) rule out a software-defined switch on
+the storage path.
+
 With `environment: OpenShift`, the expansion sets the `openshift` block, `enableCpuTopology`, and
-`enableKubeletConfiguration` on `StorageCluster.spec.storageNodes`. Adding a storage node creates a
-MachineConfigPool of its own, `storage-<cluster>`, and moves the node into it. A node belongs to exactly one custom
-pool, so whatever machine configuration its previous pool carried is lost unless that pool's role is named in
-`spec.storageNodes.openshift.machineConfigPool` for the new one to select as well. It defaults to `worker`, the role
-every pool already selects, which makes it a no-op for a fleet whose workers are ordinary workers.
+`enableKubeletConfiguration` on `StorageCluster.spec.storageNodes`. The first storage node that is added creates a
+MachineConfigPool for the cluster, `storage-<uuid6>`, and every added worker is moved into it. In these names,
+`<uuid6>` stands for the first six characters of the StorageCluster's `status.uuid`.
+
+The pool comes with the MachineConfig `storage-mc-<uuid6>` and the KubeletConfig `storage-kubelet-<uuid6>`. The
+MachineConfig is empty and only gives the pool a role of its own. The host change is the KubeletConfig, which sets
+`cpuManagerPolicy: static`, `topologyManagerPolicy: single-numa-node`, and `reservedSystemCPUs` from the group's
+`reservedSystemCPU` (default `0,1`). A worker reboots once, when the Machine Config Operator rolls it onto the pool's
+configuration. Huge pages are not part of that configuration: the node agent reserves them at runtime through sysfs
+and restarts the kubelet when its huge page capacity changed, without a reboot.
+
+A node belongs to exactly one custom pool, so whatever machine configuration its previous pool carried is lost unless
+that pool's role is named in `spec.storageNodes.openshift.machineConfigPool` for the new one to select as well. It
+defaults to `worker`, the role every pool already selects, which makes it a no-op for a fleet whose workers are
+ordinary workers. Naming the role carries over the MachineConfigs of that role, not the pool membership. The worker is
+removed only from other pools whose names start with `storage-`. A custom pool of another name that still selects the
+worker, for example, through a `node-role.kubernetes.io/<role>` label, has to stop selecting it, by a changed
+`nodeSelector` or a removed label. Otherwise, the worker is selected by two custom pools, and the Machine Config
+Operator stops updating it.
+
+The pool's `maxUnavailable` limits how many storage workers reboot at once. The pool is created with the cluster's
+node provisioning budget (`spec.storageNodes.nodeProvisioningBudget`), so that the first reboots of a cluster without
+data run in parallel. Activation narrows it to the cluster's fault tolerance, at least 1. A later KubeletConfig change
+therefore never reboots more storage workers at once than the cluster can lose.
 
 ### Workers Updated at Once
 
@@ -385,8 +433,8 @@ stay cordoned, with their drain blocked, until their domain's turn comes.
 
 ### Machine Configuration of a Failed Deployment
 
-The pool `storage-<cluster>` is named after the first six characters of the cluster's UUID. It comes with the
-MachineConfig `storage-mc-<cluster>` and the KubeletConfig `storage-kubelet-<cluster>`. When a deployment is removed
+The pool `storage-<uuid6>`, the MachineConfig `storage-mc-<uuid6>`, and the KubeletConfig `storage-kubelet-<uuid6>`
+are named after the first six characters of the cluster's UUID. When a deployment is removed
 (see [Cleaning Up a Failed Deployment](k8s-storage-plane.md#cleaning-up-a-failed-deployment)), with either the
 resource cleanup or the full cleanup, these stay behind. A
 node still selected by an old pool cannot join the pool of the next deployment, because a node belongs to at most one
@@ -466,7 +514,7 @@ NIC the workers have. There are two ways to resolve this:
   workers. Discovery then includes the nodes on its own.
 - Carry the data traffic over the OpenShift node network instead. Every group of the draft then names `br-ex` as
   its data interface, the workers included. Storage traffic then shares the network of the cluster's management and
-  pod traffic.
+  pod traffic. `br-ex` is an OVS bridge, so this way is meant for evaluation and test clusters, not for production.
 
 For the second way, the draft is edited before it is approved. The workers' group is switched to `br-ex`, and a
 group is added for the control-plane nodes with the devices discovery reported for them:
@@ -503,13 +551,13 @@ spec:
 `enableJournalDevice` dedicates the smallest NVMe device of every storage node in the cluster to the journal. It
 applies to all nodes, workers and control-plane nodes alike, costs one device of capacity per node, and cannot be
 changed once the cluster exists. The journal device is listed in the group's `devices` with the other devices. In
-discovery, `spec.discover.forceJournalDevice` (Helm value `discovery.forceJournalDevice`) asks for the same where
+discovery, `spec.discover.enableJournalDevice` (Helm value `discovery.enableJournalDevice`) asks for the same where
 the smallest device is not unique. It only acts on the nodes the run includes.
 
 ### Machine Configuration of Control-Plane Nodes
 
-Control-plane nodes cannot leave the `master` MachineConfigPool, so they are not moved into `storage-<cluster>`.
-The operator instead creates the KubeletConfig `storage-kubelet-<cluster>-master`, which selects the `master` pool.
+Control-plane nodes cannot leave the `master` MachineConfigPool, so they are not moved into `storage-<uuid6>`.
+The operator instead creates the KubeletConfig `storage-kubelet-<uuid6>-master`, which selects the `master` pool.
 It applies to every node of that pool, including control-plane nodes that host no storage node. The
 MachineConfig Operator applies it by draining and rebooting the control-plane nodes one at a time, so the API server
 is briefly less redundant while the pool updates:
@@ -551,11 +599,5 @@ on them.
 The operator can also be installed with the Helm chart. With Helm, the SCC commands in
 [Prerequisites](#prerequisites) apply unchanged, and the instructions to [install the
 operator](k8s-control-plane.md) and to [create a storage cluster](k8s-storage-plane.md) are followed as on any other
-Kubernetes distribution. The chart supports the OpenShift service CA as a TLS provider:
-
-```bash title="Installing the operator with Helm and the OpenShift service CA"
-helm install simplyblock-operator simplyblock/simplyblock-operator \
-    --namespace simplyblock \
-    --set tls.provider=openshift \
-    --set tls.mutual_enabled=false
-```
+Kubernetes distribution, including TLS, which requires cert-manager the same way it does everywhere else. See
+[Securing the Control Plane](security.md).
