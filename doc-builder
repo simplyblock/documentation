@@ -56,6 +56,20 @@ function ensure_docker_image() {
   exit 1
 }
 
+# Runs git with GH_TOKEN as the GitHub credentials, if set, so private
+# repositories can be cloned and pulled. The token is passed as a per-command
+# HTTP header and is never written to the cloned repository's configuration.
+# Without GH_TOKEN, git falls back to the local credential setup.
+function git_auth() {
+  if [[ "${GH_TOKEN}" ]]; then
+    local basic
+    basic="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+    git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${basic}" "$@"
+  else
+    git "$@"
+  fi
+}
+
 function update_repository() {
   local name="$1"
   local url="$2"
@@ -64,7 +78,7 @@ function update_repository() {
 
   if [ ! -d "${dir}" ]; then
     echo "Cloning ${name} repository..."
-    git clone "${url}" "${dir}"
+    git_auth clone "${url}" "${dir}"
 
     if [ -f "${lock}" ]; then
       local ref="$(cat "${lock}")"
@@ -77,7 +91,7 @@ function update_repository() {
     echo "Updating ${name} repository..."
     pushd "${dir}"
     git reset --hard
-    git pull -f
+    git_auth pull -f
     popd
   fi
 }
