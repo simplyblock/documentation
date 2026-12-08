@@ -651,3 +651,23 @@ The operator can also be installed with the Helm chart. With Helm, the SCC comma
 operator](k8s-control-plane.md) and to [create a storage cluster](k8s-storage-plane.md) are followed as on any other
 Kubernetes distribution, including TLS, which requires cert-manager the same way it does everywhere else. See
 [Securing the Control Plane](security.md).
+
+OpenShift ships its own snapshot controller, but the chart installs one as well unless `snapshotcontroller.create`
+is `false`. Two controllers then act on the same `VolumeSnapshot` objects, so the chart is installed with it turned
+off:
+
+```bash title="Install the operator on OpenShift with Helm"
+helm install simplyblock-operator simplyblock/simplyblock-operator \
+  --namespace simplyblock \
+  --set snapshotcontroller.create=false
+```
+
+The other values are set as described in [Install Simplyblock Operator](k8s-control-plane.md).
+
+A release installed without that value runs the chart's controller as `simplyblock-snapshot-controller` in
+`kube-system`. A `helm upgrade` with `--set snapshotcontroller.create=false` removes its RBAC, but not the Deployment,
+which carries `helm.sh/resource-policy: keep`, so the Deployment is deleted by hand:
+
+```bash title="Remove the chart's snapshot controller after the upgrade"
+oc delete deployment simplyblock-snapshot-controller -n kube-system
+```
