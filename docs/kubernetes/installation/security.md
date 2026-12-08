@@ -25,12 +25,12 @@ TLS and mutual TLS are **enabled by default**. The settings are made with the `t
 chart copies them into the `tls` block of the `ControlPlane` resource (`spec.source.local.tls`) and of the
 `SimplyblockDriver` resource (`spec.tls`):
 
-| Helm value                                | Default        | Resource field    |
-|-------------------------------------------|----------------|-------------------|
-| `tls.enabled`                             | `true`         | `enableTLS`       |
-| `tls.mutual_enabled`                      | `true`         | `enableMutualTLS` |
-| `tls.cert-manager.cluster-issuer`         | `selfsigned`   |                   |
-| `tls.cert-manager.createSelfSignedIssuer` | `true`         |                   |
+| Helm value                                | Default      | Resource field    |
+|-------------------------------------------|--------------|-------------------|
+| `tls.enabled`                             | `true`       | `enableTLS`       |
+| `tls.mutual_enabled`                      | `true`       | `enableMutualTLS` |
+| `tls.cert-manager.cluster-issuer`         | `selfsigned` |                   |
+| `tls.cert-manager.createSelfSignedIssuer` | `true`       |                   |
 
 [cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is the only certificate issuer the chart
 supports. The chart refuses to render if TLS is enabled but the cluster does not serve `cert-manager.io/v1`. A cluster
