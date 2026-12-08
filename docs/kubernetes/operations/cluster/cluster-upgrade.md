@@ -107,6 +107,26 @@ GitOps controller that renders the chart without hooks, and for anyone who wants
 `simplyblock-upgrade` tool of the target release runs Steps 1 and 2, and Steps 4 to 7 as a single command. Every
 step also has a plain `kubectl` or `helm` form.
 
+### Getting the Upgrade Tool
+
+The tool is published as the image `quay.io/simplyblock-io/simplyblock-upgrade`, tagged with the release it upgrades
+to, and the binary is copied out of it. In an air-gapped environment, the image is read from the mirror registry
+instead of `quay.io`.
+
+```bash title="Copying the upgrade tool of the target release out of its image"
+oc image extract quay.io/simplyblock-io/simplyblock-upgrade:<version> --path /simplyblock-upgrade:. --confirm
+chmod +x simplyblock-upgrade
+```
+
+```bash title="Copying the upgrade tool out of its image without oc"
+docker create --name simplyblock-upgrade quay.io/simplyblock-io/simplyblock-upgrade:<version>
+docker cp simplyblock-upgrade:/simplyblock-upgrade .
+docker rm simplyblock-upgrade
+```
+
+The tool reaches the cluster the way `kubectl` does, through `KUBECONFIG` or `~/.kube/config`. `--kubeconfig` and
+`--context` choose another.
+
 ### Step 1: Run the Checks
 
 ```bash title="Listing what the upgrade will do"
@@ -164,6 +184,26 @@ Step 4 does. Without it, the default tag of the target chart would apply.
     control plane directly, without the drain and the verification of an `Upgrade` operation, and a chart upgrade that
     states an older image moves it back. The tag is raised in the values only after Step 4, to the version the control
     plane runs by then.
+
+An operator installed with OLM is upgraded through its InstallPlan. With `installPlanApproval: Manual` on the
+Subscription, OLM creates the InstallPlan once its catalog carries the target release and waits for its approval, so
+the operator does not move before Steps 1 and 2. An OLM upgrade does not change the `ControlPlane`, which stays on its
+image until Step 4.
+
+```bash title="Finding the InstallPlan of the target release"
+kubectl get installplan -n simplyblock
+```
+
+```bash title="Approving the InstallPlan"
+kubectl patch installplan <installplan> -n simplyblock --type merge -p '{"spec":{"approved":true}}'
+```
+
+```bash title="Waiting for the new operator"
+kubectl get csv -n simplyblock -w
+```
+
+The operator runs the target release once `simplyblock-operator.v<version>` is `Succeeded` and the previous
+ClusterServiceVersion is gone.
 
 ### Step 4: Upgrade the Control Plane
 
