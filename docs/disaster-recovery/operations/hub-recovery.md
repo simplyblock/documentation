@@ -114,6 +114,9 @@ re-joined. Then each affected application is recovered on the surviving site wit
 [unplanned failover](unplanned-failover.md), usually with an override, because the lost site makes readiness
 `NotReady`.
 
+With a [hub on each site](hub-per-site.md), no hub is restored on a new cluster: the hub of the surviving site is
+activated from the newest bundle in its own site's store instead.
+
 !!! info "Coming soon"
     - **RestoreHub action:** A `RecoveryAction` of kind `RestoreHub` on a running hub. Today, the `dr-restore` tool
       covers the recovery.

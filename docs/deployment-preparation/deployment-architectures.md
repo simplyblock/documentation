@@ -72,29 +72,33 @@ The architecture has the following properties.
 
 Two Kubernetes clusters at two sites each run the full local stack: the Simplyblock Operator, the control plane, the
 CSI driver, and the storage nodes of one storage cluster. The storage cluster of one site replicates its volumes to
-the storage cluster of the other site with simplyblock asynchronous replication, across the two control planes. No
-hub cluster is involved.
+the storage cluster of the other site with simplyblock asynchronous replication, across the two control planes. Each
+site also runs a DR hub inside its own cluster: one hub is active and orchestrates the recovery of the applications,
+and the other is passive. No third cluster is involved.
 
 ![Two sites with a control plane per site and asynchronous replication between them](../assets/images/architecture/deploy-two-sites.svg)
 
 The architecture has the following properties.
 
-- **When to use:** Two sites that protect each other's volumes at the storage level, where the applications are
-  recovered by other means, such as a redeployment through GitOps, and where no third site is available for a hub.
-- **Components:** Two Kubernetes clusters, each with the operator, the control plane, the CSI driver, and one storage
-  cluster. A `ReplicationPair` on the source site names the control plane of the target site as its peer, and the
-  source control plane reaches the target cluster through the peer API of that control plane.
-- **Failure behavior:** The loss of a site takes down only the control plane of that site. The other site keeps
-  serving its own volumes, and its control plane keeps its quorum. The consistency groups of the lost site are failed
-  over on the control plane of the surviving site from the replicated copies it holds, and the data written after
-  the last replicated snapshot is lost. When the lost site returns, its groups are fenced before it replicates again.
+- **When to use:** Two sites that protect each other's applications, without a third site.
+- **Components:** Two Kubernetes clusters, each with the operator, the control plane, the CSI driver, one storage
+  cluster, and a DR hub. A `ReplicationPair` on the source site names the control plane of the target site as its
+  peer, and the source control plane reaches the target cluster through the peer API of that control plane. The
+  active hub writes its state bundles to a store on each site.
+- **Failure behavior:** The loss of a site takes down only the control plane and the hub of that site. The other site
+  keeps serving its own volumes, and its control plane keeps its quorum. When the lost site held the active hub, the
+  hub of the surviving site is activated by order from the newest bundle in its own store. The active hub fails the
+  applications of the lost site over, and their consistency groups are failed over on the control plane of the
+  surviving site from the replicated copies it holds. The data written after the last replicated snapshot is lost.
+  When the lost site returns, it is joined to the active hub, its groups are fenced before it replicates again, and
+  its own hub stays passive.
 - **Replication types:** Storage-level asynchronous replication, declared per volume or per storage class. Backups to
   S3 with the simplyblock [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md)
   resources can be added.
 
-Simplyblock Disaster Recovery adds the orchestration of whole applications on top of this architecture: with a DR
-hub, the same two sites become the sites of an `async` protection plan, see
-[DR Hub with Local Storage](#dr-hub-with-local-storage). The replication across the control planes is described in
+The two sites are the sites of an `async` protection plan, see
+[DR Hub with Local Storage](#dr-hub-with-local-storage). The hubs are installed and operated as described in
+[Hub per Site](../disaster-recovery/operations/hub-per-site.md). The replication across the control planes is described in
 [Replicating to a Cluster on Another Control Plane](../kubernetes/operations/data-protection/asynchronous-replication.md#replicating-to-a-cluster-on-another-control-plane),
 and the placement of the control planes in
 [Control Plane and Operator](../architecture/deployment-topologies/control-plane-and-operator.md#control-plane-per-site).
@@ -235,7 +239,7 @@ The node requirements are listed in
 | One site, one storage tier                                                               | Single Kubernetes cluster, single storage cluster                      |
 | One site, several isolated storage tiers or tenants                                      | Single Kubernetes cluster, multiple storage clusters                   |
 | Protection against loss of the cluster, recovery point of one backup interval acceptable | Single cluster plus simplyblock backups to S3                          |
-| Two sites that protect each other's volumes, no hub cluster                              | Two sites with a control plane per site                                |
+| Two sites that protect each other's applications, no third site                          | Two sites with a control plane per site, a DR hub on each              |
 | Sites in different regions, recovery point of minutes                                    | DR hub with async (separate site clusters, `async`)                    |
 | Recovery from loss of all clusters or ransomware                                         | Add `snapshot-s3` backups to an async plan                             |
 | Many small or edge clusters, central management                                          | Central hub for DR and storage                                         |
