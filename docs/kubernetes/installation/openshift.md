@@ -267,6 +267,7 @@ mirror:
   additionalImages:
     - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7
     - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
+    - name: quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7
     - name: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
     - name: quay.io/simplyblock-io/ultra:26.4.0-beta7
     - name: quay.io/simplyblock-io/fdb-kubernetes-operator:v2.13.0
