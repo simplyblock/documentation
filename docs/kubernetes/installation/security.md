@@ -29,19 +29,16 @@ chart copies them into the `tls` block of the `ControlPlane` resource (`spec.sou
 |-------------------------------------------|----------------|-------------------|
 | `tls.enabled`                             | `true`         | `enableTLS`       |
 | `tls.mutual_enabled`                      | `true`         | `enableMutualTLS` |
-| `tls.provider`                            | `cert-manager` | `provider`        |
 | `tls.cert-manager.cluster-issuer`         | `selfsigned`   |                   |
 | `tls.cert-manager.createSelfSignedIssuer` | `true`         |                   |
 
-[cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is the default certificate provider and the
-only one that supports mutual TLS. On OpenShift, `tls.provider=openshift` issues the serving certificates through the
-OpenShift service CA instead, and requires `tls.mutual_enabled=false`. The chart refuses to render if TLS is enabled
-with the `cert-manager` provider but the cluster does not serve `cert-manager.io/v1`. Outside OpenShift, a cluster
+[cert-manager](https://cert-manager.io/){:target="_blank" rel="noopener"} is the only certificate issuer the chart
+supports. The chart refuses to render if TLS is enabled but the cluster does not serve `cert-manager.io/v1`. A cluster
 without cert-manager runs without TLS, with both `tls.enabled=false` and `tls.mutual_enabled=false`.
 
 ### Prerequisites
 
-- **Cert-manager:** With the `cert-manager` provider, cert-manager must be installed in the cluster.
+- **Cert-manager:** cert-manager must be installed in the cluster.
 - **Issuer:** By default, the chart creates a self-signed `ClusterIssuer` named `selfsigned`. To use an existing
   issuer instead, for example, one backed by an internal corporate certificate authority (CA), set
   `tls.cert-manager.createSelfSignedIssuer=false` and name the issuer in `tls.cert-manager.cluster-issuer`.
