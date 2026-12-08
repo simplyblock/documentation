@@ -9,7 +9,7 @@ weight: 20010
 -->
 
 These notes apply to an upgrade of a Kubernetes deployment from `26.4.0-beta6` (including `26.4.0-beta6.1` and
-`26.4.0-beta6.2`) to the next release. The upgrade itself follows [Upgrading a Cluster](../kubernetes/operations/cluster/cluster-upgrade.md).
+`26.4.0-beta6.2`) to the `26.4.0-beta7` release. The upgrade itself follows [Upgrading a Cluster](../kubernetes/operations/cluster/cluster-upgrade.md).
 This page lists what has to happen besides that sequence, and when. The `simplyblock-upgrade` tool of the target
 release, and the chart's upgrade Jobs, run every step below at its point. By hand, each one is run as described.
 
@@ -30,7 +30,7 @@ connections carry over unchanged.
 
 ### Finish a Pending Device Reweight
 
-`26.4.0-beta6` grew lblk devices unevenly and reweighted them afterward. The next release grows every device of a
+`26.4.0-beta6` grew lblk devices unevenly and reweighted them afterward. The `26.4.0-beta7` release grows every device of a
 cluster by the same factor and no longer finishes a reweight that is still pending, so the new weights would stay
 recorded and never be pushed to every node. A pending reweight is finished on `26.4.0-beta6` before upgrading.
 
@@ -48,7 +48,7 @@ plane, so its check is a warning that names every lblk cluster and asks for this
 ### Remove the Old pNFS Values
 
 The pNFS metadata server no longer keeps its state on a volume the chart sizes, so `driver.pnfs.mds.stateSize` and
-`driver.pnfs.mds.stateStorageClassName` are gone from the chart. The next release still accepts both and ignores them,
+`driver.pnfs.mds.stateStorageClassName` are gone from the chart. The `26.4.0-beta7` release still accepts both and ignores them,
 so a values file carried over does not fail the upgrade, and the release after it refuses them. They are removed from
 every values file now, and the upgrade tool reports them while they are still set.
 
@@ -73,7 +73,7 @@ kubectl get foundationdbcluster -n simplyblock
 ### Remove the Old pNFS Metadata-Server State
 
 With pNFS enabled, `26.4.0-beta6` ran one metadata server per storage cluster, with its state on a claim from a
-derived StorageClass that an admission policy reserved. The next release runs an active metadata server with a
+derived StorageClass that an admission policy reserved. The `26.4.0-beta7` release runs an active metadata server with a
 standby and manages their state itself. It updates the old StatefulSet's pods but cannot change its claim template, so
 the old state is removed and the new operator recreates the metadata server.
 
@@ -102,7 +102,7 @@ kubectl get storageclass,validatingadmissionpolicy,validatingadmissionpolicybind
 ### Switch to v2 Write Protection
 
 A cluster created on `26.4.0-beta6` or earlier runs v1 distrib write protection, and an upgrade leaves it there. Every
-cluster created by the next release starts on v2. The switch moves an upgraded cluster to v2. It runs once every
+cluster created by the `26.4.0-beta7` release starts on v2. The switch moves an upgraded cluster to v2. It runs once every
 storage node is online on the new images, and it restarts nothing: the control plane switches every online node at
 runtime and records v2 for the others.
 
