@@ -158,7 +158,7 @@ controlplane:
     endpoint: https://cp.example.com
     credentialsSecretRef: cp-token
     caBundleSecretRef: cp-ca
-    storageNodeImage: quay.io/simplyblock-io/simplyblock:26.4.0
+    storageNodeImage: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
 prometheus:
   enabled: false
 ```

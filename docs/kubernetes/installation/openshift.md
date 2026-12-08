@@ -262,6 +262,8 @@ mirror:
         - name: simplyblock-operator
           channels:
             - name: alpha
+              minVersion: 26.4.0-beta7
+              maxVersion: 26.4.0-beta7
   additionalImages:
     - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7
     - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
@@ -294,6 +296,10 @@ mirror:
     - name: quay.io/simplyblock-io/kubectl:1.34.1
     - name: quay.io/simplyblock-io/alpine-tools:3.21.3
 ```
+
+`minVersion` and `maxVersion` pin the channel to the release being installed. Without them, `oc-mirror` mirrors every
+bundle in the channel and every image each bundle lists. For an upgrade, `minVersion` is the installed release, so
+the mirrored catalog carries the upgrade path from it to the new release.
 
 The `kubectl` and `alpine-tools` images run the jobs that prepare a worker for a storage node.
 
@@ -359,6 +365,10 @@ The mirror sets are required. `SB_IMAGE_MIRROR_REGISTRY` in the operator's envir
 Prometheus, NUMA resource plugin, and add-on images to another registry. The control plane image, the FoundationDB
 exporter, the CSI driver and its sidecars, the rebalancer, and the images of the storage nodes are pulled from their
 original registry regardless.
+
+Applying a mirror set changes the machine configuration of every node, so the Machine Config Operator drains and
+updates the nodes one at a time in each pool. The mirror sets are therefore applied before the operator is installed,
+while no storage node runs yet.
 
 ## OpenShift Environment
 
