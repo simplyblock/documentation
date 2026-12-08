@@ -234,10 +234,18 @@ Step 4 does. Without it, the default tag of the target chart would apply.
     states an older image moves it back. The tag is raised in the values only after Step 4, to the version the control
     plane runs by then.
 
-An operator installed with OLM is upgraded through its InstallPlan. With `installPlanApproval: Manual` on the
-Subscription, OLM creates the InstallPlan once its catalog carries the target release and waits for its approval, so
-the operator does not move before Steps 1 and 2. An OLM upgrade does not change the `ControlPlane`, which stays on its
-image until Step 4.
+An operator installed with OLM is upgraded through its InstallPlan. This procedure requires `installPlanApproval:
+Manual` on the Subscription: OLM then creates the InstallPlan once its catalog carries the target release and waits
+for its approval, so the operator does not move before Steps 1 and 2. With `Automatic` approval, OLM upgrades the
+operator as soon as the catalog carries the release, before the checks of Step 1 and without Step 2. An OLM upgrade
+does not change the `ControlPlane`, which stays on its image until Step 4.
+
+A Subscription with `Automatic` approval is switched to manual approval before the target release reaches its
+catalog:
+
+```bash title="Switching the Subscription to manual approval"
+kubectl patch subscription simplyblock-operator -n simplyblock --type merge     -p '{"spec":{"installPlanApproval":"Manual"}}'
+```
 
 ```bash title="Finding the InstallPlan of the target release"
 kubectl get installplan -n simplyblock

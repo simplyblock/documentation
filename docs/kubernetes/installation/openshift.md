@@ -72,10 +72,21 @@ spec:
   name: simplyblock-operator
   source: certified-operators
   sourceNamespace: openshift-marketplace
+  installPlanApproval: Manual
 ```
+
+`installPlanApproval: Manual` makes OLM wait for an approval before it installs or upgrades the operator. A release
+upgrade runs its checks and applies its CRDs before the new operator starts, as described in [Cluster
+Upgrade](../operations/cluster/cluster-upgrade.md#upgrading-step-by-step), and only a manual approval holds the operator
+back until then. Without the field, the approval is `Automatic`, and OLM upgrades the operator as soon as the catalog
+carries a new release, without those checks.
+
+With manual approval, the first installation waits for an approval as well:
 
 ```bash title="Subscribing to the operator"
 oc apply -f simplyblock-subscription.yaml
+oc -n simplyblock get installplan
+oc -n simplyblock patch installplan <installplan> --type merge -p '{"spec":{"approved":true}}'
 oc -n simplyblock get csv -w
 ```
 
@@ -328,6 +339,7 @@ spec:
   name: simplyblock-operator
   source: <name of the CatalogSource written by oc-mirror>
   sourceNamespace: openshift-marketplace
+  installPlanApproval: Manual
 ```
 
 ### Image Mirror Sets
