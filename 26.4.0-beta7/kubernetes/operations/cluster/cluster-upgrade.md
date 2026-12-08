@@ -112,19 +112,35 @@ step also has a plain `kubectl` or `helm` form.
 
 ### Getting the Upgrade Tool
 
-The tool is published as the image `quay.io/simplyblock-io/simplyblock-upgrade`, tagged with the release it upgrades
-to, and the binary is copied out of it. In an air-gapped environment, the image is read from the mirror registry
-instead of `quay.io`.
+The tool is attached as a binary to the
+[GitHub release of the Simplyblock Operator](https://github.com/simplyblock/simplyblock-operator/releases){:target="_blank" rel="noopener"} that is
+upgraded to, as `simplyblock-upgrade-<os>-<arch>`. Builds exist for Linux, macOS (`darwin`), FreeBSD, and Windows, each
+for `amd64` and `arm64`. The operator release is tagged with a leading `v`, such as `v26.4.0-beta7`.
 
-```bash title="Copying the upgrade tool of the target release out of its image"
-oc image extract quay.io/simplyblock-io/simplyblock-upgrade:<version> --path /simplyblock-upgrade:. --confirm
+```bash title="Downloading the upgrade tool of the target release"
+VERSION=v26.4.0-beta7
+BINARY=simplyblock-upgrade-linux-amd64
+curl -fLO "https://github.com/simplyblock/simplyblock-operator/releases/download/${VERSION}/${BINARY}"
+curl -fLO "https://github.com/simplyblock/simplyblock-operator/releases/download/${VERSION}/${BINARY}.sha256"
+sha256sum -c "${BINARY}.sha256"
+mv "${BINARY}" simplyblock-upgrade
 chmod +x simplyblock-upgrade
 ```
 
-```bash title="Copying the upgrade tool out of its image without oc"
-docker create --name simplyblock-upgrade quay.io/simplyblock-io/simplyblock-upgrade:<version>
-docker cp simplyblock-upgrade:/simplyblock-upgrade .
-docker rm simplyblock-upgrade
+On Linux, macOS, and FreeBSD, the downloaded binary is not executable until `chmod +x` marks it so. On macOS,
+`shasum -a 256 -c` replaces `sha256sum -c`. In an air-gapped environment, the binary is downloaded on a
+machine with internet access and copied to the machine that runs the upgrade.
+
+The binaries are not signed for macOS or Windows, so a binary downloaded through a browser has to be accepted
+explicitly before it runs. On macOS, Gatekeeper refuses to open it until its quarantine attribute is removed. On
+Windows, SmartScreen blocks it until it is unblocked.
+
+```bash title="Accepting the downloaded upgrade tool on macOS"
+xattr -d com.apple.quarantine simplyblock-upgrade
+```
+
+```powershell title="Accepting the downloaded upgrade tool on Windows"
+Unblock-File .\simplyblock-upgrade-windows-amd64.exe
 ```
 
 The tool reaches the cluster the way `kubectl` does, through `KUBECONFIG` or `~/.kube/config`. `--kubeconfig` and
