@@ -207,7 +207,7 @@ whether they happen.
 ```yaml title="Example of volume migration settings on a StorageCluster"
 spec:
   volumeMigrationSettings:
-    rebalancerImage: quay.io/simplyblock-io/simplyblock-rebalancer:latest
+    rebalancerImage: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
     dataRealignment:
       interval: 10m
       minMoves: 1

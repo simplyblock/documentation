@@ -243,15 +243,27 @@ TLS cannot be changed once the `ControlPlane` exists. For details, see [Securing
 
 ## Air-Gapped Installation
 
-The add-on manifests are built into the operator, so no manifest is downloaded at install time. The images are not:
-`oc-mirror` copies the images the bundle lists (the operator, the control plane, the storage node, and the
-rebalancer) but not the images the operator deploys for the NUMA resource plugin, the control plane, and the
-add-ons. Those are added to the ImageSetConfiguration as additional images. The release images of the operator, the
-rebalancer, the release upgrade tool, the control plane (sbcli), and the storage plane (Ultra) are listed as well, so
-that every image is synchronized in one run. Their tags follow the installed release:
+The add-on manifests are built into the operator, so no manifest is downloaded at install time. The images are
+mirrored with `oc-mirror` in one run, from an ImageSetConfiguration with two parts:
 
-```yaml title="Additional images for an air-gapped installation (ImageSetConfiguration excerpt)"
+- **The operator catalog:** The `operators` block mirrors the `simplyblock-operator` package of Red Hat's certified
+  catalog, which carries the bundle and the images it lists: the operator, the control plane, the storage node, and the
+  rebalancer. The catalog tag is the OpenShift version of the cluster.
+- **Additional images:** The images the operator and the control plane deploy, which the bundle does not list, and the
+  release images by tag. Their tags follow the installed release.
+
+```yaml title="ImageSetConfiguration for an air-gapped installation"
+apiVersion: mirror.openshift.io/v2alpha1
+kind: ImageSetConfiguration
 mirror:
+  operators:
+    - catalog: registry.redhat.io/redhat/certified-operator-index:v4.19
+      packages:
+        - name: simplyblock-operator
+          channels:
+            - name: alpha
+              minVersion: 26.4.0-beta7
+              maxVersion: 26.4.0-beta7
   additionalImages:
     - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7
     - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
@@ -264,7 +276,6 @@ mirror:
     - name: quay.io/simplyblock-io/prometheus:v2.51.0
     - name: quay.io/simplyblock-io/prometheus-operator:v0.95.2
     - name: quay.io/simplyblock-io/prometheus-config-reloader:v0.95.2
-    - name: quay.io/simplyblock-io/snapshot-controller:v8.2.0
     - name: quay.io/simplyblock-io/cert-manager-controller:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-cainjector:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-webhook:v1.16.2
@@ -284,44 +295,81 @@ mirror:
     - name: quay.io/simplyblock-io/csi-resizer:v1.14.0
     - name: quay.io/simplyblock-io/csi-addons-k8s-sidecar:v0.15.0
     - name: quay.io/simplyblock-io/kubectl:1.34.1
-    - name: quay.io/simplyblock-io/alpine:3.20
     - name: quay.io/simplyblock-io/alpine-tools:3.21.3
-    - name: quay.io/simplyblock-io/ubuntu:22.04
-    - name: quay.io/simplyblock-io/talosctl:v1.14.3
 ```
 
-The NUMA resource plugin image is set per release. The exact reference is the value of `SB_NUMA_PLUGIN_IMAGE` in
-the operator's ClusterServiceVersion, and it is added to `additionalImages` as well:
+`minVersion` and `maxVersion` pin the channel to the release being installed. Without them, `oc-mirror` mirrors every
+bundle in the channel and every image each bundle lists. For an upgrade, `minVersion` is the installed release, so
+the mirrored catalog carries the upgrade path from it to the new release.
+
+The `kubectl` and `alpine-tools` images run the jobs that prepare a worker for a storage node.
+
+The add-on images are needed only for the add-ons the operator installs. cert-manager is installed only where the
+cluster runs none, and the prometheus-operator images are needed unless `installPrometheusOperator` is `false`. Prometheus stores the control plane's metrics, such
+as capacity and I/O statistics, and is always installed, even when `enableMonitoring` is `false`.
+
+The NUMA resource plugin image is pinned by digest in the operator's ClusterServiceVersion. The reference it is pulled
+by is the value of `SB_NUMA_PLUGIN_IMAGE`, and it has to be present in the mirror:
 
 ```bash title="Reading the NUMA resource plugin image"
 oc get csv -n simplyblock -l operators.coreos.com/simplyblock-operator.simplyblock \
   -o jsonpath='{.items[0].spec.install.spec.deployments[0].spec.template.spec.containers[0].env[?(@.name=="SB_NUMA_PLUGIN_IMAGE")].value}'
 ```
 
-The `kubectl`, `alpine`, `alpine-tools`, and
-`ubuntu` images run the jobs that prepare a worker for a storage node.
-The `talosctl` image is needed only on Talos.
+### Catalog Source and Subscription
 
-The add-on images are needed only for the add-ons the operator installs. The snapshot controller is never
-installed on OpenShift, cert-manager is installed only where the cluster runs none, and the prometheus-operator
-images are needed unless `installPrometheusOperator` is `false`. Prometheus stores the control plane's metrics, such
-as capacity and I/O statistics, and is always installed, even when `enableMonitoring` is `false`.
+`oc-mirror` writes a CatalogSource for the mirrored catalog into `working-dir/cluster-resources/`. It is applied, and
+the Subscription from [Install the operator](#installation-of-simplyblock) names it in `spec.source` instead of
+`certified-operators`:
 
-The FoundationDB monitor, the FoundationDB exporter, the rebalancer, the NUMA resource plugin, the CSI images, the
-worker preparation images (`kubectl`, `alpine`, `alpine-tools`, `ubuntu`) and `talosctl` are pulled by tag
-and need ImageTagMirrorSet entries. All other images are pulled by digest and are covered by the
-ImageDigestMirrorSet generated by `oc-mirror`.
-
-Without mirror sets, the operator rewrites the registry of every image it deploys, keeping each image's path, tag,
-and digest, when `SB_IMAGE_MIRROR_REGISTRY` is set in its environment:
-
-```yaml title="Subscription with a mirror registry (excerpt)"
+```yaml title="Subscription from the mirrored catalog (excerpt)"
 spec:
-  config:
-    env:
-      - name: SB_IMAGE_MIRROR_REGISTRY
-        value: registry.example.com:5000
+  channel: alpha
+  name: simplyblock-operator
+  source: <name of the CatalogSource written by oc-mirror>
+  sourceNamespace: openshift-marketplace
 ```
+
+### Image Mirror Sets
+
+The images are pulled from `quay.io/simplyblock-io`, some by digest and some by tag. Digest-pinned are the operator,
+the rebalancer, the NUMA resource plugin, the FoundationDB operator, the init container of the FoundationDB pods,
+Prometheus, and the add-ons. Pulled by tag are the control plane image named in the `ControlPlane`, the FoundationDB
+database processes (`fdb-kubernetes-monitor:7.3.63`, tagged with the FoundationDB version), the FoundationDB exporter,
+the CSI driver and its sidecars, and the worker preparation images. The mirror sets `oc-mirror` generates cover each image only in the form it was mirrored in, so an
+ImageDigestMirrorSet and an ImageTagMirrorSet for the whole `quay.io/simplyblock-io` namespace are applied, with the
+path `oc-mirror` wrote the images to:
+
+```yaml title="Mirror sets for the simplyblock images"
+apiVersion: config.openshift.io/v1
+kind: ImageDigestMirrorSet
+metadata:
+  name: simplyblock
+spec:
+  imageDigestMirrors:
+    - source: quay.io/simplyblock-io
+      mirrors:
+        - registry.example.com:5000/simplyblock-io
+---
+apiVersion: config.openshift.io/v1
+kind: ImageTagMirrorSet
+metadata:
+  name: simplyblock
+spec:
+  imageTagMirrors:
+    - source: quay.io/simplyblock-io
+      mirrors:
+        - registry.example.com:5000/simplyblock-io
+```
+
+The mirror sets are required. `SB_IMAGE_MIRROR_REGISTRY` in the operator's environment moves only the FoundationDB,
+Prometheus, NUMA resource plugin, and add-on images to another registry. The control plane image, the FoundationDB
+exporter, the CSI driver and its sidecars, the rebalancer, and the images of the storage nodes are pulled from their
+original registry regardless.
+
+Applying a mirror set changes the machine configuration of every node, so the Machine Config Operator drains and
+updates the nodes one at a time in each pool. The mirror sets are therefore applied before the operator is installed,
+while no storage node runs yet.
 
 ## OpenShift Environment
 
