@@ -15590,24 +15590,57 @@ step also has a plain `kubectl` or `helm` form.
 
 ### Getting the Upgrade Tool
 
-The tool is attached as a binary to the
-[GitHub release of the Simplyblock Operator](https://github.com/simplyblock/simplyblock-operator/releases){:target="_blank" rel="noopener"} that is
-upgraded to, as `simplyblock-upgrade-<os>-<arch>`. Builds exist for Linux, macOS (`darwin`), FreeBSD, and Windows, each
-for `amd64` and `arm64`. The operator release is tagged with a leading `v`, such as `v26.4.0-beta7`.
+On Linux, macOS, and FreeBSD, the installation script downloads the latest tool for the machine's operating system
+and architecture, verifies its checksum, and installs it as `./simplyblock-upgrade`.
 
-```bash title="Downloading the upgrade tool of the target release"
-VERSION=v26.4.0-beta7
+```bash title="Installing the latest upgrade tool"
+curl -fsSL https://install.simplyblock.io/simplyblock-upgrade | sh
+```
+
+`SIMPLYBLOCK_INSTALL_DIR` sets another target directory, which is passed to `sh`:
+
+```bash title="Installing the latest upgrade tool into /usr/local/bin"
+curl -fsSL https://install.simplyblock.io/simplyblock-upgrade | sudo SIMPLYBLOCK_INSTALL_DIR=/usr/local/bin sh
+```
+
+The binaries can also be downloaded by hand from `https://install.simplyblock.io/simplyblock-upgrade-<os>-<arch>`,
+which serves the tool of the current release. Builds exist for Linux, macOS (`darwin`), FreeBSD, and Windows, each for
+`amd64` and `arm64`, and every binary has a `.sha256` file next to it. The Windows binaries carry the suffix `.exe`.
+
+```bash title="Downloading the upgrade tool"
 BINARY=simplyblock-upgrade-linux-amd64
-curl -fLO "https://github.com/simplyblock/simplyblock-operator/releases/download/${VERSION}/${BINARY}"
-curl -fLO "https://github.com/simplyblock/simplyblock-operator/releases/download/${VERSION}/${BINARY}.sha256"
+curl -fLO "https://install.simplyblock.io/${BINARY}"
+curl -fLO "https://install.simplyblock.io/${BINARY}.sha256"
 sha256sum -c "${BINARY}.sha256"
 mv "${BINARY}" simplyblock-upgrade
 chmod +x simplyblock-upgrade
 ```
 
+The tool of an earlier release is attached to the
+[GitHub release of the Simplyblock Operator](https://github.com/simplyblock/simplyblock-operator/releases){:target="_blank" rel="noopener"}
+of that version, under the same file names.
+
 On Linux, macOS, and FreeBSD, the downloaded binary is not executable until `chmod +x` marks it so. On macOS,
 `shasum -a 256 -c` replaces `sha256sum -c`. In an air-gapped environment, the binary is downloaded on a
 machine with internet access and copied to the machine that runs the upgrade.
+
+In a fully air-gapped environment, where no binary can be brought in, the tool is copied out of its image instead. The
+image `quay.io/simplyblock-io/simplyblock-upgrade` is mirrored with the other images of the release, tagged with the
+release it upgrades to and without a leading `v`, and it is read from the mirror registry.
+
+```bash title="Copying the upgrade tool out of its mirrored image"
+oc image extract <mirror-registry>/simplyblock-io/simplyblock-upgrade:<version> \
+    --filter-by-os=linux/amd64 --path /simplyblock-upgrade:. --confirm
+chmod +x simplyblock-upgrade
+```
+
+```bash title="Copying the upgrade tool out of its mirrored image without oc"
+docker create --platform linux/amd64 --name simplyblock-upgrade <mirror-registry>/simplyblock-io/simplyblock-upgrade:<version>
+docker cp simplyblock-upgrade:/simplyblock-upgrade .
+docker rm simplyblock-upgrade
+```
+
+The image carries the Linux builds only, for `amd64` and `arm64`. `linux/arm64` selects the other one.
 
 The binaries are not signed for macOS or Windows, so a binary downloaded through a browser has to be accepted
 explicitly before it runs. On macOS, Gatekeeper refuses to open it until its quarantine attribute is removed. On
