@@ -30,10 +30,9 @@ cluster requirements, in particular a metadata-server-capable node and `/dev/kvm
 other region is rejected with `AuthorizationHeaderMalformed`, including from an AWS CLI profile whose own default
 region differs.
 
-`spec.tlsProvider` defaults to `OpenShift`, which relies on the cluster's `service-ca-operator` and issues nothing on
-a plain Kubernetes cluster. The example below selects `cert-manager` instead, which makes the operator request a
-`Certificate` against the `ClusterIssuer` named `simplyblock-certificate-authority-issuer`. That `ClusterIssuer` has
-to already exist, or the `ObjectStore` goes `Degraded`.
+The Service's serving certificate is always requested from cert-manager: a `Certificate` is created by the operator
+against the `ClusterIssuer` named `simplyblock-certificate-authority-issuer`. That `ClusterIssuer` has to already
+exist, or the `ObjectStore` goes `Degraded`.
 
 ```yaml title="Example of an ObjectStore resource"
 apiVersion: storage.simplyblock.io/v1alpha2
@@ -46,7 +45,6 @@ spec:
   image: docker.io/simplyblock/gateway:<tag>
   port: 9000
   replicas: 3
-  tlsProvider: cert-manager
   envFrom:
     - secretRef:
         name: team-a-store-credentials
