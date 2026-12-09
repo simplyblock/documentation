@@ -81,7 +81,7 @@ A fresh installation with the `standalone` profile creates the `OperatorOps` run
 chart. The run is configured with the Helm values under `discovery`, and it is skipped with `discovery.enabled=false`.
 By default, it inspects every schedulable worker and writes the draft `discovered-initial-discovery`. The run is
 created once: a `helm upgrade` never repeats it, and a deleted run is not recreated. A further run is requested with
-a new `OperatorOps`, see [Manual Discovery](#manual-discovery), or with a new `discovery.name`.
+a new `OperatorOps`, see [Manual Discovery](#manual-discovery), or with a new `discovery.name` of at most 18 characters.
 
 ```bash title="Follow the initial discovery"
 kubectl -n simplyblock get operatorops initial-discovery -w
@@ -220,6 +220,7 @@ spec:
   cluster:
     name: discovered-initial-discovery-1f3a9c2e-cluster
     enableDriveFormat: true
+    enableNodeAffinity: true
     maxSubsystemCount: 30
     minHugePagesSize: 16G
     vcpuCount: 16
@@ -296,7 +297,7 @@ and which of them can change later are explained in [Cluster Deployment Options]
 | `nodeProvisioningBudget`                                      | At least 1                          | How many workers are provisioned in parallel, see [Parallel Storage Node Addition](../operations/scaling/parallel-node-addition.md).                                                     |
 | `enableChecksumValidation`, `enableAtomicity4K`               | Off                                 | Data integrity. `enableAtomicity4K` requires checksum validation.                                                                                                                        |
 | `enableFailureDomains`                                        | Off                                 | Spreads data across failure domains, see [below](#failure-domains).                                                                                                                      |
-| `enableNodeAffinity`                                          | Off                                 | Keeps a volume's data on the node that owns it, see [Configuring Node Affinity](../operations/cluster/node-affinity.md).                                                                 |
+| `enableNodeAffinity`                                          | Off                                 | Keeps a volume's data on the node that owns it, see [Configuring Node Affinity](../operations/cluster/node-affinity.md). Discovery proposes it for a 1+1 stripe.                         |
 | `kms`                                                         | —                                   | External KMS for volume encryption keys, see [Securing the Control Plane](security.md#external-key-management-kms).                                                                      |
 | `backup`                                                      | —                                   | The S3 store backups go to. It can also be added later on the `StorageCluster`, but only once, see [Backup and Recovery](../operations/data-protection/backup-recovery.md#backup-store). |
 | `ports`                                                       | —                                   | Overrides the NVMe-oF, RPC, and node-agent ports.                                                                                                                                        |
@@ -358,15 +359,16 @@ supercluster, with one placement group per node set, see [Superclusters](#superc
 
 Each group carries:
 
-| Field                             | Purpose                                                                                                                            |
-|-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `workers`                         | The Kubernetes node names.                                                                                                         |
-| `mgmtInterface`, `dataInterfaces` | The management and data network interfaces, up to 32 data interfaces. `dataInterfaces` only with `spdkOnHostNetwork`.              |
-| `devices`                         | Either `nvme` (PCI addresses) or `block` (for example, `/dev/sdb`), up to 128 each. Every group of a node set uses the same class. |
-| `failureDomain`                   | The failure domain of all workers in the group, see [below](#failure-domains).                                                     |
-| `spdkSystemMemory`                | Ordinary (non-huge-page) memory of the SPDK container on this group's nodes, for example, `8G`, see below.                         |
-| `reservedSystemCPU`               | CPUs reserved for the host, for example, `0,1` or `0-3`.                                                                           |
-| `journalManager`                  | Journal copy count and per-device share.                                                                                           |
+| Field                             | Purpose                                                                                                                                                                    |
+|-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `workers`                         | The Kubernetes node names.                                                                                                                                                 |
+| `mgmtInterface`, `dataInterfaces` | The management and data network interfaces, up to 32 data interfaces. `dataInterfaces` only with `spdkOnHostNetwork`.                                                      |
+| `networkAttachment`               | Multus NetworkAttachmentDefinitions (`management`, optionally `data`) instead of `mgmtInterface` and `dataInterfaces`. Every group of a document uses the same networking. |
+| `devices`                         | Either `nvme` (PCI addresses) or `block` (for example, `/dev/sdb`), up to 128 each. Every group of a node set uses the same class.                                         |
+| `failureDomain`                   | The failure domain of all workers in the group, see [below](#failure-domains).                                                                                             |
+| `spdkSystemMemory`                | Ordinary (non-huge-page) memory of the SPDK container on this group's nodes, for example, `8G`, see below.                                                                 |
+| `reservedSystemCPU`               | CPUs reserved for the host, for example, `0,1` or `0-3`.                                                                                                                   |
+| `journalManager`                  | Journal copy count and per-device share.                                                                                                                                   |
 
 `spdkSystemMemory` is deprecated, because the control plane sizes the SPDK memory itself. It sets the SPDK
 container's memory request and limit, which is separate from its huge pages. Unset, the control plane computes

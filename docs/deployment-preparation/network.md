@@ -71,7 +71,9 @@ between the hub and every edge worker that runs a storage node:
 |-------------|---------------|------------------|------------------------------------|----------|
 | Edge to hub | Edge workers  | Management API   | Port of the exposed Management API | TCP      |
 | Hub to edge | Control plane | Storage node API | 5000                               | TCP      |
-| Hub to edge | Control plane | Storage node RPC | 8080-9044                          | TCP      |
+| Hub to edge | Control plane | Storage node RPC | 4420-4499                          | TCP      |
+
+The RPC port of each storage node is taken from the NVMf port range, which starts at `nvmfBasePort` (default 4420).
 
 For two-node edge clusters, a failover decision of the hub must reach the nodes within the hold time of 2.5 seconds,
 which works with a WAN round-trip time in the low hundreds of milliseconds.

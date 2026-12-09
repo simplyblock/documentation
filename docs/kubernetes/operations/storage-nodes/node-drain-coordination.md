@@ -45,7 +45,7 @@ that is still waiting in `Holding` when the worker is uncordoned is called off a
 | `Holding`      | 6 hours    | Waits for a maintenance slot. The eviction of the storage-node pod is already blocked while it waits.       |
 | `ShuttingDown` | 15 minutes | Blocks the eviction of the storage-node pod with a `PodDisruptionBudget`, then shuts the backend node down. |
 | `Releasing`    | 15 minutes | Relaxes the budget, so that the drain can evict the pod, and waits until the pod is gone.                   |
-| `AwaitingHost` | 4 hours    | Waits until the storage-node API on the worker answers again after the reboot.                              |
+| `AwaitingHost` | 4 hours    | Waits until the worker is uncordoned and its storage-node API answers again after the reboot.               |
 | `Restarting`   | 45 minutes | Restarts the backend node, and waits until it is `online`.                                                  |
 | `Cleanup`      | 5 minutes  | Removes the disruption budgets the window put in place.                                                     |
 
@@ -59,8 +59,8 @@ node is safely offline.
 node returns to the same host.
 
 !!! note
-    If the worker does not come back within the four hours of `AwaitingHost`, the operation fails and the node stays
-    offline. It is then recovered with a [Restart](restarting-a-storage-node.md) once the worker is back.
+    If the worker is not back and uncordoned within the four hours of `AwaitingHost`, the operation fails and the
+    node stays offline. It is then recovered with a [Restart](restarting-a-storage-node.md) once the worker is back.
 
 ## Concurrent Maintenance Windows
 
@@ -121,7 +121,7 @@ domain stays cordoned, with its drain blocked by the `PodDisruptionBudget`, unti
 
 ### Cluster State
 
-Like a volume relocation with `Migrate`, a maintenance window holds with a `ClusterNotReady` event while the cluster
+Like a node relocation with `Migrate`, a maintenance window holds with a `ClusterNotReady` event while the cluster
 is not `active` or is rebalancing. Two exceptions admit a window to a `degraded` cluster:
 
 - **The window's own failure domain is down.** On a cluster where a failure domain is the unit, a window is admitted

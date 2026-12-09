@@ -15,4 +15,4 @@
 </div>
 <div class="result-title">Calculated CPU Mask: <span id="cpuc-result" class="result">0x0000</span></div>
 </div>
-<span style="font-size: small">* Virtual cores include physical and hyper-treading cores.</span>
+<span style="font-size: small">* Virtual cores include physical and hyperthreading cores.</span>

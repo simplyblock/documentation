@@ -175,17 +175,18 @@ document carries an `AwaitingNodes` event that names the storage node it waits f
 ## Inspecting a Supercluster
 
 The `Role` column distinguishes superclusters, placement groups, and standalone clusters. The wide output adds the
-number of members and the fault tolerance.
+number of members and the fault tolerance, as well as the site columns of a stretched cluster, which stay empty
+otherwise.
 
 ```bash title="Listing the supercluster and its placement groups"
 kubectl -n simplyblock get stc -o wide
 ```
 
 ```plain title="Example output of the supercluster listing"
-NAME                    PHASE      ROLE             MEMBERS   STEP   STATUS   EC    FTT   UUID                                   AGE
-production              Degraded   Supercluster     2                                1     0d6f1b2e-7c41-4f0e-9a51-2b8c3d4e5f60   3d
-production-dense-kqv    Online     PlacementGroup                    active   2x1   1     4f0c9a12-3b5d-4e6f-8a7b-9c0d1e2f3a4b   3d
-production-fast-mzt     Degraded   PlacementGroup                    active   1x1   1     9b21e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f   3d
+NAME                    PHASE      ROLE             MEMBERS   STEP   STATUS   EC    FTT   UUID                                   SITE   ROLE   PEER-ONLINE   SITE-RECORD   AGE
+production              Degraded   Supercluster     2                                1     0d6f1b2e-7c41-4f0e-9a51-2b8c3d4e5f60                                            3d
+production-dense-kqv    Online     PlacementGroup                    active   2x1   1     4f0c9a12-3b5d-4e6f-8a7b-9c0d1e2f3a4b                                            3d
+production-fast-mzt     Degraded   PlacementGroup                    active   1x1   1     9b21e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f                                            3d
 ```
 
 The phase of the supercluster is rolled up from its placement groups:
@@ -380,12 +381,12 @@ The supercluster records its events on its own `StorageCluster`:
 
 The operator exports the following metrics:
 
-| Metric                                                | Description                                                                     |
-|-------------------------------------------------------|---------------------------------------------------------------------------------|
-| `simplyblock_supercluster_member_count`               | Placement groups by state: `eligible`, `cordoned`, `notServing`, and `missing`. |
-| `simplyblock_supercluster_capacity_bytes`             | The combined `total`, `used`, and `provisioned` bytes.                          |
-| `simplyblock_supercluster_placement_decisions_total`  | Volume placements by chosen placement group, or `exhausted`.                    |
-| `simplyblock_supercluster_placement_duration_seconds` | Time taken to choose a placement group for a new volume.                        |
+| Metric                                                | Description                                                          |
+|-------------------------------------------------------|----------------------------------------------------------------------|
+| `simplyblock_supercluster_member_count`               | Placement groups by state: `eligible`, `cordoned`, and `notServing`. |
+| `simplyblock_supercluster_capacity_bytes`             | The combined `total`, `used`, and `provisioned` bytes.               |
+| `simplyblock_supercluster_placement_decisions_total`  | Volume placements by chosen placement group, or `exhausted`.         |
+| `simplyblock_supercluster_placement_duration_seconds` | Time taken to choose a placement group for a new volume.             |
 
 `simplyblock_supercluster_placement_decisions_total` shows a skewed placement: one placement group receiving every new
 volume while another stays empty. A rising `notServing` count shows a supercluster that runs on fewer placement groups
