@@ -13,6 +13,10 @@ source: "https://docs.simplyblock.io/latest/kubernetes/operations/cluster/unifie
 
 **Experimental**{.chip-experimental}
 
+!!! warning "Not available in 26.4.0-beta7"
+    The Simplyblock Operator of `26.4.0-beta7` does not support the Unified DataStore yet: it does not know the
+    fields and statuses described on this page. Support follows in `26.4.0-beta8`.
+
 A [Unified DataStore](../../../architecture/concepts/unified-datastore.md) is operated like any other simplyblock cluster.
 This page covers what is different: the registration of the storage array, the LUNs simplyblock manages on it, and
 the takeover of a failed node's LUN. Everything below is done on the `StorageCluster`: the operator carries every

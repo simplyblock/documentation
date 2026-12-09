@@ -7877,7 +7877,7 @@ version.</p>
 <h3 id="new-features-in-2640-beta7">New Features in 26.4.0-beta7</h3>
 <ul>
 <li><strong>Control Plane:</strong> Added a stretched control plane for clusters with synchronous replication, with one control
-  plane on each site.</li>
+  plane on each site. Synchronous replication does not work in this release (see <a href="#known-issues">Known Issues</a>).</li>
 <li><strong>Control Plane:</strong> The journal of a Linux block device node with several devices is mirrored across them.</li>
 <li><strong>Control Plane:</strong> Added the deletion of a single backup, and the late join of a volume in use to a consistency
   group.</li>
@@ -8591,11 +8591,29 @@ node label it names changes from <code>simplyblock.io/pool.&lt;namespace&gt;.&lt
 </ul>
 <h2 id="upgrade-considerations">Upgrade Considerations</h2>
 <ul>
-<li>TODO, to be confirmed once the <code>simplyblock-upgrade</code> tool is released.</li>
+<li>An upgrade to <code>26.4.0-beta7</code> follows <a href="../../kubernetes/operations/cluster/cluster-upgrade/">Upgrading a Cluster</a>,
+  with the additional steps in <a href="../../upgrades/upgrade-notes-26-4-0-beta6/">Upgrading from 26.4.0-beta6</a>.</li>
+<li>The release upgrade to <code>26.4.0-beta7</code> starts from <code>26.4.0-beta6</code> or later. An older deployment is refused by the
+  <code>simplyblock-upgrade</code> tool and is upgraded to <code>26.4.0-beta6</code> first. There is no direct upgrade from 26.3.</li>
 </ul>
 <h2 id="known-issues">Known Issues</h2>
 <ul>
-<li>TODO, to be re-checked against the 26.3 known issues.</li>
+<li>Synchronous replication does not work in <code>26.4.0-beta7</code>. The storage plane of this release no longer accepts the
+  synchronous replication parameters the control plane sends, so a cluster with synchronous replication, including
+  one with a stretched control plane, cannot be created. Synchronous replication is not to be used with this release.</li>
+<li>The Simplyblock Operator does not support the Unified DataStore (storage arrays attached to several storage nodes)
+  in <code>26.4.0-beta7</code>. Support follows in <code>26.4.0-beta8</code>.</li>
+<li>Only one erasure coding scheme can be defined per cluster.</li>
+<li>
+<p>When deleting pods with simplyblock-backed PVCs, it is important to delete the pod first, before deleting the PVC.</p>
+<div class="highlight"><span class="filename">Deleting a pod before its persistent volume claim</span><pre><span></span><code>kubectl<span class="w"> </span>delete<span class="w"> </span>pod<span class="w"> </span>&lt;pod-name&gt;<span class="w"> </span>--wait<span class="o">=</span><span class="nb">true</span>
+kubectl<span class="w"> </span>delete<span class="w"> </span>pvc<span class="w"> </span>&lt;pvc-name&gt;<span class="w"> </span>--wait<span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+</li>
+<li>
+<p>A full FTT 1 or FTT 2 network outage can create a situation where surviving nodes lose access to the last journal
+  records. This can cause loss of I/O availability until at least one node is restarted.</p>
+</li>
 </ul>
 <h2 id="features-to-expect-with-next-major-release">Features to Expect with Next Major Release</h2>
 <ul>
@@ -8621,7 +8639,7 @@ node label it names changes from <code>simplyblock.io/pool.&lt;namespace&gt;.&lt
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 8, 2026 14:28:47 UTC">2026-12-08</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
   </span>
 
     

@@ -183,11 +183,13 @@ deployment:
 
 ### Transport Security
 
-TLS is on by default and requires cert-manager, the only certificate issuer the chart supports. Mutual TLS is on by
-default as well. An existing cert-manager `ClusterIssuer` is used as shown in
+TLS is on by default and requires a certificate issuer, selected by `tls.provider`: `cert-manager` (the default) or,
+on OpenShift, `openshift`, the OpenShift service CA. The render fails when the selected issuer is not available. Mutual
+TLS is on by default as well, and it is only allowed with `cert-manager`, so `tls.provider: openshift` requires
+`tls.mutual_enabled: false`. An existing cert-manager `ClusterIssuer` is used as shown in
 [Securing the Control Plane](../../kubernetes/installation/security.md#enabling-mtls-with-an-existing-issuer).
 
-On a cluster without cert-manager, TLS is turned off, and mutual TLS has to be turned off with it.
+On a cluster with neither cert-manager nor OpenShift, TLS is turned off, and mutual TLS has to be turned off with it.
 
 ```yaml title="Example of values turning off TLS (values.yaml)"
 tls:

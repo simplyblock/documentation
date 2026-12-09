@@ -13,6 +13,10 @@ source: "https://docs.simplyblock.io/latest/kubernetes/installation/unified-data
 
 **Experimental**{.chip-experimental}
 
+!!! warning "Not available in 26.4.0-beta7"
+    The Simplyblock Operator of `26.4.0-beta7` does not support the Unified DataStore yet: it does not know the
+    fields and statuses described on this page. Support follows in `26.4.0-beta8`.
+
 A Unified DataStore is deployed with the same discovery and approval flow as any other storage plane (see
 [Install Simplyblock Storage Plane on Kubernetes](k8s-storage-plane.md)). The difference is the order of knowledge.
 The cluster's data LUNs do not exist before the deployment, so they cannot be discovered. They are created on the
