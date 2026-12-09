@@ -18,5 +18,6 @@ the new devices afterward.
 | Topic                                                       | Purpose                                                                    |
 |-------------------------------------------------------------|----------------------------------------------------------------------------|
 | [Expanding a Storage Cluster](expanding-storage-cluster.md) | Adding storage nodes to a running cluster and following their integration. |
+| [Single-Node Seed Cluster](single-node-seed-cluster.md)     | Activating with one node and growing to HA, one node at a time.            |
 | [Parallel Storage Node Addition](parallel-node-addition.md) | Provisioning several workers concurrently instead of one after another.    |
 | [Managing Superclusters](superclusters.md)                  | Combining several storage clusters into one, and placing volumes in them.  |
