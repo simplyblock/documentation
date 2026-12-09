@@ -1,7 +1,7 @@
 ---
 title: "External Key Management"
 description: "How simplyblock encrypts data at rest against an external key management system, and what separation of duty, key rotation, and audit that buys."
-weight: 30220
+weight: 30050
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

@@ -1,7 +1,7 @@
 ---
 title: "Failover"
 description: "Planned relocation with a final sync and no data loss versus unplanned failover with an RPO, readiness gating, overrides, fencing, and failback."
-weight: 30920
+weight: 30060
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

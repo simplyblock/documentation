@@ -1,7 +1,7 @@
 ---
 title: "Placement Groups"
 description: "How a simplyblock supercluster places each volume in one placement group, what stays inside a placement group, and how volumes move between them."
-weight: 30760
+weight: 30130
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

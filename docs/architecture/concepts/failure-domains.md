@@ -1,7 +1,7 @@
 ---
 title: "Failure Domains"
 description: "How simplyblock failure domains group storage nodes by rack, cabinet, or availability zone and constrain data, journal, and failover-path placement."
-weight: 30750
+weight: 30070
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

@@ -1,7 +1,7 @@
 ---
 title: NVMe Namespaces And Subsystems
 description: "How simplyblock exposes volumes as NVMe namespaces in NVMe-oF subsystems, and when several volumes should share one subsystem."
-weight: 30190
+weight: 30100
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

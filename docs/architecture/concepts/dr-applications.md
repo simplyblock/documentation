@@ -1,7 +1,7 @@
 ---
 title: "DR Applications"
 description: "A protected application binds workloads and volumes to a protection plan as a discovered or managed application, with tiers, hooks, probes, and path readiness."
-weight: 30910
+weight: 30020
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH
