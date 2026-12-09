@@ -30,8 +30,8 @@ The architecture consists of four layers:
 ## Simplyblock Operator
 
 The Simplyblock Operator is installed with a Helm chart and manages the full lifecycle of the platform through custom
-resources of the API group `storage.simplyblock.io`. The chart renders two resources, and the operator creates
-everything else from them:
+resources of the API group `storage.simplyblock.io`. The chart hands the operator two resources, and on a fresh
+standalone install also the initial discovery run (an `OperatorOps`). The operator creates everything else from them:
 
 - **`ControlPlane`:** The control plane, either installed by the operator in the same Kubernetes cluster (`local`)
   or running elsewhere and only connected (`managed`).
@@ -78,14 +78,15 @@ nodes:
   database and executed by task runners. A stopped task runner defers work instead of losing it.
 - **FoundationDB:** All state (topology, volume metadata, task queues) is stored in
   [FoundationDB](https://www.foundationdb.org/){:target="_blank" rel="noopener"}, a replicated, transactional
-  key-value store. It is provisioned by the FoundationDB operator with three or five coordinators, depending on the
-  configured redundancy mode.
+  key-value store. It is provisioned by the FoundationDB operator with three coordinators by default
+  (`spec.source.local.foundationDB.replicas`). The redundancy mode follows from that count: `double` with three or
+  four coordinators, `triple` with five or more.
 - **Observability (optional):** Prometheus, Grafana, and Graylog with OpenSearch for a quick start. Larger
   deployments usually integrate their existing observability stack instead.
 
 The control plane is not in the I/O path. Volumes keep serving I/O while it is unavailable, while management
 operations and automated recovery wait until it returns. All communication between the control plane and the
-storage nodes is secured with TLS.
+storage nodes is secured with TLS by default (Helm value `tls.enabled`).
 
 The control plane can run locally in every Kubernetes cluster or centrally on a hub cluster that manages many
 Kubernetes clusters (see [Control Plane and Operator](deployment-topologies/control-plane-and-operator.md)). Details of the

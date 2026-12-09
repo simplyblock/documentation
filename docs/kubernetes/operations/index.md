@@ -123,22 +123,24 @@ offline, or a node migration in its `Promoting` step.
 
 ## Operation Kinds
 
-| Kind                     | Short name | Target                | Actions                                                                              |
-|--------------------------|------------|-----------------------|--------------------------------------------------------------------------------------|
-| `StorageClusterOps`      | `scops`    | `StorageCluster`      | `Activate`, `Expand`, `Shutdown`, `Start`, `Restart`, `RollingRestart`, `CancelTask` |
-| `StorageNodeOps`         | `snops`    | `StorageNode`         | `Shutdown`, `Restart`, `Suspend`, `Resume`, `Remove`, `Migrate`, `HostMaintenance`   |
-| `StorageDeviceOps`       | `sdops`    | `StorageDevice`       | `Restart`, `Fail`, `CheckHealth`                                                     |
-| `StoragePoolOps`         | `spops`    | `StoragePool`         | None usable yet. `Rebalance` is declared but refused at run time.                    |
-| `ControlPlaneOps`        | `cpops`    | `ControlPlane`        | `Restart`, `Upgrade`, `Backup`                                                       |
-| `OperatorOps`            | `oops`     | The worker nodes      | `Discover`                                                                           |
-| `PersistentVolumeOps`    | `pvops`    | `PersistentVolume`    | `Migrate`                                                                            |
-| `StorageBackupOps`       | `sbops`    | `StorageBackup`       | `Restore`                                                                            |
-| `VolumeGroupSnapshotOps` | `vgsops`   | `VolumeGroupSnapshot` | `Restore`                                                                            |
+| Kind                        | Short name | Target                   | Actions                                                                                                                      |
+|-----------------------------|------------|--------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `StorageClusterOps`         | `scops`    | `StorageCluster`         | `Activate`, `Expand`, `Shutdown`, `Start`, `Restart`, `RollingRestart`, `CancelTask`, `GrowDevices`, `SwitchWriteProtection` |
+| `StorageNodeOps`            | `snops`    | `StorageNode`            | `Shutdown`, `Restart`, `Suspend`, `Resume`, `Remove`, `Migrate`, `HostMaintenance`                                           |
+| `StorageDeviceOps`          | `sdops`    | `StorageDevice`          | `Restart`, `Fail`, `CheckHealth`                                                                                             |
+| `StoragePoolOps`            | `spops`    | `StoragePool`            | None usable yet. `Rebalance` is declared but refused at run time.                                                            |
+| `ControlPlaneOps`           | `cpops`    | `ControlPlane`           | `Restart`, `Upgrade`, `Backup`, `HostMaintenance`                                                                            |
+| `OperatorOps`               | `oops`     | The worker nodes         | `Discover`                                                                                                                   |
+| `PersistentVolumeOps`       | `pvops`    | `PersistentVolume`       | `Migrate`, `Relocate`, `JoinConsistencyGroup`                                                                                |
+| `StorageBackupOps`          | `sbops`    | `StorageBackup`          | `Restore`                                                                                                                    |
+| `VolumeGroupSnapshotOps`    | `vgsops`   | `VolumeGroupSnapshot`    | `Restore`                                                                                                                    |
+| `VolumeGroupReplicationOps` | `vgrops`   | `VolumeGroupReplication` | `Fence`                                                                                                                      |
 
 `PersistentVolumeOps` is cluster-scoped. Every other kind is namespaced and lives in the namespace of its target, except
 `StorageBackupOps`, which lives in the namespace of the claim it creates and names its backup and cluster with
 namespaced references.
-`VolumeGroupSnapshotOps` is the one kind without `spec.abort` and without the `Aborted` phase.
+`VolumeGroupSnapshotOps` and `VolumeGroupReplicationOps` are the kinds without `spec.abort` and without the `Aborted`
+phase.
 
 Some operations are raised by the operator itself. A cordoned worker raises a `HostMaintenance` operation, deleting a
 `StorageNode` that holds data raises a `Remove` operation, and a node removal raises one `PersistentVolumeOps` per volume

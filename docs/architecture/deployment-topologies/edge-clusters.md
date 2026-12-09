@@ -181,10 +181,10 @@ of an unreachable node, and a broken link between the nodes fences both nodes.
 ### Host Connection Settings
 
 Hosts connect to a two-node edge cluster with arbitration using settings that the control plane sets and the CSI driver
-applies: an NVMe keep-alive timeout of 2 seconds, so that a frozen storage node is detected within a few seconds, a fast
-I/O failure timeout of 8 seconds, longer than the hold time, and a controller loss timeout of 3600 seconds, so that a
-path to a fenced node is retried instead of dropped. Other clusters, including two-node clusters without arbitration,
-keep their settings.
+applies: an NVMe keep-alive timeout of 2 seconds instead of the default 8 seconds, so that a frozen storage node is
+detected within a few seconds. The fast I/O failure timeout of 8 seconds, longer than the hold time, and the controller
+loss timeout of 3600 seconds, so that a path to a fenced node is retried instead of dropped, are the same as for every
+other cluster. Two-node clusters without arbitration keep the default keep-alive timeout.
 
 ## Network Paths
 

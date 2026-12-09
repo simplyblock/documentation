@@ -28,10 +28,10 @@ kubectl get storagenodes -n simplyblock -o wide
 ```
 
 ```plain title="Example output of the storage node listing"
-NAME                             CLUSTER               WORKER                 SOCKET   SLOT   PHASE    STEP   STATUS   HEALTH   UUID                                   FD       AGE
-simplyblock-cluster-worker-1-0   simplyblock-cluster   worker-1.example.com   0        0      Online          online   true     82198a36-fcbb-43e3-949c-0260bf40f0ac   rack-a   43h
-simplyblock-cluster-worker-2-0   simplyblock-cluster   worker-2.example.com   0        0      Online          online   true     707dd443-5d0e-470f-bdde-92f1238c4b01   rack-b   43h
-simplyblock-cluster-worker-3-0   simplyblock-cluster   worker-3.example.com   0        0      Online          online   true     114899a6-d708-499e-8051-bc9ca9713cf8   rack-c   43h
+NAME                             CLUSTER               WORKER                 SOCKET   SLOT   PHASE    STEP   STATUS   HEALTH   IMAGES   UUID                                   FD       SITE   REMOTE   AGE
+simplyblock-cluster-worker-1-0   simplyblock-cluster   worker-1.example.com   0        0      Online          online   true     true     82198a36-fcbb-43e3-949c-0260bf40f0ac   rack-a                   43h
+simplyblock-cluster-worker-2-0   simplyblock-cluster   worker-2.example.com   0        0      Online          online   true     true     707dd443-5d0e-470f-bdde-92f1238c4b01   rack-b                   43h
+simplyblock-cluster-worker-3-0   simplyblock-cluster   worker-3.example.com   0        0      Online          online   true     true     114899a6-d708-499e-8051-bc9ca9713cf8   rack-c                   43h
 ```
 
 The `SOCKET` and `SLOT` columns tell the nodes of one worker apart. `STATUS` is the backend status of the node, and
@@ -65,17 +65,18 @@ kubectl apply -f restart-node.yaml
 | `HostMaintenance` | Takes the node down for a worker drain and brings it back.       | The node is `online` again.         | [Coordinated Worker Node Drain](node-drain-coordination.md)     |
 
 `spec.nodeRef` and `spec.action` are required and immutable. A repeat of the same operation requires a new resource.
+Every other field is immutable as well, except `spec.abort`, and an abort that has been set cannot be withdrawn.
 
 ### Optional Fields
 
-| Field                            | Type     | Applies to                              | Description                                                                                                    |
-|----------------------------------|----------|-----------------------------------------|----------------------------------------------------------------------------------------------------------------|
-| `force`                          | bool     | `Restart`, `Migrate`, `HostMaintenance` | Sends the restart with the force flag of the control plane. `Migrate` defaults it to `true`.                   |
-| `reattachVolume`                 | bool     | `Migrate`                               | Moves the node's EBS volumes to the target EC2 instance. AWS only, and left unset elsewhere.                   |
-| `migrate.targetWorkerNode`       | string   | `Migrate`                               | The Kubernetes worker to relocate the node onto. Required for `Migrate`, and immutable.                        |
-| `migrate.newSsdPcie`             | []string | `Migrate`                               | Additional NVMe PCIe addresses to bind on the target worker.                                                   |
-| `remove.systemVolumeFilterRegex` | string   | `Remove`                                | Matches the names of system volumes, which are deleted instead of migrated. Defaults to `^sb-fio-baseline-.*`. |
-| `abort`                          | bool     | All actions                             | Asks the running operation to stop at its current step.                                                        |
+| Field                            | Type     | Applies to                                          | Description                                                                                                    |
+|----------------------------------|----------|-----------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| `force`                          | bool     | `Shutdown`, `Restart`, `Migrate`, `HostMaintenance` | Sends the shutdown or the restart with the force flag of the control plane. `Migrate` defaults it to `true`.   |
+| `reattachVolume`                 | bool     | `Migrate`                                           | Moves the node's EBS volumes to the target EC2 instance. AWS only, and left unset elsewhere.                   |
+| `migrate.targetWorkerNode`       | string   | `Migrate`                                           | The Kubernetes worker to relocate the node onto. Required for `Migrate`, and immutable.                        |
+| `migrate.newSsdPcie`             | []string | `Migrate`                                           | Additional NVMe PCIe addresses to bind on the target worker.                                                   |
+| `remove.systemVolumeFilterRegex` | string   | `Remove`                                            | Matches the names of system volumes, which are deleted instead of migrated. Defaults to `^sb-fio-baseline-.*`. |
+| `abort`                          | bool     | All actions                                         | Asks the running operation to stop at its current step.                                                        |
 
 Every field is ignored by the actions it does not apply to. `reattachVolume` is read only when a restart moves the node
 to another host, so it has no effect on `Restart` and `HostMaintenance`. Where `force` and `reattachVolume` are left
@@ -100,23 +101,26 @@ Only one operation may act on a `StorageNode` at a time. The running operation i
 `OperationQueued` event, until the lock is free. It is not rejected, so several operations can be created up front and
 are then served in turn.
 
-A node operation also runs inside its cluster. Every action except `Remove` holds, with a `ClusterNotReady` event,
-while the cluster is not `active` or is rebalancing, and it resumes once the cluster has settled. `Remove` is exempt,
-since removing a node is sometimes what makes an unready cluster ready again.
+A node operation also runs inside its cluster. `Migrate` and `HostMaintenance`, the two actions that move a node
+away, wait in `Pending` with a `ClusterNotReady` event while the cluster is not `active` or is rebalancing, and they
+start once the cluster has settled. The cluster is checked once, before the operation takes the lock, and not again
+while it runs. `Shutdown`, `Restart`, `Suspend`, `Resume`, and `Remove` run whatever the state of the cluster, since
+each of them is what makes a cluster degraded or ready again.
 
 Once it holds the lock, the operation walks the steps of its action. Every call to the control plane is skipped when
 the node is already where the call would put it, which makes a resumed operation safe after a restart of the operator.
 
-| Action                                     | Steps                                                                                                                  |
-|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `Shutdown`, `Restart`, `Suspend`, `Resume` | `Requesting` → `Awaiting`                                                                                              |
-| `Remove`                                   | `Validating` → `ShuttingDown` → `MigratingDevices` → `MigratingVolumes` → `Verifying` → `Removing` → `AwaitingRemoval` |
-| `Migrate`                                  | `Preparing` → `Relocating` → `AwaitingNode` → `Promoting`                                                              |
-| `HostMaintenance`                          | `Holding` → `ShuttingDown` → `Releasing` → `AwaitingHost` → `Restarting` → `Cleanup`                                   |
+| Action                          | Steps                                                                                                                  |
+|---------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `Shutdown`, `Suspend`, `Resume` | `Requesting` → `Awaiting`                                                                                              |
+| `Restart`                       | `Requesting` → `Departing` → `Awaiting`                                                                                |
+| `Remove`                        | `Validating` → `ShuttingDown` → `MigratingDevices` → `MigratingVolumes` → `Verifying` → `Removing` → `AwaitingRemoval` |
+| `Migrate`                       | `Preparing` → `Relocating` → `AwaitingNode` → `Promoting`                                                              |
+| `HostMaintenance`               | `Holding` → `ShuttingDown` → `Releasing` → `AwaitingHost` → `Restarting` → `Cleanup`                                   |
 
 Every step has a deadline, and an operation whose step outlives it fails with `StepDeadlineExceeded`. For the four
-single-call actions, `Requesting` has two minutes and `Awaiting` 30 minutes. The deadlines of the multi-step actions
-are listed on their pages.
+single-call actions, `Requesting` has two minutes and `Awaiting` 30 minutes. The `Departing` step of a restart has five
+minutes. The deadlines of the multi-step actions are listed on their pages.
 
 | Phase       | Description                                                          |
 |-------------|----------------------------------------------------------------------|
@@ -165,27 +169,29 @@ kubectl patch storagenodeops restart-worker-1 -n simplyblock \
     --type=merge -p '{"spec": {"abort": true}}'
 ```
 
-In any other step, the operation carries on, and `status.message` states that the abort arrived too late. A running
-operation cannot be deleted while it is in `Departing`, `Awaiting`, `MigratingDevices`, `MigratingVolumes`,
-`Verifying`, `Removing`, `AwaitingRemoval`, `Relocating`, `AwaitingNode`, `Promoting`, `ShuttingDown`, `Releasing`,
-`AwaitingHost`, `Restarting`, or `Cleanup`, since the node is part-way through a change that only the operation
-drives to an end.
+In any other step, the operation carries on, and an `AbortRefused` warning event states that the abort arrived too
+late. A running operation cannot be deleted while it is in `Departing`, `Awaiting`, `MigratingDevices`,
+`MigratingVolumes`, `Verifying`, `Removing`, `AwaitingRemoval`, `Relocating`, `AwaitingNode`, `Promoting`,
+`ShuttingDown`, `Releasing`, `AwaitingHost`, `Restarting`, or `Cleanup`, since the node is part-way through a change
+that only the operation drives to an end.
 
 ## Events
 
 In addition to the common operation events, a node operation emits the following reasons. The events of a removal and a
 maintenance window are described on their pages.
 
-| Reason               | Meaning                                                                                              |
-|----------------------|------------------------------------------------------------------------------------------------------|
-| `ClusterNotReady`    | The cluster is not `active` or is rebalancing, and the operation holds.                              |
-| `DrainBlocked`       | A removal is blocked by an unmanaged volume, or by a volume still on the node.                       |
-| `NoMigrationTarget`  | A removal has no online peer to move the volumes to.                                                 |
-| `MigrationRetried`   | A volume migration of a removal failed and is retried against another peer.                          |
-| `DrainCompleted`     | Every volume of a removal has been migrated off the node.                                            |
-| `RemovalNotAdmitted` | A removal's admission refused the node while it is still fully in service.                           |
-| `RemovalDeferred`    | A removal's shutdown or node removal was deferred by a passing cluster condition and is asked again. |
-| `MaintenanceQueued`  | A maintenance window waits for a slot, because other workers are in one.                             |
+| Reason                      | Meaning                                                                                              |
+|-----------------------------|------------------------------------------------------------------------------------------------------|
+| `ClusterNotReady`           | The cluster is not `active` or is rebalancing, and the operation holds.                              |
+| `AbortRefused`              | An abort arrived in a step that cannot be stopped, and the operation carries on.                     |
+| `DrainBlocked`              | A removal is blocked by an unmanaged volume, or by a volume still on the node.                       |
+| `NoMigrationTarget`         | A removal has no online peer to move the volumes to.                                                 |
+| `MigrationRetried`          | A volume migration of a removal failed and is retried against another peer.                          |
+| `DrainCompleted`            | Every volume of a removal has been migrated off the node.                                            |
+| `RemovalNotAdmitted`        | A removal's admission refused the node while it is still fully in service.                           |
+| `RemovalAdmissionUnchecked` | The control plane offers no read-only removal admission, so it runs only after the shutdown.         |
+| `RemovalDeferred`           | A removal's shutdown or node removal was deferred by a passing cluster condition and is asked again. |
+| `MaintenanceQueued`         | A maintenance window waits for a slot, because other workers are in one.                             |
 
 ## Cleaning Up
 

@@ -107,7 +107,6 @@ keys:
 | `throughput.readWrite`      | `max_mbytes_per_sec`        |
 | `throughput.read`           | `max_read_mbytes_per_sec`   |
 | `throughput.write`          | `max_write_mbytes_per_sec`  |
-| `enableEncryption`          | `encryption`                |
 | `enableCompression`         | `compression`               |
 | `enableClientCompression`   | `client_compression`        |
 | `enableClientDeduplication` | `client_deduplication`      |
@@ -181,7 +180,10 @@ for example, the cluster's fabric or no QoS ceiling.
 | client_compression        | bool       | Compresses each volume on the consuming node (VDO). The volume is pinned to a node that can run dm-vdo.                                             |
 | client_deduplication      | bool       | Deduplicates each volume on the consuming node (VDO). The volume is pinned to a node that can run dm-vdo.                                           |
 | max_namespace_per_subsys  | int        | Number of namespaces per NVMe subsystem. Defaults to `1`.                                                                                           |
+| priority_class            | string     | Name of the [service class](service-classes.md) the volumes run in. Omitted, volumes run in `Default`.                                              |
 | tune2fs_reserved_blocks   | int        | Reserved-blocks percentage applied through `tune2fs -m` when an ext4 volume is staged. Left unset, tune2fs is skipped entirely.                     |
+| xfs_su                    | string     | XFS stripe unit passed to `mkfs.xfs` (`-d su=`). Set together with `xfs_sw`. Both unset, `16k` is used. Not used for striped volumes.               |
+| xfs_sw                    | int        | XFS stripe width passed to `mkfs.xfs` (`-d sw=`). Set together with `xfs_su`. Both unset, `1` is used. Not used for striped volumes.                |
 | dhchap_node_selector      | string     | Node label key of the allowed nodes of a DHCHAP pool. The PersistentVolume's node affinity is restricted to nodes with that label set to `allowed`. |
 | stripe_width              | int        | Number of storage nodes each volume is striped across, `2` to `128`. See [Striped Volumes](striped-volumes.md).                                     |
 | stripe_size               | string     | Chunk size of a striped volume, a power of two from `4Ki` to `1Mi`. Defaults to `64Ki`.                                                             |

@@ -67,7 +67,7 @@ added with one request and consumes one slot.
 ## How Slots Are Taken
 
 A new storage node walks its provisioning steps `CheckingHost`, `CheckingConfig`, `AwaitingSlot`, `Posting`, and
-`Resolving`. In `AwaitingSlot`, it waits until it can take a slot of the budget, and it holds the slot from the moment
+`Resolving`. A node on network attachments runs `CheckingNetwork` before `AwaitingSlot`. In `AwaitingSlot`, it waits until it can take a slot of the budget, and it holds the slot from the moment
 its node addition is posted until it has received a backend UUID or its addition has given up. The slot stays taken
 while the worker reboots.
 
@@ -106,20 +106,20 @@ and make the control plane unavailable.
 ## Pinning FoundationDB to Dedicated Workers
 
 For the parallelism to be most effective, FoundationDB runs on a dedicated subset of workers rather than on all of
-them. The node selector of the control plane, `ControlPlane.spec.source.local.nodeSelector`, also applies to the
-FoundationDB pods. The Helm chart renders it from `controlplane.nodeSelector`, so the dedicated workers are labeled
-before the installation.
+them. The FoundationDB pods are placed by `ControlPlane.spec.source.local.foundationDB.nodeSelector`, which the Helm
+chart renders from `controlplane.foundationdb.nodeSelector`. Without it, they follow the node selector of the whole
+control plane, `ControlPlane.spec.source.local.nodeSelector`. The selector has to match at least as many workers as
+there are coordinators: three for the redundancy mode `double` and five for `triple`. The dedicated workers are
+labeled before the installation.
 
-```bash title="Labeling the workers dedicated to the control plane"
-kubectl label node worker-1 worker-2 worker-4 simplyblock-control-plane=true
+```bash title="Labeling the workers dedicated to FoundationDB"
+kubectl label node worker-1 worker-2 worker-4 simplyblock-foundationdb=true
 ```
 
-```bash title="Installing with a control-plane node selector"
+```bash title="Installing with a FoundationDB node selector"
 helm install simplyblock-operator simplyblock/simplyblock-operator \
     -n simplyblock --create-namespace \
-    --set controlplane.nodeSelector.create=true \
-    --set controlplane.nodeSelector.key=simplyblock-control-plane \
-    --set controlplane.nodeSelector.value=true
+    --set-string controlplane.foundationdb.nodeSelector.simplyblock-foundationdb=true
 ```
 
 With this setup, only the labeled workers host FoundationDB and are added one at a time. All remaining workers are

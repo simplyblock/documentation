@@ -112,8 +112,9 @@ supported with their own trade-offs (see [Edge Clusters](deployment-topologies/e
 
 - **One node:** Protects against device failures through erasure coding across the devices of the node, but not
   against the loss of the node itself.
-- **Two nodes:** Each node takes over the volumes of the other. An arbiter decides which node keeps serving when the
-  two lose contact, and the hosts of the other node are fenced, so a volume never has two writers.
+- **Two nodes:** Each node takes over the volumes of the other. An arbiter decides which node keeps serving. When the
+  two lose contact while both are alive, both are fenced by default. With host fencing, one node is kept and the hosts
+  of the other node are fenced. Either way, a volume never has two writers.
 
 ## Failure Domains
 
@@ -128,7 +129,7 @@ or drive failure in another rack, at a capacity overhead of 50%.
 ## Control Plane
 
 The control plane runs as replicated pods: the management API with two replicas by default, and a FoundationDB
-database with three or five coordinators. It survives the loss of a single pod or Kubernetes worker.
+database with three coordinators by default. It survives the loss of a single pod or Kubernetes worker.
 
 The control plane is not in the I/O path. Volumes keep serving I/O while it is unavailable. Only management
 operations and automated recovery wait until it is back.

@@ -77,8 +77,8 @@ kubectl get operatorops discover-rack-c -n simplyblock -o jsonpath='{.status.con
 ```
 
 The run walks the steps `Inspecting`, `Probing`, and `Writing`, and it names the document it wrote in
-`status.configRef`. Without `configName`, the draft is named after the run. The device filters of a discovery run are
-described in [Create a Storage Cluster](../../installation/k8s-storage-plane.md).
+`status.configRef`. Without `configName`, the draft is named `discovered-<run>`. The device filters of a discovery run
+are described in [Create a Storage Cluster](../../installation/k8s-storage-plane.md).
 
 ### By Hand
 

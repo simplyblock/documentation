@@ -139,7 +139,7 @@ placement, so a one-node or two-node cluster needs no additional node for it.
 | Symptom                                        | Check                                                                                                              |
 |------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
 | `ControlPlane` is not `Available` at the edge  | The endpoint and the token Secret. The event `EndpointUnreachable` names the failing check.                        |
-| Storage nodes stay offline in the hub          | The ports 5000 and 8080-9044 from the hub to the edge workers.                                                     |
+| Storage nodes stay offline in the hub          | The ports 5000 and 4420-4499 from the hub to the edge workers.                                                     |
 | Storage nodes stay offline, ports are open     | The hub has `tls.enabled=false`, and the edge endpoint is `http://`. Otherwise, the hub cannot call the nodes.     |
 | Discovery reports no devices                   | `enableControlPlaneNodes`, the device mode (`enableLogicalBlockDevices`), and the device filters.                  |
 | Activation of a 1+1 cluster on two nodes waits | `clusterMode: Dual` in the deployment document or the `StorageCluster`.                                            |

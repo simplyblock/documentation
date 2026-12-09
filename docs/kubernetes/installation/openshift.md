@@ -148,8 +148,8 @@ oc -n simplyblock get operatorops discover-now -w
 The run probes every schedulable worker and ends `Succeeded`. It writes a draft `ClusterDeploymentConfig` named
 `discovered-discover-now`. Nothing is deployed from a draft. To limit the run to labeled workers or to certain
 devices, see [Create a Storage Cluster](k8s-storage-plane.md).
-Control-plane nodes are left out unless `spec.discover.enableControlPlaneNodes` is set to `true` and their taints
-are tolerated, as described in [Storage Nodes on Control-Plane Nodes](#storage-nodes-on-control-plane-nodes).
+Control-plane nodes are left out unless `spec.discover.enableControlPlaneNodes` is set to `true`, or the cluster is
+compact, and their taints are tolerated, as described in [Storage Nodes on Control-Plane Nodes](#storage-nodes-on-control-plane-nodes).
 
 Devices that carry a partition table are not reported. A device whose table is stale, such as one left by an earlier
 simplyblock cluster, is reported once `spec.discover.enablePartitionedDevices` is set to `true`.
@@ -523,8 +523,9 @@ the node is reported with a `WorkerDeclined` event. The tolerations of the run a
 `spec.cluster.tolerations`, so that the storage node DaemonSet can schedule onto the same nodes.
 
 **2. Discovery must be told to include control-plane nodes.** Even when their taints are tolerated, control-plane
-nodes are declined until `spec.discover.enableControlPlaneNodes` is set. An included node is reported with a
-`ControlPlaneNodeIncluded` event.
+nodes are declined until `spec.discover.enableControlPlaneNodes` is set. On a compact cluster, where every node is a
+control-plane node that also carries the worker role, discovery includes them unless the field is set to `false`. An
+included node is reported with a `ControlPlaneNodeIncluded` event.
 
 ```yaml title="discover-control-plane.yaml"
 apiVersion: storage.simplyblock.io/v1alpha2

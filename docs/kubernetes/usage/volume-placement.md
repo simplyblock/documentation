@@ -48,10 +48,10 @@ kubectl get storagenodes -n simplyblock -o wide
 ```
 
 ```plain title="Example output of the storage node listing"
-NAME                CLUSTER      WORKER     SOCKET   SLOT   PHASE    STEP   STATUS   HEALTH   UUID                                   FD    AGE
-production-7f3a9c   production   worker-1   0        0      Online          online   true     82198a36-fcbb-43e3-949c-0260bf40f0ac         43h
-production-9c21de   production   worker-2   0        1      Online          online   true     707dd443-5d0e-470f-bdde-92f1238c4b01         43h
-production-a4410b   production   worker-3   0        2      Online          online   true     114899a6-d708-499e-8051-bc9ca9713cf8         43h
+NAME                CLUSTER      WORKER     SOCKET   SLOT   PHASE    STEP   STATUS   HEALTH   IMAGES   UUID                                   FD    SITE   REMOTE   AGE
+production-7f3a9c   production   worker-1   0        0      Online          online   true     true     82198a36-fcbb-43e3-949c-0260bf40f0ac                        43h
+production-9c21de   production   worker-2   0        1      Online          online   true     true     707dd443-5d0e-470f-bdde-92f1238c4b01                        43h
+production-a4410b   production   worker-3   0        2      Online          online   true     true     114899a6-d708-499e-8051-bc9ca9713cf8                        43h
 ```
 
 A pinned volume is never moved by auto-rebalancing, and it blocks the removal of its storage node until it is re-pinned

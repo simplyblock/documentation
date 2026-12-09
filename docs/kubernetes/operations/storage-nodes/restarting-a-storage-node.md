@@ -27,6 +27,11 @@ spec:
 kubectl apply -f restart-node.yaml
 ```
 
+The control plane restarts only an `offline` node unless the restart is forced. A `Restart` of a node in any other
+state therefore fails at once, with the reason in `status.message`, unless it sets `force: true`. A node that is still
+`online` is either shut down first, as described in [Shutting Down a Storage Node](shutting-down-a-storage-node.md), or
+restarted with `force`.
+
 With the optional field `force`, the request carries the force flag of the control plane. A field that is left out is
 not sent, and the control plane applies its own default. `reattachVolume` has no effect on a restart, since it is read
 only when a restart moves the node to another host, as in [Migrating a Storage Node](migrating-a-storage-node.md).
@@ -43,8 +48,10 @@ spec:
   force: true
 ```
 
-The operation runs the steps `Requesting` and `Awaiting`, and it holds with a `ClusterNotReady` event while the
-cluster is not `active` or is rebalancing. An abort is honored only in `Requesting`, before the restart has been sent.
+The operation runs the steps `Requesting`, `Departing`, and `Awaiting`. `Departing` waits up to five minutes for the
+node to leave `online`, which confirms that the control plane has begun the restart, and `Awaiting` waits up to 30
+minutes for it to return. A restart does not wait for the cluster to be `active`, because it is what brings a degraded
+cluster back. An abort is honored only in `Requesting`, before the restart has been sent.
 
 To restart every node of a cluster instead of one, see [Rolling Restart](../cluster/rolling-restart.md), which
 sequences the nodes and waits for the rebalancing between them. How an operation is tracked and cleaned up is

@@ -61,10 +61,11 @@ lbaf  6 : ms:16  lbads:12 rp:0
 lbaf  7 : ms:64  lbads:12 rp:0
 ```
 
-From this output, the required _lbaf_ configuration can be found. `lbads` must be 12. Simplyblock will automatically choose `lbads: 12` with any `ms > 0` if available, as
-this significantly improves performance if DIF (data integrity checking) is used.
+From this output, the required _lbaf_ configuration can be found. `lbads` must be 12. By default, simplyblock chooses
+`lbads: 12` with `ms: 0`. With inline checksum validation enabled, it prefers `lbads: 12` with at least 8 bytes of
+metadata (`ms >= 8`, the smallest available), so that the checksums are kept in the device's metadata.
 
-If only `ms: 0` is available, simplyblock will use this as a fallback option.
+If no such format is available, simplyblock falls back to `lbads: 12` with `ms: 0`.
 
 !!! warning
     This operation needs to be repeated for each NVMe device that will be handled by simplyblock.

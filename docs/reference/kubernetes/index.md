@@ -23,11 +23,11 @@ described in [Install Simplyblock Operator](../../kubernetes/installation/k8s-co
 The value `deployment.profile` decides which custom resources the chart renders. Any other value than the three below
 fails the render.
 
-| Profile      | Renders                                                                          | Used for                                                                                                                          |
-|--------------|----------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `standalone` | `ControlPlane` with a `local` source, `SimplyblockDriver`, and the discovery run | A cluster that hosts its own control plane. FoundationDB, the object store, and the management API are installed by the operator. |
-| `managed`    | `ControlPlane` with a `managed` source and `SimplyblockDriver`                   | A cluster whose storage is registered with a control plane elsewhere. Nothing is installed for the control plane.                 |
-| `empty`      | None of them                                                                     | An installation where the `ControlPlane` and the `SimplyblockDriver` are written by hand afterward.                               |
+| Profile      | Renders                                                                          | Used for                                                                                                                    |
+|--------------|----------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `standalone` | `ControlPlane` with a `local` source, `SimplyblockDriver`, and the discovery run | A cluster that hosts its own control plane. FoundationDB, the management API, and Prometheus are installed by the operator. |
+| `managed`    | `ControlPlane` with a `managed` source and `SimplyblockDriver`                   | A cluster whose storage is registered with a control plane elsewhere. Nothing is installed for the control plane.           |
+| `empty`      | None of them                                                                     | An installation where the `ControlPlane` and the `SimplyblockDriver` are written by hand afterward.                         |
 
 The source of a `ControlPlane` cannot be changed after installation. An upgrade to the `empty` profile is refused while
 a `ControlPlane` or `SimplyblockDriver` created by the release still exists.
@@ -43,14 +43,18 @@ Besides the operator itself, the following objects are rendered when their value
 | `OperatorOps` with the `Discover` action | `standalone` profile and `discovery.enabled` is `true`       | The first discovery run, which writes a draft `ClusterDeploymentConfig`.                                |
 | Secret `simplyblock-csi-secret-v2`       | `externallyManagedSecret.create` is `true`                   | Credentials of clusters the operator did not create, from `csiConfig`, `csiSecret`, and `multiCluster`. |
 | Block StorageClass                       | A pool is set in `csiConfig.simplybk.pool` or `multiCluster` | A StorageClass for a cluster that has no `StoragePool` object to write one.                             |
-| cert-manager `ClusterIssuer`             | `tls.enabled` with `createSelfSignedIssuer`                  | The self-signed issuer the chart mints its CA certificate from.                                         |
-| Observability stack                      | `controlplane.observability.enabled` is `true`               | Graylog, Grafana, Thanos, Fluent Bit, and the MongoDB and OpenSearch subcharts.                         |
-| Prometheus                               | `prometheus.enabled` is `true`                               | The instance the control plane pushes metrics to.                                                       |
-| Reloader                                 | `reloader.enabled` is `true`                                 | Rolls the workloads that mount the FoundationDB cluster file when the coordinators move.                |
+| cert-manager `Certificate` objects       | `tls.enabled`                                                | The CA bundle and the client certificates, from `simplyblock-certificate-authority-issuer`.             |
+| Observability stack                      | `controlplane.observability.enabled` is `true`               | Graylog, Grafana, Fluent Bit, and the MongoDB and OpenSearch subcharts.                                 |
 | CSI snapshot controller                  | `snapshotcontroller.create` is `true`                        | The snapshot controller and the snapshot CRDs a cluster does not serve yet.                             |
 | CSI-Addons                               | `csiaddons.create` is `true`                                 | The CSI-Addons CRDs and controller. See [Ramen and CSI-Addons Values](#ramen-and-csi-addons-values).    |
 | Control Center                           | `controlCenter.enabled` is `true`                            | The web console. See [Control Center](../../disaster-recovery/control-center.md).                       |
 | Ramen operators                          | `ramen.hub.enabled` or `ramen.drCluster.enabled` is `true`   | The upstream Ramen operators. See [Ramen and CSI-Addons Values](#ramen-and-csi-addons-values).          |
+
+The CA chain itself, a root ClusterIssuer (self-signed when `tls.cert-manager.createSelfSignedIssuer` is `true`), the
+CA certificate, and the CA ClusterIssuer, is created by the operator, not rendered by the chart. Prometheus is not a
+chart object either: with a `local` control plane, the operator runs it through the prometheus-operator, which it
+installs when `controlplane.local.prerequisites.installPrometheusOperator` is `true` and the cluster does not serve
+`monitoring.coreos.com/v1`.
 
 The `tls`, `driver`, `discovery`, and `controlplane.observability.grafana.notifications` blocks are validated by the
 chart's values schema. A key that is misspelled in one of them fails the render instead of being ignored.
@@ -159,13 +163,10 @@ controlplane:
     credentialsSecretRef: cp-token
     caBundleSecretRef: cp-ca
     storageNodeImage: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
-prometheus:
-  enabled: false
 ```
 
 The `storageNodeImage` is the default image for storage clusters that do not set `spec.storageNodes.image`. A managed
-cluster has no local control plane image to fall back to. Prometheus can be left out when the remote control plane
-collects the metrics. See
+cluster has no local control plane image to fall back to. See
 [Connecting to an External Control Plane](../../kubernetes/installation/install-csi.md#installing-with-the-managed-profile).
 
 ### Operator Only

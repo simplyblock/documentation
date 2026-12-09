@@ -37,8 +37,8 @@ kubectl -n simplyblock get cp simplyblock \
 ## Storage Cluster Status
 
 The `StorageCluster` resource (short name `stc`) reports the phase of the cluster (`Pending`, `Creating`,
-`Provisioning`, `Activating`, `Online`, `Degraded`, `Unavailable`, or `Suspended`) together with the backend status
-string, the erasure coding scheme, and the maximum fault tolerance.
+`Provisioning`, `Activating`, `Online`, `Shrinking`, `Rebalancing`, `Degraded`, `Unavailable`, or `Suspended`) together
+with the backend status string, the erasure coding scheme, and the maximum fault tolerance.
 
 ```bash title="Reading the storage cluster status"
 kubectl -n simplyblock get storagecluster -o wide

@@ -14,29 +14,12 @@ distributed storage cluster. Internally, simplyblock uses the industry-proven
 variable-length block cipher.
 
 Encryption is enabled per StorageClass, through the `encryption` parameter, and applies to every volume provisioned
-from it. For a storage pool, it is normally stated once in `StoragePool.spec.volumeDefaults.enableEncryption`, which the
-pool's StorageClass carries as `encryption`.
+from it. A `StoragePool` has no encryption setting of its own: a pool whose volumes are all encrypted is assigned a
+StorageClass that sets `encryption`.
 
 !!! warning
     Encryption must be specified at the time of volume creation. Existing logical volumes cannot be retroactively
     encrypted.
-
-## Enabling Encryption for a Storage Pool
-
-A pool whose volumes are all encrypted declares it in its volume defaults. The block is immutable once set, so the
-setting belongs in the manifest that creates the pool.
-
-```yaml title="Example of a StoragePool with encrypted volumes"
-apiVersion: storage.simplyblock.io/v1alpha2
-kind: StoragePool
-metadata:
-  name: encrypted
-  namespace: simplyblock
-spec:
-  clusterRef: production
-  volumeDefaults:
-    enableEncryption: true
-```
 
 ## Enabling Encryption on a StorageClass
 
@@ -123,7 +106,8 @@ spec:
 ```
 
 The whole `kms` block is immutable, because switching the key store of a cluster that holds encrypted volumes is not
-supported. The Vault and OpenBao endpoint is refused when it resolves to a loopback or a link-local address, and the
+supported. The Vault and OpenBao endpoint must use `https://`, and it is refused when it resolves to a loopback or a
+link-local address. The
 KMIP endpoint is refused unless it is a `host:port` pair that resolves to an external address. See
 [External Key Management](../../architecture/concepts/external-key-management.md) for the key model shared by both
 backends, and [Deploying OpenBao as a KMS](../installation/openbao-kms.md) or
