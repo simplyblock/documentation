@@ -40,8 +40,8 @@ are described in [Failover](failover.md).
 An online cluster migration moves volumes to another storage cluster of the same control plane while their workloads
 keep running. The volumes are replicated to the target cluster with asynchronous replication in `migration` mode while
 the source keeps serving them. A migration plan in the control plane holds the volumes, places each of them on a
-target storage node, and forecasts when the migration completes. Each source storage node migrates one volume at a
-time.
+target storage node, and forecasts when the migration completes. The replication of all volumes starts at once, and
+the cutovers run one volume at a time per source logical volume store.
 
 Each volume ends with a cutover, and the cutover is online. The target volume is exposed under the same NQN as the
 source, with its paths in the ANA state `inaccessible`, and these paths are connected on the consuming Kubernetes node

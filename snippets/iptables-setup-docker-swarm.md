@@ -18,5 +18,4 @@ iptables -A INPUT -p icmp -j ACCEPT
 iptables -A INPUT -p tcp --dport 5000 -j ACCEPT
 iptables -A INPUT -p tcp --dport 4420:4499 -j ACCEPT
 iptables -A OUTPUT -p tcp --dport 4420:4499 -j ACCEPT
-iptables -A INPUT -p tcp --dport 8080:9044 -j ACCEPT
 ```

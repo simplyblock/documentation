@@ -167,7 +167,6 @@ spec:
 | `maxVolumeMigrationsPerCycle` | `10`            | Maximum number of volumes moved per cycle.                                                                   |
 | `storageNodeCandidateCount`   | `3`             | Accepted, but has no effect.                                                                                 |
 | `defaultCoolDownSeconds`      | `600`           | Time a volume is left alone after it has been migrated.                                                      |
-| `metricsBackend`              | `Prometheus`    | Accepted, but has no effect.                                                                                 |
 | `prometheusURL`               | none            | Required whenever the `volumeAutoPlacement` block is set. Without it, every cycle is skipped.                |
 | `enableLatencyBenchmark`      | `false`         | Enables `fio`-based NVMe-oF latency measurement through Kubernetes Jobs.                                     |
 | `latencyBenchmarkInterval`    | `5m`            | How often the benchmark Jobs run against each storage node.                                                  |

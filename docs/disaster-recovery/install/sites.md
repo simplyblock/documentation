@@ -26,7 +26,8 @@ Before a site joins, the following must be in place on the site cluster:
 - **Snapshot support:** The snapshot controller and the VolumeSnapshot and VolumeGroupSnapshot CRDs. They are
   installed together with simplyblock by the Simplyblock Operator Helm chart (`snapshotcontroller.create`, enabled by
   default).
-- **csi-addons:** The csi-addons controller and CRDs. They are installed together with simplyblock storage.
+- **csi-addons:** The csi-addons controller and CRDs. The Simplyblock Operator Helm chart installs them, and the
+  csi-addons sidecar of the CSI driver, with `csiaddons.create=true` (disabled by default).
 - **Protected StorageClasses:** The StorageClasses and VolumeSnapshotClasses to be protected carry a selectable label,
   for example, `simplyblock.io/replicated: "true"`. The protection plan selects the classes by this label (see
   [Labeling the StorageClasses](#labeling-the-storageclasses)).
@@ -97,7 +98,7 @@ It then installs the site stack, which consists of the following components:
 | Component               | Content                                                                                                                                                                                                           |
 |-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `snapshotter`           | external-snapshotter v8.6.0 with volume group snapshots enabled. Not needed on a simplyblock site, which already runs the snapshot controller of the Simplyblock Operator chart. Always omitted with `stackOmit`. |
-| `csi-addons-crds`       | csi-addons v0.14.0 CRDs. Not needed on a simplyblock site, which already runs csi-addons. Always omitted with `stackOmit`.                                                                                        |
+| `csi-addons-crds`       | csi-addons v0.14.0 CRDs. Not needed on a simplyblock site, whose Simplyblock Operator chart installs csi-addons with `csiaddons.create=true`. Always omitted with `stackOmit`.                                    |
 | `csi-addons-controller` | csi-addons v0.14.0 controller. Not needed on a simplyblock site. Always omitted with `stackOmit`.                                                                                                                 |
 | `recipe-crd`            | The Ramen Recipe CRD.                                                                                                                                                                                             |
 | `velero`                | Velero v1.16.1 with velero-plugin-for-aws v1.12.0, kubevirt-velero-plugin v0.8.0, and Kopia. No default backup storage location is configured.                                                                    |

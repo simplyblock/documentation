@@ -102,7 +102,8 @@ Backup agents connect to the cluster as ordinary FoundationDB clients. The `enab
 installed with mutual TLS, the certificate, the key, and the CA file are read from the paths named by
 `FDB_TLS_CERTIFICATE_FILE`, `FDB_TLS_KEY_FILE`, and `FDB_TLS_CA_FILE`. The material is held in the
 `simplyblock-foundationdb-tls` secret and is mounted into the backup agent pods through `podTemplateSpec`. The same
-three variables are set on the operator deployment by the chart whenever mutual TLS is enabled.
+three variables are set on the `simplyblock-fdb-controller-manager` deployment by the Simplyblock Operator whenever
+mutual TLS is enabled.
 
 ```yaml title="Example of the TLS material added to the backup agent pod template"
 spec:

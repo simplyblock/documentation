@@ -15,10 +15,11 @@ cluster, and standard Kubernetes RBAC on top of both.
 
 ## One StorageCluster per Namespace
 
-A namespace holds at most one `StorageCluster`, which a validating webhook enforces. Every object that belongs to the
-cluster lives in the same namespace: its `StorageNode`, `StorageDevice`, and `StoragePool` objects, its backup
-policies and backups, and all operations on them. A `StoragePool` whose `clusterRef` names a cluster outside its own
-namespace is rejected.
+Every object that belongs to a `StorageCluster` lives in the namespace of the cluster: its `StorageNode`,
+`StorageDevice`, and `StoragePool` objects, its backup policies and backups, and all operations on them. A namespace
+can hold more than one `StorageCluster`, since every cluster names its workloads after itself. Kubernetes RBAC,
+however, is granted per namespace, so the clusters of one namespace share their administrators. A `StoragePool` whose
+`clusterRef` names a cluster outside its own namespace is rejected.
 
 Two backup objects are the exception, so that a tenant can protect and recover its own data without access to the
 cluster's namespace. A `StorageBackup` request lives beside the claim it backs up, and a `StorageBackupOps` restore
@@ -34,11 +35,12 @@ storage cluster.
 
 Inside a cluster, the `StoragePool` is the tenancy unit. A pool carries three groups of settings:
 
-- **`limits`:** the budget of the pool as a whole: `capacity`, `maxVolumeSize`, `iops`, and `throughput` (`read`,
-  `write`, `readWrite`, in MB/s). The limits are mutable.
-- **`volumeDefaults`:** what every volume of the pool is created with: per-volume `iops` and `throughput`, the
-  `filesystem`, compression, encryption, replication, `enableDHCHAP`, and more. The block is immutable once set,
-  because it is carried into StorageClass parameters, which Kubernetes does not allow to change.
+- **`limits`:** the budget of the pool as a whole: `capacity` and `maxVolumeSize`. The limits are mutable. The
+  pool-wide `iops` and `throughput` fields are declared but not yet supported, and a pool that sets them is rejected
+  by the API server.
+- **`volumeDefaults`:** what every volume of the pool is created with: per-volume `iops` and `throughput` (`read`,
+  `write`, `readWrite`, in MB/s), the `filesystem`, compression, replication, `enableDHCHAP`, and more. The block is
+  immutable once set, because it is carried into StorageClass parameters, which Kubernetes does not allow to change.
 - **`allowedNodes`:** the Kubernetes nodes allowed to connect to the pool's volumes (see
   [Host Authentication and Encryption](authentication-encryption.md)).
 
@@ -53,19 +55,15 @@ spec:
   limits:
     capacity: 10T
     maxVolumeSize: 2T
-    iops: 200000
-    throughput:
-      readWrite: 4096
   volumeDefaults:
     iops: 20000
     throughput:
       readWrite: 512
     filesystem: xfs
-    enableEncryption: true
 ```
 
-In this example, the pool may use 10 TB and 200,000 IOPS in total, and each volume defaults to 20,000 IOPS, so ten busy
-volumes saturate the pool. All volumes of the tenant count toward the pool's capacity.
+In this example, the pool may use 10 TB in total, no volume may exceed 2 TB, and each volume defaults to 20,000 IOPS
+and 512 MB/s. All volumes of the tenant count toward the pool's capacity.
 
 A tenant's workloads reach the pool through a StorageClass assigned to it, which is authored for every pool but the
 cluster's default pool (see [Storage Class](../../usage/storage-class.md)). The capacity of each pool is readable
@@ -153,5 +151,5 @@ See [Host Authentication and Encryption](authentication-encryption.md) for the c
 
 Volume data can be encrypted at rest with AES-based cryptographic algorithms. Encryption is applied at the volume
 level, so tenant data remains secure and inaccessible to other users, even at the physical storage layer. It is
-switched on for a whole pool through `volumeDefaults.enableEncryption`, or per StorageClass, as described in
-[Volume Encryption](../../usage/volume-encryption.md).
+switched on per StorageClass, as described in [Volume Encryption](../../usage/volume-encryption.md). A `StoragePool`
+has no encryption setting in `volumeDefaults`.
