@@ -11,7 +11,7 @@ source: "https://docs.simplyblock.io/latest/disaster-recovery/discovery/using-di
   SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
 -->
 
-Discovery is used from the Control Center (**Disaster Recovery → Discovery** and **Disaster Recovery → Proposals**)
+Discovery is used from the Control Center (**Disaster recovery → Discovery** and **Disaster recovery → Proposals**)
 or with `kubectl` on the hub. Graphs are cluster-scoped. Bundles live in the Ramen operations namespace
 (`ramen-ops`), next to the ProtectedApplications they propose.
 

@@ -205,12 +205,12 @@ It also exports the verdicts and readings as Prometheus metrics, with the labels
 are served by the metrics endpoint of the operator, which has to be turned on (see
 [Simplyblock Operator Metrics](prometheus-metrics.md#simplyblock-operator-metrics)):
 
-| Metric                                        | Description                                                           |
-|-----------------------------------------------|-----------------------------------------------------------------------|
-| `simplyblock_storagedevice_performance_state` | 1 for the current performance verdict (label `verdict`), 0 otherwise. |
-| `simplyblock_storagedevice_smart_state`       | 1 for the current SMART verdict (label `verdict`), 0 otherwise.       |
-| `simplyblock_storagedevice_latency_ratio`     | The latency of the device over the fleet latency.                     |
-| `simplyblock_storagedevice_iops_share_ratio`  | The IOPS of the device over its share.                                |
+| Metric                                                | Description                                                           |
+|-------------------------------------------------------|-----------------------------------------------------------------------|
+| `simplyblock_storagedevice_performance_state`         | 1 for the current performance verdict (label `verdict`), 0 otherwise. |
+| `simplyblock_storagedevice_smart_state`               | 1 for the current SMART verdict (label `verdict`), 0 otherwise.       |
+| `simplyblock_storagedevice_relative_latency_count`    | The latency of the device over the fleet latency.                     |
+| `simplyblock_storagedevice_relative_iops_share_count` | The IOPS of the device over its share.                                |
 
 A Prometheus Alertmanager that already watches the Kubernetes cluster can alert on the metrics directly:
 

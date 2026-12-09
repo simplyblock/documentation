@@ -38,6 +38,8 @@ kubectl apply -f shutdown-cluster.yaml
 ```
 
 The operation lives in the namespace of its cluster. `spec.clusterRef` and `spec.action` are required and immutable.
+The parameter blocks `spec.rollingRestart` and `spec.cancelTask` are immutable as well, and `spec.abort` cannot be
+withdrawn once it is set.
 
 | Action                  | Effect                                                                                                                   | Completes when                     | Page                                                                   |
 |-------------------------|--------------------------------------------------------------------------------------------------------------------------|------------------------------------|------------------------------------------------------------------------|
@@ -123,10 +125,10 @@ kubectl get storagecluster simplyblock-cluster -n simplyblock \
 
 ## Aborting an Action
 
-An abort is honored where no request is outstanding: in the `Requesting` step of the single-call actions, and in the
-`CheckingPeers` and `Rebalancing` steps of a rolling restart. Anywhere else, the cluster or one of its nodes is already
-part-way through what was asked for, so the operation carries on, and `status.message` says that the abort arrived too
-late.
+An abort is honored where no request is outstanding: in the `Requesting` step of the single-call actions, in the
+`CheckingPeers` and `Rebalancing` steps of a rolling restart, and in the `CheckingPeers` step of a write-protection
+switch. Anywhere else, the cluster or one of its nodes is already part-way through what was asked for, so the operation
+carries on, and an `AbortRefused` warning says that the abort arrived too late.
 
 ```bash title="Aborting a cluster operation"
 kubectl patch storageclusterops shutdown-simplyblock-cluster -n simplyblock \
@@ -134,8 +136,8 @@ kubectl patch storageclusterops shutdown-simplyblock-cluster -n simplyblock \
 ```
 
 A running operation cannot be deleted while it is in `Awaiting`, `ShuttingDown`, `Starting`, `ShuttingDownNode`,
-`RefreshingPod`, `AwaitingPod`, or `RestartingNode`. The webhook refuses the deletion, and the record can be deleted
-once the operation is terminal.
+`RefreshingPod`, `AwaitingPod`, `RestartingNode`, or `Switching`. The webhook refuses the deletion, and the record can
+be deleted once the operation is terminal.
 
 ## Canceling a Task
 
@@ -198,8 +200,13 @@ In addition to the common operation events, a cluster operation emits the follow
 
 | Reason                  | Meaning                                                                                             |
 |-------------------------|-----------------------------------------------------------------------------------------------------|
-| `FailureDomainNotReady` | An activation waits because the failure domains do not hold an equal number of hosts yet.           |
+| `FailureDomainNotReady` | An activation waits because the failure domains are too few or do not hold equal numbers of hosts.  |
 | `StripeNodesNotReady`   | An activation waits because the cluster has fewer storage nodes than its stripe needs.              |
+| `ActivationRetried`     | The control plane gave up on an accepted activation, and the activation is requested again.         |
+| `AbortRefused`          | `spec.abort` arrived at a step that cannot be stopped, and the operation runs on.                   |
+| `DevicesGrown`          | A `GrowDevices` operation grew the devices of the cluster.                                          |
+| `DevicesNotGrown`       | A `GrowDevices` operation found nothing to grow, and the message names the reason.                  |
+| `DeviceShrunk`          | A `GrowDevices` operation found a block device smaller than its device.                             |
 | `PeerNodeNotOnline`     | A rolling restart holds, because a peer node is not online.                                         |
 | `BatchShortened`        | A rolling restart ended a batch at the nodes already down.                                          |
 | `NodeRestarted`         | A rolling restart brought a node back online. A batch reports one event per node.                   |

@@ -72,7 +72,7 @@ With `upgrade.enabled` set, `helm upgrade` runs the whole upgrade:
    before Helm changes anything. If a check fails, `helm upgrade` fails, nothing has changed, and the Job's log says
    which check refused the upgrade and how to fix it.
 2. Helm upgrades the operator, the CSI driver, and the storage-node agents.
-3. A Job named for the target release, `simplyblock-upgrade-<version>`, upgrades the control plane, then rolls each
+3. A Job named for the target release, `simplyblock-upgrade-<version-with-dashes>`, upgrades the control plane, then rolls each
    storage cluster onto the new images, one cluster after the other, and runs the steps the upgrade notes describe.
    `helm upgrade` returns before it finishes, because a rolling restart of a large cluster takes hours.
 
@@ -86,11 +86,14 @@ kubectl logs -n simplyblock -f job/simplyblock-upgrade-<version-with-dashes>
 kubectl get controlplaneops,storageclusterops -n simplyblock -w
 ```
 
-The rollout keeps no state of its own. Every step creates an operation named for the target release, such as
-`upgrade-<version>` for the control plane and `upgrade-<version>-<cluster>-restart` for a cluster's rolling restart, and
+The rollout keeps no state of its own. Every step creates an operation named for the target release, with the dots of
+the version replaced by dashes, such as `upgrade-<version-with-dashes>` for the control plane and
+`upgrade-<version-with-dashes>-<cluster>-restart` for a cluster's rolling restart, and
 a step whose operation already succeeded is skipped. A pod of the Job that dies is replaced and continues where the
 last one stopped. When an operation fails, the rollout stops with its message. Once the cause is fixed, the failed
-operation is deleted, and the Job is deleted so that the next `helm upgrade` to the same version creates it again.
+operation is deleted, and the Job is deleted so that the next `helm upgrade` to the same version creates it again. A
+control-plane `Upgrade` that failed in its `Preflight` step changed nothing, and a rerun deletes and creates it again by
+itself.
 
 With `upgrade.enabled` set, `helm upgrade` no longer moves the control-plane image itself: the chart renders the image
 the `ControlPlane` already runs, and only the rollout's `ControlPlaneOps` changes it.

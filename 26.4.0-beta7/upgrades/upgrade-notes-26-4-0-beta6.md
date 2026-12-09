@@ -59,8 +59,8 @@ every values file now, and the upgrade tool reports them while they are still se
 
 ### Wait for FoundationDB to Replace Its Pods
 
-The next release requires the log pods of the control plane's FoundationDB cluster to run on different workers, and
-the storage pods as well, where the Kubernetes cluster has a worker for each of them. `26.4.0-beta6` only preferred it.
+The `26.4.0-beta7` release requires the log pods of the control plane's FoundationDB cluster to run on different
+workers, and the storage pods as well, where the Kubernetes cluster has a worker for each of them. `26.4.0-beta6` only preferred it.
 The changed pod template makes the FoundationDB operator replace these pods once, one at a time, and the database
 stays available while it does. Until it finishes, which can take several minutes, the `ControlPlane` reports
 `Degraded`. The upgrade tool and the chart's rollout Job wait for it to be `Available` again before they upgrade the
@@ -81,13 +81,17 @@ standby and manages their state itself. It updates the old StatefulSet's pods bu
 the old state is removed and the new operator recreates the metadata server.
 
 This happens after the new operator runs, because the `26.4.0-beta6` operator recreates the StatefulSet the moment it
-is deleted. The upgrade tool removes these objects. By hand, they are deleted in this order:
+is deleted. The upgrade tool removes these objects. By hand, the steps run in this order:
 
-1. The metadata-server StatefulSet, whose name contains `-pnfs-mds-` and which still has a `state` volume claim
+1. Before anything is deleted, the owner reference to the metadata-server StatefulSet is removed from every Service
+   and EndpointSlice that carries one. The ClusterIP of the metadata server's Service is the address every pNFS
+   volume is mounted at, and a Service deleted with the StatefulSet comes back with another address, on which every
+   mount fails.
+2. The metadata-server StatefulSet, whose name contains `-pnfs-mds-` and which still has a `state` volume claim
    template.
-2. Its claims, whose StorageClass ends in `-pnfs-mds-state`.
-3. That StorageClass.
-4. The `ValidatingAdmissionPolicyBinding` and the `ValidatingAdmissionPolicy` named `<driver>-pnfs-mds-state`.
+3. Its claims, whose StorageClass ends in `-pnfs-mds-state`.
+4. That StorageClass.
+5. The `ValidatingAdmissionPolicyBinding` and the `ValidatingAdmissionPolicy` named `<driver>-pnfs-mds-state`.
 
 ```bash title="Finding the old metadata-server state"
 kubectl get statefulsets -n simplyblock | grep pnfs-mds

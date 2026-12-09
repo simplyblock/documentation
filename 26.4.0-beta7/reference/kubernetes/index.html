@@ -6956,7 +6956,7 @@ fails the render.</p>
 <tr>
 <td><code>standalone</code></td>
 <td><code>ControlPlane</code> with a <code>local</code> source, <code>SimplyblockDriver</code>, and the discovery run</td>
-<td>A cluster that hosts its own control plane. FoundationDB, the object store, and the management API are installed by the operator.</td>
+<td>A cluster that hosts its own control plane. FoundationDB, the management API, and Prometheus are installed by the operator.</td>
 </tr>
 <tr>
 <td><code>managed</code></td>
@@ -7009,24 +7009,14 @@ a <code>ControlPlane</code> or <code>SimplyblockDriver</code> created by the rel
 <td>A StorageClass for a cluster that has no <code>StoragePool</code> object to write one.</td>
 </tr>
 <tr>
-<td>cert-manager <code>ClusterIssuer</code></td>
-<td><code>tls.enabled</code> with <code>createSelfSignedIssuer</code></td>
-<td>The self-signed issuer the chart mints its CA certificate from.</td>
+<td>cert-manager <code>Certificate</code> objects</td>
+<td><code>tls.enabled</code> with <code>tls.provider</code> set to <code>cert-manager</code></td>
+<td>The CA bundle and the client certificates, from <code>simplyblock-certificate-authority-issuer</code>.</td>
 </tr>
 <tr>
 <td>Observability stack</td>
 <td><code>controlplane.observability.enabled</code> is <code>true</code></td>
-<td>Graylog, Grafana, Thanos, Fluent Bit, and the MongoDB and OpenSearch subcharts.</td>
-</tr>
-<tr>
-<td>Prometheus</td>
-<td><code>prometheus.enabled</code> is <code>true</code></td>
-<td>The instance the control plane pushes metrics to.</td>
-</tr>
-<tr>
-<td>Reloader</td>
-<td><code>reloader.enabled</code> is <code>true</code></td>
-<td>Rolls the workloads that mount the FoundationDB cluster file when the coordinators move.</td>
+<td>Graylog, Grafana, Fluent Bit, and the MongoDB and OpenSearch subcharts.</td>
 </tr>
 <tr>
 <td>CSI snapshot controller</td>
@@ -7050,6 +7040,11 @@ a <code>ControlPlane</code> or <code>SimplyblockDriver</code> created by the rel
 </tr>
 </tbody>
 </table>
+<p>The CA chain itself, a root ClusterIssuer (self-signed when <code>tls.cert-manager.createSelfSignedIssuer</code> is <code>true</code>), the
+CA certificate, and the CA ClusterIssuer, is created by the operator, not rendered by the chart. Prometheus is not a
+chart object either: with a <code>local</code> control plane, the operator runs it through the prometheus-operator, which it
+installs when <code>controlplane.local.prerequisites.installPrometheusOperator</code> is <code>true</code> and the cluster does not serve
+<code>monitoring.coreos.com/v1</code>.</p>
 <p>The <code>tls</code>, <code>driver</code>, <code>discovery</code>, and <code>controlplane.observability.grafana.notifications</code> blocks are validated by the
 chart's values schema. A key that is misspelled in one of them fails the render instead of being ignored.</p>
 <h3 id="ramen-and-csi-addons-values">Ramen and CSI-Addons Values</h3>
@@ -7137,12 +7132,9 @@ the bearer token and the CA certificate and are created in the release namespace
 <span class="w">    </span><span class="nt">credentialsSecretRef</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cp-token</span>
 <span class="w">    </span><span class="nt">caBundleSecretRef</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cp-ca</span>
 <span class="w">    </span><span class="nt">storageNodeImage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">quay.io/simplyblock-io/simplyblock:26.4.0-beta7</span>
-<span class="nt">prometheus</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </code></pre></div>
 <p>The <code>storageNodeImage</code> is the default image for storage clusters that do not set <code>spec.storageNodes.image</code>. A managed
-cluster has no local control plane image to fall back to. Prometheus can be left out when the remote control plane
-collects the metrics. See
+cluster has no local control plane image to fall back to. See
 <a href="../../kubernetes/installation/install-csi/#installing-with-the-managed-profile">Connecting to an External Control Plane</a>.</p>
 <h3 id="operator-only">Operator Only</h3>
 <p>The <code>empty</code> profile installs the operator, its CRDs, and its webhooks, and nothing for it to act on. The <code>driver</code> and
@@ -7245,7 +7237,7 @@ default, and a description. It is generated from the chart's <code>values.yaml</
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

@@ -7116,14 +7116,19 @@ pool from exposing another pool's namespaces.</p>
 <td>1 or 2, derived from the parity chunks of the erasure coding scheme.</td>
 </tr>
 <tr>
-<td>Minimum online devices at activation</td>
+<td>Minimum online nodes (activation, volume creation)</td>
 <td style="text-align: right;">—</td>
-<td>Data chunks + parity chunks + 1.</td>
+<td>Data chunks + 2 × parity chunks.</td>
 </tr>
 <tr>
-<td>Minimum online nodes for volume creation</td>
+<td>Minimum online data devices (activation, volume creation)</td>
 <td style="text-align: right;">—</td>
-<td>At least data chunks + parity chunks online nodes.</td>
+<td>Data chunks + 2 × parity chunks, one or more per node, journals excluded.</td>
+</tr>
+<tr>
+<td>Minimum failure domains (when used)</td>
+<td style="text-align: right;">—</td>
+<td>Data chunks + parity chunks.</td>
 </tr>
 <tr>
 <td>Journal copies (<code>--ha-jm-count</code>)</td>
@@ -7147,7 +7152,7 @@ pool from exposing another pool's namespaces.</p>
 </tr>
 <tr>
 <td>Utilization warning / critical (<code>--cap-warn</code> / <code>--cap-crit</code>)</td>
-<td style="text-align: right;">89 % / 99 %</td>
+<td style="text-align: right;">89 % / 98 %</td>
 <td>Alerts on used physical capacity.</td>
 </tr>
 <tr>
@@ -7167,6 +7172,10 @@ pool from exposing another pool's namespaces.</p>
 </tr>
 </tbody>
 </table>
+<p>The node and data device minimums have exceptions: a cluster whose data devices are protected below simplyblock
+(<code>raid_devices</code>) needs data chunks + parity chunks data devices, a single-node cluster needs one node, and a two-node
+cluster needs two nodes. Below a minimum, activation, volume creation, planned node shutdown, and node removal are
+refused, and the cluster reports <code>degraded</code>.</p>
 <p>There is no built-in limit on the number of storage nodes per cluster, clusters per control plane, or storage
 pools per cluster.</p>
 <div class="admonition note">
@@ -7195,7 +7204,7 @@ nodes or clusters.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

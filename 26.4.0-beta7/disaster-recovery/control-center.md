@@ -22,8 +22,9 @@ The console runs on the hub cluster, next to dr-hub, in one of two modes:
 
 - **Full mode:** The storage console with the Disaster recovery section. It is deployed by the Simplyblock Operator
   Helm chart on a hub that also runs the simplyblock control plane, with `controlCenter.enabled=true`. The chart
-  creates the console's ServiceAccount, its ClusterRole (storage reads, the DR writes, and the site mapper's DHCP
-  servers), a Service, and optionally an Ingress.
+  creates the console's ServiceAccount, its ClusterRole (storage reads and operations, the DR writes, the site
+  mapper's DHCP servers and site profile bindings, and the storage deployments of managed sites), a Service, and
+  optionally an Ingress.
 - **DR-only mode:** Nothing but the Disaster recovery section, for a hub without a simplyblock control plane. It is
   deployed by the DR hub chart with `console.enabled=true`. `console.role` (`viewer`, `operator`, or `admin`) is
   the DR role the console's ServiceAccount holds.
@@ -40,18 +41,19 @@ helm upgrade simplyblock-operator simplyblock/simplyblock-operator -n simplybloc
   --set controlCenter.ingress.enabled=true --set controlCenter.ingress.host=console.example.com
 ```
 
-| Value (operator chart `controlCenter.*`, hub chart `console.*`) | Description                                                                                                                                             |
-|-----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `enabled`                                                       | Deploys the console. Off by default.                                                                                                                    |
-| `mode` (operator chart only)                                    | `full` or `dr`.                                                                                                                                         |
-| `role` (hub chart only)                                         | The DR role of the console in service-account mode: `viewer`, `operator`, or `admin`.                                                                   |
-| `authMode`                                                      | `serviceaccount`: the pod attaches its own token to every request. `passthrough`: the browser's bearer token is forwarded and each user's RBAC applies. |
-| `image.registry`, `image.repository`, `image.tag`               | The console image.                                                                                                                                      |
-| `replicas`                                                      | Stateless, so two replicas keep the console up through a node loss.                                                                                     |
-| `service.type`, `service.port`, `service.nodePort`              | The Service. A NodePort is pinned with `service.nodePort` (operator chart).                                                                             |
-| `ingress.enabled`, `ingress.host`, `ingress.annotations`        | The Ingress. In service-account mode, authentication belongs in front of it.                                                                            |
-| `drNamespace` (operator chart only)                             | Ramen's operations namespace, where discovered applications live (default `ramen-ops`).                                                                 |
-| `prometheusUrl`                                                 | A Prometheus that scrapes dr-hub's metrics, for history views. Empty shows the resource status only.                                                    |
+| Value (operator chart `controlCenter.*`, hub chart `console.*`)    | Description                                                                                                                                                                    |
+|--------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `enabled`                                                          | Deploys the console. Off by default.                                                                                                                                           |
+| `mode` (operator chart only)                                       | `full` or `dr`.                                                                                                                                                                |
+| `role` (hub chart only)                                            | The DR role of the console in service-account mode: `viewer`, `operator`, or `admin`.                                                                                          |
+| `authMode`                                                         | `serviceaccount`: the pod attaches its own token to every request. `passthrough`: the browser's bearer token is forwarded and each user's RBAC applies.                        |
+| `image.registry` (hub chart only), `image.repository`, `image.tag` | The console image.                                                                                                                                                             |
+| `replicas`                                                         | Stateless, so two replicas keep the console up through a node loss.                                                                                                            |
+| `service.type`, `service.port`, `service.nodePort`                 | The Service. A NodePort is pinned with `service.nodePort` (operator chart).                                                                                                    |
+| `ingress.enabled`, `ingress.host`, `ingress.annotations`           | The Ingress. In service-account mode, authentication belongs in front of it.                                                                                                   |
+| `drNamespace` (operator chart only)                                | Ramen's operations namespace, where discovered applications live (default `ramen-ops`).                                                                                        |
+| `drHubNamespace` (operator chart only)                             | The namespace of the DR hub release, where the data of the discovery graphs is read (default `dr-simplyblock`).                                                                |
+| `prometheusUrl`                                                    | A Prometheus that scrapes dr-hub's metrics, for history views. Empty shows the resource status only in the hub chart, and uses the release's Prometheus in the operator chart. |
 
 !!! warning
     In service-account mode, everyone who reaches the Service acts with the console's ClusterRole. The console does
@@ -76,17 +78,16 @@ actions and tests, and the resolution inbox of the site mapper.
 | Restore                      | A restore of an application awaiting restore after a total loss.                                                                                                                                                                                                                                                                                  | `RestoreAction`                                |
 | Discovery, Proposals         | The site graphs with flow collector state, the candidates, the bundles with their evidence, diff, questions (read-only), and dry run, runs of the rule engine, the request of a pull request, the rejection of a bundle, and the approval and rollback of bundles without a GitOps repository. See [Discovery and Proposals](discovery/index.md). | `DiscoveryGraph`, `DRProposal`, `DiscoveryRun` |
 | Clusters, Logical volumes    | Full mode only: the storage side, for example, the landing copies and replicated snapshots on the target cluster, and the clone under the PVC's name after a fail-over.                                                                                                                                                                           | Storage resources                              |
+| Site storage                 | Full mode only: the storage deployment of a managed site, with the discovery's node selection, the sizing of the draft (*Size the draft*), and the one-way approval.                                                                                                                                                                              | `StorageSiteDeployment`                        |
 
 The replicated StorageClass of a site is created by dr-hub from the plan (see
-[Protection Plans](configuration/protection-plans.md#provisioning-the-storageclass)). The deployment of a managed site's
-storage cluster (discovery, draft, approval) is not in the console yet.
+[Protection Plans](configuration/protection-plans.md#provisioning-the-storageclass)). The storage cluster of a managed
+site is deployed from the console with a `StorageSiteDeployment` (`storage.simplyblock.io/v1alpha2`) on the hub. The
+Simplyblock Operator on the hub carries the request to the site through Open Cluster Management. It runs a discovery
+there, writes a draft with the requested sizing, and expands the draft into a storage cluster once the request is
+approved. The operator starts this controller only on a hub that serves the OCM `ManifestWork` API.
 
 The console has no screens for blueprints, environment mappings, and SRM imports yet. They are created as resources
 on the hub (see [Environment Promotion](discovery/blueprints.md)). The answers to a bundle's questions are given in
 the pull request, or, without a GitOps repository, with an annotation (see
 [Approval Without GitOps](discovery/using-discovery.md#approval-without-gitops)).
-
-!!! info "Coming soon"
-    - **Deploying a site's storage from the hub:** A `StorageSiteDeployment` resource on the hub, reconciled through
-      Open Cluster Management, lets the console discover a managed site's nodes, size the draft, and approve the
-      deployment of its storage cluster.

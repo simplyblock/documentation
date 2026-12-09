@@ -6889,15 +6889,21 @@ the automatic activation did not complete.</p>
 <div class="highlight"><span class="filename">Requesting the activation</span><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>activate-cluster.yaml
 </code></pre></div>
 <p>The operation runs the steps <code>Requesting</code> and <code>Awaiting</code>, and it succeeds once the cluster reports the backend status
-<code>active</code>. An activation of a cluster that is already <code>active</code> succeeds at once without a call to the control plane.</p>
+<code>active</code>. An activation of a cluster that is already <code>active</code> succeeds at once without a call to the control plane.
+A cluster that is already <code>in_activation</code> is not asked again, and the running attempt is awaited instead.</p>
+<p>The control plane can give up on an activation it has accepted. The cluster then falls back to <code>unready</code>, or to
+<code>suspended</code> for a re-activation. The operator reads that fallback as a lost attempt, emits an <code>ActivationRetried</code>
+warning, and requests the activation again. Retries are made for up to 30 minutes after the operation started, and
+the operation fails once that budget is spent.</p>
 <h2 id="activation-gates">Activation Gates</h2>
 <p>Before the activation request is sent, two conditions are checked. Neither fails the operation immediately: it stays
 in <code>Requesting</code> and emits an event, and it continues on its own once the condition holds.</p>
 <ul>
 <li><strong>Enough storage nodes:</strong> The cluster has at least as many storage nodes as its erasure coding scheme needs. While it
   has fewer, a <code>StripeNodesNotReady</code> event is emitted.</li>
-<li><strong>Balanced failure domains:</strong> On a cluster with <code>enableFailureDomains: true</code>, the failure domains hold an equal number
-  of hosts. While they do not, a <code>FailureDomainNotReady</code> event names the imbalance. See
+<li><strong>Balanced failure domains:</strong> On a cluster with <code>enableFailureDomains: true</code>, there are at least as many failure
+  domains as the parity chunks plus two, and they hold an equal number of hosts. While they do not, a
+  <code>FailureDomainNotReady</code> event names the violation. See
   <a href="../failure-domains/">Managing Failure Domains</a>.</li>
 </ul>
 <p>The <code>Requesting</code> step has a deadline of two minutes, so an activation that waits on a gate for longer fails with
@@ -6928,7 +6934,7 @@ in <code>Requesting</code> and emits an event, and it continues on its own once 
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

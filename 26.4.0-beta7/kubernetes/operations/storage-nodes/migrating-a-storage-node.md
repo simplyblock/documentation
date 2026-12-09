@@ -120,7 +120,7 @@ the source host, starts a rebalance, and re-homes the logical volumes. It is onl
 `online`. The Kubernetes topology is then brought in line:
 
 - `StorageNode.spec.workerNode` is re-pointed at the target, and the addresses of `spec.migrate.newSsdPcie` are merged
-  into `spec.config.pcieAllowList`, so they survive a later rebuild of the node.
+  into `spec.config.deviceNames`, so they survive a later rebuild of the node.
 - The target worker keeps its storage-plane labels.
 - The storage-plane labels are removed from the source worker, unless another storage node still runs there, which is
   the case on a worker that hosts more than one NUMA socket.

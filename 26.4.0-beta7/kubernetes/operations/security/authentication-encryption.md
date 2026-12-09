@@ -50,7 +50,9 @@ spec:
 kubectl apply -f pool-a.yaml
 ```
 
-Authentication is only enforced once `allowedNodes` is non-empty. `volumeDefaults` is immutable once set, so
+Authentication is only enforced once `allowedNodes` is non-empty. A non-empty `allowedNodes` requires
+`volumeDefaults.enableDHCHAP: true`, and a pool that lists allowed nodes without it is rejected by the API server.
+`volumeDefaults` is immutable once set, so
 `enableDHCHAP` belongs in the manifest that creates the pool. `allowedNodes` stays mutable.
 
 The default pool that is created with a cluster (`<cluster>-default`) carries no DHCHAP setting. DHCHAP is therefore

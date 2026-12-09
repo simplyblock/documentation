@@ -47,8 +47,9 @@ spec:
 
 !!! warning
     The field is read only when the cluster is created, and it is immutable once set. A cluster that should use node
-    affinity has to be created with it. The cluster template of a `ClusterDeploymentConfig` does not carry the field,
-    so such a cluster is created from a `StorageCluster` resource that states it.
+    affinity has to be created with it. In a `ClusterDeploymentConfig`, it is set with
+    `spec.cluster.enableNodeAffinity`, which is copied into the `StorageCluster` the document creates. A discovery
+    run proposes it for a `1+1` stripe.
 
 ## Placing a Volume on a Storage Node
 

@@ -6880,6 +6880,10 @@ volume, are separate <code>*Ops</code> resources rather than fields on the entit
 <code>ReplicationOps</code> have no <code>v1alpha2</code> yet and are served at <code>storage.simplyblock.io/v1alpha1</code>, keeping their
 lowercase enum values such as <code>mode: failover</code>. See
 <a href="../../kubernetes/operations/data-protection/asynchronous-replication/">Asynchronous Replication</a>.</p>
+<p>The legacy kinds <code>BackupImport</code>, <code>BackupPolicy</code>, <code>BackupRestore</code>, <code>StorageNodeSet</code>, <code>Task</code>, and <code>VolumeMigration</code> are
+installed at <code>storage.simplyblock.io/v1alpha1</code> as well. The other kinds that existed at <code>v1alpha1</code> are served at
+<code>v1alpha2</code> only. Their <code>v1alpha1</code> version is served by the upgrade tool alone, while it migrates the objects of an
+existing installation.</p>
 <h2 id="resource-kinds">Resource Kinds</h2>
 <p>Every <code>v1alpha2</code> kind belongs to one of three categories:</p>
 <ul>
@@ -6912,7 +6916,7 @@ lowercase enum values such as <code>mode: failover</code>. See
 <td><code>cpops</code></td>
 <td>Namespaced</td>
 <td>Action</td>
-<td><code>Restart</code>, <code>Upgrade</code>, or <code>Backup</code> of a local control plane.</td>
+<td><code>Restart</code>, <code>Upgrade</code>, <code>Backup</code>, or <code>HostMaintenance</code> of a local control plane.</td>
 <td><a href="../../kubernetes/operations/cluster/cluster-upgrade/">Upgrading a Cluster</a>, <a href="../../kubernetes/operations/data-protection/foundationdb-backup/">FoundationDB Backup and Restore</a></td>
 </tr>
 <tr>
@@ -6942,7 +6946,7 @@ lowercase enum values such as <code>mode: failover</code>. See
 <tr>
 <td><code>StorageCluster</code></td>
 <td><code>stc</code></td>
-<td>Namespaced, at most one per namespace</td>
+<td>Namespaced</td>
 <td>Entity</td>
 <td>One simplyblock storage cluster. Owns its nodes and pools and creates the default pool.</td>
 <td><a href="../../kubernetes/installation/k8s-storage-plane/">Create a Storage Cluster</a>, <a href="../../kubernetes/operations/security/multi-tenancy/#one-storagecluster-per-namespace">Multi-Tenancy</a></td>
@@ -6952,7 +6956,7 @@ lowercase enum values such as <code>mode: failover</code>. See
 <td><code>scops</code></td>
 <td>Namespaced</td>
 <td>Action</td>
-<td><code>Activate</code>, <code>Expand</code>, <code>Shutdown</code>, <code>Start</code>, <code>Restart</code>, <code>RollingRestart</code>, or <code>CancelTask</code>.</td>
+<td><code>Activate</code>, <code>Expand</code>, <code>Shutdown</code>, <code>Start</code>, <code>Restart</code>, <code>RollingRestart</code>, <code>CancelTask</code>, <code>GrowDevices</code>, or <code>SwitchWriteProtection</code>.</td>
 <td><a href="../../kubernetes/operations/cluster/cluster-actions/">Storage Cluster Actions</a></td>
 </tr>
 <tr>
@@ -7008,7 +7012,7 @@ lowercase enum values such as <code>mode: failover</code>. See
 <td><code>pvops</code></td>
 <td>Cluster</td>
 <td>Action</td>
-<td><code>Migrate</code>: moves the logical volume of a PersistentVolume to another storage node.</td>
+<td><code>Migrate</code>, <code>Relocate</code>, or <code>JoinConsistencyGroup</code> of the logical volume of a PersistentVolume.</td>
 <td><a href="../../kubernetes/operations/volumes/volume-migration/">Volume Migration</a></td>
 </tr>
 <tr>
@@ -7047,6 +7051,10 @@ lowercase enum values such as <code>mode: failover</code>. See
 </table>
 <p>The names of <code>StorageCluster</code>, <code>StorageNode</code>, and <code>StoragePool</code> resources, and every <code>clusterRef</code>, are limited to
 63 characters.</p>
+<p>The API group also serves the following <code>v1alpha2</code> kinds, which are described on the pages of their features:
+<code>NFSExport</code> (<code>nfsexp</code>), <code>ObjectStore</code> (<code>s3store</code>), <code>S3Bucket</code> (<code>s3bkt</code>), <code>StorageGroupBackup</code> (<code>sgb</code>),
+<code>StorageFenceRemediation</code> (<code>sfr</code>), <code>StorageFenceRemediationTemplate</code> (<code>sfrt</code>), <code>StorageSiteDeployment</code> (<code>sbsd</code>),
+<code>StretchedCluster</code> (<code>sbstr</code>), <code>TestFailover</code> (<code>tfo</code>), and <code>VolumeGroupReplicationOps</code> (<code>vgrops</code>).</p>
 <h2 id="common-ops-shape">Common Ops Shape</h2>
 <p>Every <code>*Ops</code> kind shares one shape. The full description, with examples, is in
 <a href="../../kubernetes/operations/#the-operation-pattern">Operations</a>.</p>
@@ -7056,7 +7064,7 @@ lowercase enum values such as <code>mode: failover</code>. See
 <li><strong>Target reference:</strong> The entity the operation acts on, for example, <code>spec.clusterRef</code> or <code>spec.nodeRef</code>. It is
   immutable. <code>OperatorOps</code> has no target reference.</li>
 <li><strong><code>spec.abort</code>:</strong> The only mutable field. Setting it to <code>true</code> stops a running operation at its current step, if
-  that step can be stopped cleanly.</li>
+  that step can be stopped cleanly. <code>VolumeGroupSnapshotOps</code> has no <code>spec.abort</code> and cannot be aborted.</li>
 <li><strong><code>status.phase</code>:</strong> <code>Pending</code>, <code>Running</code>, <code>Succeeded</code>, <code>Failed</code>, or <code>Aborted</code>. The last three are terminal.</li>
 <li><strong><code>status.step</code>:</strong> The current step, as <code>state</code> and <code>deadline</code>. A step that outlives its deadline fails the
   operation.</li>
@@ -7205,7 +7213,7 @@ carries more than one spelling, the newest one wins.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

@@ -87,10 +87,12 @@ group, and an event on that pod names it as the blocker.
 |-----------------------------|------------------|---------------------------------------------------------------------------|
 | `AutoRestartSuppressed`     | The affected pod | The volume shares a subsystem and a coordinated restart was not possible. |
 | `CoordinatedRestartBlocked` | The blocking pod | This pod prevented the restart of its subsystem group.                    |
+| `CoordinatedRestartPending` | A held-back pod  | The restart of this pod waits for a pod of its group that is not ready.   |
 
 ```bash title="Checking for suppressed restarts"
 kubectl get events -A --field-selector reason=AutoRestartSuppressed
 kubectl get events -A --field-selector reason=CoordinatedRestartBlocked
+kubectl get events -A --field-selector reason=CoordinatedRestartPending
 ```
 
 The message of a `CoordinatedRestartBlocked` event names what the blocking pod is missing, which is usually the opt-in

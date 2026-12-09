@@ -123,16 +123,22 @@ In practice, the **memory** derived from vCPU count and `--max-subsys` is the si
 | Limit                                                        | Default               | Description                                                                         |
 |--------------------------------------------------------------|----------------------:|-------------------------------------------------------------------------------------|
 | Fault tolerance (FTT)                                        | 1                     | 1 or 2, derived from the parity chunks of the erasure coding scheme.                |
-| Minimum online devices at activation                         | —                     | Data chunks + parity chunks + 1.                                                    |
-| Minimum online nodes for volume creation                     | —                     | At least data chunks + parity chunks online nodes.                                  |
+| Minimum online nodes (activation, volume creation)           | —                     | Data chunks + 2 × parity chunks.                                                    |
+| Minimum online data devices (activation, volume creation)    | —                     | Data chunks + 2 × parity chunks, one or more per node, journals excluded.           |
+| Minimum failure domains (when used)                          | —                     | Data chunks + parity chunks.                                                        |
 | Journal copies (`--ha-jm-count`)                             | 3 (FTT 1) / 4 (FTT 2) | Failure-domain clusters require 4 even at FTT 1.                                    |
 | Minimum volume size                                          | 100 MiB               | Smaller volumes are rejected.                                                       |
 | Provisioning warning (`--prov-cap-warn`)                     | 250 %                 | Warning when total provisioned capacity exceeds this ratio of the cluster capacity. |
 | Provisioning limit (`--prov-cap-crit`)                       | 500 %                 | Volume creation fails beyond this over-provisioning ratio.                          |
-| Utilization warning / critical (`--cap-warn` / `--cap-crit`) | 89 % / 99 %           | Alerts on used physical capacity.                                                   |
+| Utilization warning / critical (`--cap-warn` / `--cap-crit`) | 89 % / 98 %           | Alerts on used physical capacity.                                                   |
 | Storage pool caps (`--pool-max`, `--lvol-max`)               | unlimited             | Optional per-pool caps for total provisioned size and per-volume size.              |
 | NVMe/TCP qpairs per volume (`--qpair-count`)                 | 32                    | Cluster-internal queue pair count per volume connection.                            |
 | Client qpairs (`--client-qpair-count`)                       | 3                     | Queue pairs per client connection.                                                  |
+
+The node and data device minimums have exceptions: a cluster whose data devices are protected below simplyblock
+(`raid_devices`) needs data chunks + parity chunks data devices, a single-node cluster needs one node, and a two-node
+cluster needs two nodes. Below a minimum, activation, volume creation, planned node shutdown, and node removal are
+refused, and the cluster reports `degraded`.
 
 There is no built-in limit on the number of storage nodes per cluster, clusters per control plane, or storage
 pools per cluster.

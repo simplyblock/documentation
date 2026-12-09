@@ -104,6 +104,8 @@ The following capabilities are available today:
 - **Backup and restore:** Backups by the storage with the backup method types, and restore onto rebuilt sites.
 - **Hub recovery:** Signed DR state bundles and the `dr-restore` command-line tool.
 - **Control Center:** The Disaster recovery section of the simplyblock web console.
+- **Storage deployment from the hub console:** Discovering and deploying a managed site's storage cluster from the
+  Control Center, through the Simplyblock Operator on the hub. See [Control Center](control-center.md).
 
 The following capabilities are available as a preview:
 
@@ -123,8 +125,6 @@ The following capabilities are available as a preview:
     - **Hosted-cluster tests:** Test failovers inside a hosted cluster with mirrored networks.
     - **Online relocation:** Live migration of KubeVirt virtual machines between sites without a restart. Volumes
       already move between clusters online. See [Relocate (Online)](operations/relocate-online.md).
-    - **Storage deployment from the hub console:** Discovering and deploying a managed site's storage cluster from
-      the Control Center. See [Control Center](control-center.md).
     - **AI-assisted discovery:** Refining bundles with a Claude agent. Discovery runs in rules mode today.
     - **Live SRM import:** Reading the configuration from the VMware Live Site Recovery REST API instead of an export
       file.

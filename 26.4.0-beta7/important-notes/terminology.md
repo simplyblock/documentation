@@ -28,7 +28,7 @@ environments.
 A storage node in a simplyblock distributed storage cluster is a physical or virtual machine that contributes storage
 resources to the cluster. It provides a portion of the overall storage capacity and participates in the data
 distribution, redundancy, and retrieval processes. In simplyblock, each logical volume is attached to particular primary
-and secondary storage nodes via the nmvf protocol. The nodes run the in-memory data services for this volume on the hot
+and secondary storage nodes via the NVMe-oF protocol. The nodes run the in-memory data services for this volume on the hot
 data path and provide access to underlying data. The data stored on such a volume is distributed within the cluster
 following a defined placement logic.
 
@@ -103,9 +103,9 @@ uses pNFS with the SCSI layout type (RFC 8154) to provide volumes that several K
 ### Metadata Server (MDS)
 
 The metadata server (MDS) is the NFS server of a pNFS deployment. It holds the only mount of a shared filesystem,
-handles all metadata operations, and issues layouts to clients. In simplyblock, one metadata server per storage cluster
-serves every pNFS volume of that cluster. It runs as a pod in the operator's namespace, in a micro virtual machine with
-its own Linux kernel, so that no Kubernetes node has to run an NFS server.
+handles all metadata operations, and issues layouts to clients. In simplyblock, one active metadata server per storage
+cluster serves every pNFS volume of that cluster, and warm standbys (one by default) take over when it is lost. It runs as a pod in
+the operator's namespace, in a micro virtual machine with its own Linux kernel, so that no Kubernetes node has to run an NFS server.
 
 ### pNFS Layout
 

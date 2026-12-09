@@ -41,13 +41,18 @@ Before starting an upgrade:
 
 ## Supported Upgrade Paths
 
-| Requested Version | Installed Version (Directly Supported) | Intermediate Step Required |
-|-------------------|----------------------------------------|----------------------------|
-| 25.10.2           | 25.7.6, 25.7.7                         | No                         |
-| 25.10.3           | 25.7.6, 25.7.7                         | No                         |
-| 25.10.4           | 25.10.3                                | No                         |
-| 25.10.5           | 25.10.4, 25.10.4.2                     | No                         |
-| 26.2              | 26.1, 25.10.5                          | No                         |
+| Requested Version | Installed Version (Directly Supported)       | Intermediate Step Required |
+|-------------------|----------------------------------------------|----------------------------|
+| 25.10.2           | 25.7.6, 25.7.7                               | No                         |
+| 25.10.3           | 25.7.6, 25.7.7                               | No                         |
+| 25.10.4           | 25.10.3                                      | No                         |
+| 25.10.5           | 25.10.4, 25.10.4.2                           | No                         |
+| 26.2              | 26.1, 25.10.5                                | No                         |
+| 26.4.0-beta7      | 26.4.0-beta6, 26.4.0-beta6.1, 26.4.0-beta6.2 | No                         |
+
+For Kubernetes deployments, the upgrade tool enforces the oldest installed version it accepts for a target. An upgrade
+to `26.4.0-beta7` from a release older than `26.4.0-beta6` is refused with the instruction to upgrade to
+`26.4.0-beta6` first.
 
 ## Examples
 

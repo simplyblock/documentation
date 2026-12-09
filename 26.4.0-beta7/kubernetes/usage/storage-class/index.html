@@ -7123,10 +7123,6 @@ keys:</p>
 <td><code>max_write_mbytes_per_sec</code></td>
 </tr>
 <tr>
-<td><code>enableEncryption</code></td>
-<td><code>encryption</code></td>
-</tr>
-<tr>
 <td><code>enableCompression</code></td>
 <td><code>compression</code></td>
 </tr>
@@ -7296,9 +7292,24 @@ for example, the cluster's fabric or no QoS ceiling.</p>
 <td>Number of namespaces per NVMe subsystem. Defaults to <code>1</code>.</td>
 </tr>
 <tr>
+<td>priority_class</td>
+<td>string</td>
+<td>Name of the <a href="../service-classes/">service class</a> the volumes run in. Omitted, volumes run in <code>Default</code>.</td>
+</tr>
+<tr>
 <td>tune2fs_reserved_blocks</td>
 <td>int</td>
 <td>Reserved-blocks percentage applied through <code>tune2fs -m</code> when an ext4 volume is staged. Left unset, tune2fs is skipped entirely.</td>
+</tr>
+<tr>
+<td>xfs_su</td>
+<td>string</td>
+<td>XFS stripe unit passed to <code>mkfs.xfs</code> (<code>-d su=</code>). Set together with <code>xfs_sw</code>. Both unset, <code>16k</code> is used. Not used for striped volumes.</td>
+</tr>
+<tr>
+<td>xfs_sw</td>
+<td>int</td>
+<td>XFS stripe width passed to <code>mkfs.xfs</code> (<code>-d sw=</code>). Set together with <code>xfs_su</code>. Both unset, <code>1</code> is used. Not used for striped volumes.</td>
 </tr>
 <tr>
 <td>dhchap_node_selector</td>
@@ -7370,7 +7381,7 @@ every pool is no longer created. Such classes keep provisioning, and new pools g
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

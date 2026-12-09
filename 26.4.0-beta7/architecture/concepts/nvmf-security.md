@@ -126,7 +126,7 @@ based on the host's configured keys:
 
 ```bash title="Example of a connect command carrying the host's keys"
 nvme connect -t tcp -a 192.168.1.100 -s 4420 \
-    -n nqn.2023-02.io.simplyblock:lvol:abc123 \
+    -n nqn.2023-02.io.simplyblock:<CLUSTER_ID>:lvol:<VOLUME_ID> \
     --hostnqn=nqn.2023-02.io.example:host-1 \
     --dhchap-secret=DHHC-1:01:<base64-key>: \
     --dhchap-ctrl-secret=DHHC-1:01:<base64-key>: \

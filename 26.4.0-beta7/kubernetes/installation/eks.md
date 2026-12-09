@@ -832,7 +832,7 @@ spec:
     maxSubsystemCount: 30
     name: discovered-cluster-a-cluster
     network:
-      podNetwork: true
+      spdkOnHostNetwork: true
     stripe:
       dataChunks: 1
       parityChunks: 1
@@ -862,13 +862,13 @@ spec:
 
 The values to check before the approval:
 
-| Field                      | Check                                                                                                                                                                          |
-|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `spec.cluster.tolerations` | The taint of the storage node group. Without it, the storage node pods are not scheduled.                                                                                      |
-| `workers`                  | Exactly the nodes of the storage node group.                                                                                                                                   |
-| `devices`                  | The NVMe instance storage. The boot disk is a mounted EBS volume and does not appear, but a blank, unmounted EBS volume is proposed (see below).                               |
-| `spec.cluster.vcpuCount`   | See [vCPU Count](k8s-storage-plane.md#vcpu-count). It cannot be changed after the approval.                                                                                    |
-| `spec.cluster.network`     | `podNetwork` with one ENI per node. A second ENI for storage traffic is set up as in [Storage Network on Amazon EKS](storage-network/amazon-eks.md). Fixed after the approval. |
+| Field                      | Check                                                                                                                                                                      |
+|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `spec.cluster.tolerations` | The taint of the storage node group. Without it, the storage node pods are not scheduled.                                                                                  |
+| `workers`                  | Exactly the nodes of the storage node group.                                                                                                                               |
+| `devices`                  | The NVMe instance storage. The boot disk is a mounted EBS volume and does not appear, but a blank, unmounted EBS volume is proposed (see below).                           |
+| `spec.cluster.vcpuCount`   | See [vCPU Count](k8s-storage-plane.md#vcpu-count). It cannot be changed after the approval.                                                                                |
+| `spec.cluster.network`     | `spdkOnHostNetwork` on the primary ENI. A second ENI for storage is set up as in [Storage Network on Amazon EKS](storage-network/amazon-eks.md). Fixed after the approval. |
 
 The events of the run explain each drafted value, one event per value.
 

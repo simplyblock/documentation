@@ -37,7 +37,7 @@ A pNFS volume is an ordinary simplyblock logical volume that carries an XFS file
 using the volume does two things:
 
 1. It attaches the logical volume over NVMe/TCP, exactly like a block volume.
-2. It mounts the volume's export over NFSv4.1 from the metadata server, through a stable Kubernetes Service address.
+2. It mounts the volume's export over NFSv4.2 from the metadata server, through a stable Kubernetes Service address.
 
 The metadata server runs in a small virtual machine with its own Linux kernel and NFS server, so no Kubernetes node
 runs an NFS server or needs NFS packages. It attaches the same logical volume over its own NVMe/TCP connection,
@@ -52,7 +52,7 @@ server to fence a client that lost its layouts, so that its writes are refused b
 
 ![pNFS sequence: open, layout, direct I/O, commit](../../assets/images/architecture/pnfs-sequence.svg)
 
-1. **Open:** The client opens the file on the metadata server over NFSv4.1 (TCP port 2049).
+1. **Open:** The client opens the file on the metadata server over NFSv4.2 (TCP port 2049).
 2. **Layout:** The client asks for a layout of the range it reads or writes (`LAYOUTGET`). The metadata server answers
    with the device (the namespace's NGUID) and the extents. For a write, it allocates the extents and zeroes them, so
    that a write is durable as soon as it has completed on the device.

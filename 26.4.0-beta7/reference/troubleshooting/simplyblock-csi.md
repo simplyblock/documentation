@@ -24,8 +24,9 @@ Most CSI issues appear in one of three layers:
 
 - **Controller Plugin:** Runs as a StatefulSet and manages volume provisioning and deletion.
 - **Node Plugin:** Runs as a DaemonSet and handles volume attachment, mounting, and unmounting.
-- **Sidecars:** Handle external provisioning (`csi-provisioner`), attaching (`csi-attacher`), and driver registration
-  (`csi-node-driver-registrar`).
+- **Sidecars:** Handle external provisioning (`csi-provisioner`), attaching (`csi-attacher`), resizing (`csi-resizer`),
+  snapshots (`csi-snapshotter`), volume health (`csi-health-monitor`), CSI-Addons (`csi-addons`), and driver
+  registration (`csi-registrar`, the `csi-node-driver-registrar` image).
 
 ## Quick Component Health Checks
 
@@ -82,11 +83,11 @@ kubectl get pods -n <CSI_NAMESPACE> -o wide | grep <NODE_NAME>
 ```
 
 ```bash title="Get CSI node plugin logs"
-kubectl logs -n <CSI_NAMESPACE> <CSI_NODE_POD> -c <DRIVER_CONTAINER>
+kubectl logs -n <CSI_NAMESPACE> <CSI_NODE_POD> -c csi-node
 ```
 
 ```bash title="Get CSI controller plugin logs"
-kubectl logs -n <CSI_NAMESPACE> <CSI_CONTROLLER_POD> -c <DRIVER_CONTAINER>
+kubectl logs -n <CSI_NAMESPACE> <CSI_CONTROLLER_POD> -c csi-controller
 ```
 
 ## Troubleshooting NVMe-Related Errors

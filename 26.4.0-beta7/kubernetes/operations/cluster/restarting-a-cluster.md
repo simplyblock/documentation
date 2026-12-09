@@ -11,8 +11,8 @@ source: "https://docs.simplyblock.io/latest/kubernetes/operations/cluster/restar
   SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
 -->
 
-A restart sequences a shutdown and a start of the whole storage cluster, since the control plane offers no cluster
-restart of its own. Both halves are driven by one `StorageClusterOps`, and the operation succeeds once the cluster is
+A restart sequences a shutdown and a start of the whole storage cluster, since the API of the control plane offers no
+cluster restart of its own. Both halves are driven by one `StorageClusterOps`, and the operation succeeds once the cluster is
 `active` again.
 
 ```yaml title="Example of a cluster restart (restart-cluster.yaml)"

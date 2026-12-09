@@ -7059,8 +7059,8 @@ consume storage through the simplyblock CSI driver.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../assets/images/architecture/simplyblock-architecture.svg" data-desc-position="bottom"><img alt="Simplyblock architecture with operator, control plane, clients, and a distributed storage cluster" src="../../assets/images/architecture/simplyblock-architecture.svg"></a></p>
 <h2 id="simplyblock-operator">Simplyblock Operator</h2>
 <p>The Simplyblock Operator is installed with a Helm chart and manages the full lifecycle of the platform through custom
-resources of the API group <code>storage.simplyblock.io</code>. The chart renders two resources, and the operator creates
-everything else from them:</p>
+resources of the API group <code>storage.simplyblock.io</code>. The chart hands the operator two resources, and on a fresh
+standalone install also the initial discovery run (an <code>OperatorOps</code>). The operator creates everything else from them:</p>
 <ul>
 <li><strong><code>ControlPlane</code>:</strong> The control plane, either installed by the operator in the same Kubernetes cluster (<code>local</code>)
   or running elsewhere and only connected (<code>managed</code>).</li>
@@ -7102,14 +7102,15 @@ nodes:</p>
   database and executed by task runners. A stopped task runner defers work instead of losing it.</li>
 <li><strong>FoundationDB:</strong> All state (topology, volume metadata, task queues) is stored in
   <a href="https://www.foundationdb.org/" rel="noopener" target="_blank">FoundationDB&nbsp;⧉</a>, a replicated, transactional
-  key-value store. It is provisioned by the FoundationDB operator with three or five coordinators, depending on the
-  configured redundancy mode.</li>
+  key-value store. It is provisioned by the FoundationDB operator with three coordinators by default
+  (<code>spec.source.local.foundationDB.replicas</code>). The redundancy mode follows from that count: <code>double</code> with three or
+  four coordinators, <code>triple</code> with five or more.</li>
 <li><strong>Observability (optional):</strong> Prometheus, Grafana, and Graylog with OpenSearch for a quick start. Larger
   deployments usually integrate their existing observability stack instead.</li>
 </ul>
 <p>The control plane is not in the I/O path. Volumes keep serving I/O while it is unavailable, while management
 operations and automated recovery wait until it returns. All communication between the control plane and the
-storage nodes is secured with TLS.</p>
+storage nodes is secured with TLS by default (Helm value <code>tls.enabled</code>).</p>
 <p>The control plane can run locally in every Kubernetes cluster or centrally on a hub cluster that manages many
 Kubernetes clusters (see <a href="../deployment-topologies/control-plane-and-operator/">Control Plane and Operator</a>). Details of the
 components are in <a href="../../kubernetes/installation/management-cluster-architecture/">Control Plane Cluster Architecture</a>.</p>
@@ -7248,7 +7249,7 @@ selection of the workers that run storage nodes differs. See <a href="../deploym
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

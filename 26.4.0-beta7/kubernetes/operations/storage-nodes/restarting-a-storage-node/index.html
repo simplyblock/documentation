@@ -6824,6 +6824,10 @@ reports the status <code>online</code>.</p>
 </code></pre></div>
 <div class="highlight"><span class="filename">Restarting a single storage node</span><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>restart-node.yaml
 </code></pre></div>
+<p>The control plane restarts only an <code>offline</code> node unless the restart is forced. A <code>Restart</code> of a node in any other
+state therefore fails at once, with the reason in <code>status.message</code>, unless it sets <code>force: true</code>. A node that is still
+<code>online</code> is either shut down first, as described in <a href="../shutting-down-a-storage-node/">Shutting Down a Storage Node</a>, or
+restarted with <code>force</code>.</p>
 <p>With the optional field <code>force</code>, the request carries the force flag of the control plane. A field that is left out is
 not sent, and the control plane applies its own default. <code>reattachVolume</code> has no effect on a restart, since it is read
 only when a restart moves the node to another host, as in <a href="../migrating-a-storage-node/">Migrating a Storage Node</a>.</p>
@@ -6837,8 +6841,10 @@ only when a restart moves the node to another host, as in <a href="../migrating-
 <span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Restart</span>
 <span class="w">  </span><span class="nt">force</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
-<p>The operation runs the steps <code>Requesting</code> and <code>Awaiting</code>, and it holds with a <code>ClusterNotReady</code> event while the
-cluster is not <code>active</code> or is rebalancing. An abort is honored only in <code>Requesting</code>, before the restart has been sent.</p>
+<p>The operation runs the steps <code>Requesting</code>, <code>Departing</code>, and <code>Awaiting</code>. <code>Departing</code> waits up to five minutes for the
+node to leave <code>online</code>, which confirms that the control plane has begun the restart, and <code>Awaiting</code> waits up to 30
+minutes for it to return. A restart does not wait for the cluster to be <code>active</code>, because it is what brings a degraded
+cluster back. An abort is honored only in <code>Requesting</code>, before the restart has been sent.</p>
 <p>To restart every node of a cluster instead of one, see <a href="../../cluster/rolling-restart/">Rolling Restart</a>, which
 sequences the nodes and waits for the rebalancing between them. How an operation is tracked and cleaned up is
 described in <a href="../storage-node-actions/">Storage Node Actions</a>.</p>
@@ -6862,7 +6868,7 @@ described in <a href="../storage-node-actions/">Storage Node Actions</a>.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

@@ -7882,6 +7882,10 @@ version.</p>
 <li><strong>Control Plane:</strong> Added the deletion of a single backup, and the late join of a volume in use to a consistency
   group.</li>
 <li><strong>Control Plane:</strong> Added the CPU topology configuration of the kubelet on Amazon EKS, RKE2, K3s, and Talos nodes.</li>
+<li><strong>Control Plane:</strong> Added <code>sbctl cluster check-backups</code>, which verifies the record of every backup against
+  its manifest in the S3 store, and with <code>--repair</code> rewrites a manifest that is missing or disagrees with its record.</li>
+<li><strong>Control Plane:</strong> Added <code>--container-image-prefix</code> to <code>sbctl storage-node deploy</code>, a registry or proxy
+  prefix for the images pulled on the host.</li>
 </ul>
 <h3 id="fixes-in-2640-beta7">Fixes in 26.4.0-beta7</h3>
 <ul>
@@ -7894,6 +7898,8 @@ version.</p>
 <li><strong>Control Plane:</strong> Fixed the huge page reservation on Kubernetes workers, which reserved pages no pod requested.</li>
 <li><strong>Control Plane:</strong> Fixed several migration cutover issues, and node jobs and the log forwarder that pulled public
   images and stalled an air-gapped installation.</li>
+<li><strong>Storage Plane:</strong> Fixed a full cluster, on which every lvstore dropped its leadership in turn until the hosts lost
+  their paths. A write that finds no free space fails with the NVMe status Capacity Exceeded now.</li>
 </ul>
 <h2 id="kubernetes">Kubernetes</h2>
 <p>The changes below apply to a Kubernetes-based deployment and ship with the Simplyblock Operator and
@@ -8034,11 +8040,15 @@ Simplyblock CSI.</p>
 <ul>
 <li><strong>Operator:</strong> Added release upgrades run by the Helm chart, enabled with <code>upgrade.enabled</code>.</li>
 <li><strong>Operator:</strong> Added <code>spdkImage</code> and <code>spdkProxyImage</code> to <code>spec.storageNodes</code>, and a rolling restart of the storage
-  nodes that are out of date (<a href="../../kubernetes/operations/cluster/rolling-restart/">Rolling Restart</a>).</li>
+  nodes that are out of date, selected with <code>rollingRestart.selection: OutOfDate</code>
+  (<a href="../../kubernetes/operations/cluster/rolling-restart/">Rolling Restart</a>).</li>
+<li><strong>Operator:</strong> Added the <code>StorageClusterOps</code> action <code>SwitchWriteProtection</code>, by which a cluster is moved from v1 to
+  v2 write protection without a restart.</li>
 <li><strong>Operator:</strong> The rolling restart and the host maintenance take a whole failure domain at once.</li>
 <li><strong>Operator:</strong> Added the online growth of storage array LUNs with the <code>StorageClusterOps</code> action <code>GrowDevices</code>
   (<a href="../../kubernetes/operations/cluster/storage-arrays/">Storage Arrays</a>).</li>
-<li><strong>Operator:</strong> Added the metadata journal, enabled with <code>enableMetadataJournal</code> on the <code>StorageCluster</code>.</li>
+<li><strong>Operator:</strong> Added the metadata journal, set with <code>enableMetadataJournal</code> on the <code>StorageCluster</code>. It is on by
+  default and cannot be changed once the cluster is created.</li>
 <li><strong>Operator:</strong> Added a backup store to a running cluster through <code>spec.backup</code>.</li>
 <li><strong>Operator:</strong> Added replication toward a cluster on another control plane, and the new
   <code>VolumeGroupReplicationOps</code>
@@ -8381,7 +8391,7 @@ old kind has to be rewritten.</p>
 </tr>
 <tr>
 <td><code>spec.storageClassParameters.encryption</code></td>
-<td><code>spec.volumeDefaults.enableEncryption</code></td>
+<td>Removed, set <code>encryption</code> on the StorageClass</td>
 </tr>
 <tr>
 <td><code>spec.storageClassParameters.maxNamespacePerSubsys</code></td>
@@ -8582,12 +8592,23 @@ node label it names changes from <code>simplyblock.io/pool.&lt;namespace&gt;.&lt
   <code>controlplane.observability.thanos.*</code> are removed.</li>
 <li><code>spec.backup</code> of the <code>StorageCluster</code> cannot be removed once it is set, and <code>spec.kms.vault.endpoint</code> accepts only
   an <code>https://</code> endpoint.</li>
-<li>A Helm upgrade with <code>--reuse-values</code> is refused. Use <code>--reset-then-reuse-values</code>, or pass the values.</li>
+<li>A Helm upgrade with <code>--reuse-values</code> is refused. Use <code>--reset-then-reuse-values</code>, or pass the values. An upgrade
+  that would reset a value the release set is refused as well, unless <code>upgrade.allowDroppedValues</code> is set.</li>
 <li>Erasure coding floors are enforced. A cluster of n+k needs at least n+2k storage nodes, and activation, volume
   creation, and node removal are refused below the floor.</li>
-<li>Capacity thresholds raise alerts only. A cluster is no longer set read-only at the critical threshold, and storage
-  pool quotas stay enforced.</li>
-<li>Linux block devices are grown cluster-wide only, every device by the same factor.</li>
+<li>Capacity thresholds raise alerts only. A cluster is no longer set read-only at the critical threshold, whose
+  default is 98% now, and volumes are no longer refused at the provisioned-capacity critical threshold. Storage pool
+  quotas stay enforced.</li>
+<li>Linux block devices are grown cluster-wide only, every device by the same factor, with
+  <code>sbctl cluster grow-devices</code>. <code>sbctl storage-node resize-device</code> is removed.</li>
+<li>The system memory of the SPDK container is 2 GiB plus 0.7 GiB per TiB of the node's raw capacity, and is the
+  container's memory limit.</li>
+<li><code>spdkSystemMemory</code>, <code>pcieAllowList</code>, <code>pcieDenyList</code>, <code>pcieModel</code>, and <code>driveSizeRange</code> in <code>spec.config</code> of the
+  <code>StorageNode</code> are deprecated and are removed in the next release. A node states its devices in <code>deviceNames</code>,
+  into which <code>pcieAllowList</code> is folded by the operator. While a deprecated field is set, the node reports a
+  <code>Deprecated</code> condition.</li>
+<li>A discovery run turns on <code>enableNodeAffinity</code> for a 1+1 cluster, and uses the control plane nodes of a compact
+  OpenShift cluster unless <code>enableControlPlaneNodes</code> is <code>false</code>.</li>
 </ul>
 <h2 id="upgrade-considerations">Upgrade Considerations</h2>
 <ul>
@@ -8639,7 +8660,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>pvc<span class="w">
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

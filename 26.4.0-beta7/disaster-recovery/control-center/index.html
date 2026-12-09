@@ -6893,8 +6893,9 @@ is still worthwhile, because the console writes exactly those fields.</p>
 <ul>
 <li><strong>Full mode:</strong> The storage console with the Disaster recovery section. It is deployed by the Simplyblock Operator
   Helm chart on a hub that also runs the simplyblock control plane, with <code>controlCenter.enabled=true</code>. The chart
-  creates the console's ServiceAccount, its ClusterRole (storage reads, the DR writes, and the site mapper's DHCP
-  servers), a Service, and optionally an Ingress.</li>
+  creates the console's ServiceAccount, its ClusterRole (storage reads and operations, the DR writes, the site
+  mapper's DHCP servers and site profile bindings, and the storage deployments of managed sites), a Service, and
+  optionally an Ingress.</li>
 <li><strong>DR-only mode:</strong> Nothing but the Disaster recovery section, for a hub without a simplyblock control plane. It is
   deployed by the DR hub chart with <code>console.enabled=true</code>. <code>console.role</code> (<code>viewer</code>, <code>operator</code>, or <code>admin</code>) is
   the DR role the console's ServiceAccount holds.</li>
@@ -6932,7 +6933,7 @@ is still worthwhile, because the console writes exactly those fields.</p>
 <td><code>serviceaccount</code>: the pod attaches its own token to every request. <code>passthrough</code>: the browser's bearer token is forwarded and each user's RBAC applies.</td>
 </tr>
 <tr>
-<td><code>image.registry</code>, <code>image.repository</code>, <code>image.tag</code></td>
+<td><code>image.registry</code> (hub chart only), <code>image.repository</code>, <code>image.tag</code></td>
 <td>The console image.</td>
 </tr>
 <tr>
@@ -6952,8 +6953,12 @@ is still worthwhile, because the console writes exactly those fields.</p>
 <td>Ramen's operations namespace, where discovered applications live (default <code>ramen-ops</code>).</td>
 </tr>
 <tr>
+<td><code>drHubNamespace</code> (operator chart only)</td>
+<td>The namespace of the DR hub release, where the data of the discovery graphs is read (default <code>dr-simplyblock</code>).</td>
+</tr>
+<tr>
 <td><code>prometheusUrl</code></td>
-<td>A Prometheus that scrapes dr-hub's metrics, for history views. Empty shows the resource status only.</td>
+<td>A Prometheus that scrapes dr-hub's metrics, for history views. Empty shows the resource status only in the hub chart, and uses the release's Prometheus in the operator chart.</td>
 </tr>
 </tbody>
 </table>
@@ -7030,23 +7035,23 @@ actions and tests, and the resolution inbox of the site mapper.</p>
 <td>Full mode only: the storage side, for example, the landing copies and replicated snapshots on the target cluster, and the clone under the PVC's name after a fail-over.</td>
 <td>Storage resources</td>
 </tr>
+<tr>
+<td>Site storage</td>
+<td>Full mode only: the storage deployment of a managed site, with the discovery's node selection, the sizing of the draft (<em>Size the draft</em>), and the one-way approval.</td>
+<td><code>StorageSiteDeployment</code></td>
+</tr>
 </tbody>
 </table>
 <p>The replicated StorageClass of a site is created by dr-hub from the plan (see
-<a href="../configuration/protection-plans/#provisioning-the-storageclass">Protection Plans</a>). The deployment of a managed site's
-storage cluster (discovery, draft, approval) is not in the console yet.</p>
+<a href="../configuration/protection-plans/#provisioning-the-storageclass">Protection Plans</a>). The storage cluster of a managed
+site is deployed from the console with a <code>StorageSiteDeployment</code> (<code>storage.simplyblock.io/v1alpha2</code>) on the hub. The
+Simplyblock Operator on the hub carries the request to the site through Open Cluster Management. It runs a discovery
+there, writes a draft with the requested sizing, and expands the draft into a storage cluster once the request is
+approved. The operator starts this controller only on a hub that serves the OCM <code>ManifestWork</code> API.</p>
 <p>The console has no screens for blueprints, environment mappings, and SRM imports yet. They are created as resources
 on the hub (see <a href="../discovery/blueprints/">Environment Promotion</a>). The answers to a bundle's questions are given in
 the pull request, or, without a GitOps repository, with an annotation (see
 <a href="../discovery/using-discovery/#approval-without-gitops">Approval Without GitOps</a>).</p>
-<div class="admonition info">
-<p class="admonition-title">Coming soon</p>
-<ul>
-<li><strong>Deploying a site's storage from the hub:</strong> A <code>StorageSiteDeployment</code> resource on the hub, reconciled through
-  Open Cluster Management, lets the console discover a managed site's nodes, size the draft, and approve the
-  deployment of its storage cluster.</li>
-</ul>
-</div>
 
 
 
@@ -7067,7 +7072,7 @@ the pull request, or, without a GitOps repository, with an annotation (see
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

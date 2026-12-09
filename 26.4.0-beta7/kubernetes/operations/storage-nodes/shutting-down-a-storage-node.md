@@ -46,16 +46,23 @@ shutdown before it accepts it, and it refuses it while
   node online,
 - another storage node is not `online`, or a journal is still replicating, and the fault tolerance of the cluster has
   no room for one more node,
-- the shutdown would leave the cluster below its minimum of online storage nodes, data devices, or failure domains, or
-- the node is in a state other than `online`, `suspended`, or `down`.
+- the shutdown would leave the cluster below its minimum of online storage nodes, data devices, or failure domains,
+- the node is in a state other than `online`, `suspended`, or `down`, or
+- the node itself is under a restart that the control plane is still driving.
 
 A refusal is written to `status.message`, and the request is repeated until the two-minute deadline of the
 `Requesting` step. An operation created while one of the conditions holds therefore proceeds on its own when the
 condition clears in that time. Otherwise, it fails with `StepDeadlineExceeded`, and has to be created again.
 
 !!! warning
-    `spec.force: true` makes the control plane accept the shutdown although one of the conditions above holds. A
-    forced shutdown on a cluster that reports data without full fault tolerance can make that data unavailable.
+    `spec.force: true` makes the control plane accept the shutdown although one of the conditions above holds, except
+    a restart still being driven on the node itself. A forced shutdown on a cluster that reports data without full
+    fault tolerance can make that data unavailable.
+
+After it has accepted a shutdown, the control plane checks two more conditions and does not report a refusal back: the
+cluster is in expansion, which `spec.force` overrides, or a volume migration runs on any storage node of the cluster,
+which it does not. The node then stays where it is, and the operation fails with `StepDeadlineExceeded` once the 30
+minutes of `Awaiting` have run out.
 
 The node is brought back with [Restarting a Storage Node](restarting-a-storage-node.md). Taking a node out of the
 cluster for good is [Removing a Storage Node](removing-a-storage-node.md). How an operation is tracked and cleaned up

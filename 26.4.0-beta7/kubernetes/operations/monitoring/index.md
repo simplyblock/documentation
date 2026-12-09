@@ -45,14 +45,14 @@ kubectl -n simplyblock get controlplane,storagecluster,storagenodes,storagepools
 
 ## Resource Status at a Glance
 
-| Resource            | Short name | Health fields                                                                                                 |
-|---------------------|------------|---------------------------------------------------------------------------------------------------------------|
-| `ControlPlane`      | `cp`       | `status.phase` (`Installing`, `Available`, `Degraded`, `Unavailable`), `status.components`, `status.version`  |
-| `StorageCluster`    | `stc`      | `status.phase`, `status.status` (backend state), `status.maxFaultTolerance`, `status.tasks`                   |
-| `StorageNode`       | `sn`       | `status.phase`, `status.status`, `status.health`, `status.resources`                                          |
-| `StorageDevice`     | `sd`       | `status.phase` (`Online`, `Degraded`, `Unknown`, `Removed`, `Failed`), `status.deviceStatus`, `status.health` |
-| `StoragePool`       | `sp`       | `status.phase` (`Pending`, `Ready`, `Deleting`), `status.limits`                                              |
-| `SimplyblockDriver` | `sbd`      | `status.phase`, `status.nodesReady`, `status.nodesTotal`, `status.controllerReady`                            |
+| Resource            | Short name | Health fields                                                                                                             |
+|---------------------|------------|---------------------------------------------------------------------------------------------------------------------------|
+| `ControlPlane`      | `cp`       | `status.phase` (`Installing`, `Available`, `Degraded`, `Unavailable`), `status.components`, `status.version`              |
+| `StorageCluster`    | `stc`      | `status.phase`, `status.status` (backend state), `status.maxFaultTolerance`, `status.tasks`                               |
+| `StorageNode`       | `sn`       | `status.phase`, `status.status`, `status.health`, `status.resources`                                                      |
+| `StorageDevice`     | `sd`       | `status.phase` (`Online`, `Degraded`, `Unknown`, `Removed`, `Failed`, `Migrated`), `status.deviceStatus`, `status.health` |
+| `StoragePool`       | `sp`       | `status.phase` (`Pending`, `Ready`, `Deleting`), `status.limits`                                                          |
+| `SimplyblockDriver` | `sbd`      | `status.phase`, `status.nodesReady`, `status.nodesTotal`, `status.controllerReady`                                        |
 
 Every status carries a `message` with the latest human-readable finding. The details of each resource are covered in
 [Cluster Health](cluster-health.md).

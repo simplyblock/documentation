@@ -18,6 +18,12 @@ and **Phase 2** (pre-upgrade data, snapshots, clones, and captured baseline stat
 **This is a maintenance window: client I/O is interrupted from Step 2 (storage nodes shut down) until Step 10.1 (cluster
 active, health checks passing).** Read the whole document before starting.
 
+!!! note "Target Release"
+    The procedure installs the Simplyblock Operator chart `26.3.2` and applies its resources at
+    `storage.simplyblock.io/v1alpha1`. It does not apply to a 26.4 chart as written: since `26.4.0-beta7`, the
+    installed CRDs serve `StorageCluster` and `StoragePool` at `v1alpha2` only, and the chart no longer carries
+    `controlplane.csiHostpathDriver.*` or MinIO.
+
 ## Maintenance Window Upgrade (R25 to R26)
 
 !!! warning

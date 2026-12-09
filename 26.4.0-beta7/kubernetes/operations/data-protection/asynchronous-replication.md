@@ -54,12 +54,12 @@ need network interconnectivity.
 Replication is split across four resources. The first two are created by an administrator, the third is created by
 the operator, and the fourth is created to trigger an operation.
 
-| Resource            | Short name | Cardinality            | Purpose                                                                   |
-|---------------------|------------|------------------------|---------------------------------------------------------------------------|
-| `ReplicationPair`   | `relpair`  | One per cluster pair   | Declares the source and the target cluster of a replication relationship. |
-| `ReplicationPolicy` | `repl`     | One per schedule       | Sets the cadence, the mode, and the snapshot retention of a pair.         |
-| `ReplicationSlot`   | `relslot`  | One per replicated PVC | Holds the live per-volume replication state. Created by the operator.     |
-| `ReplicationOps`    | `replops`  | One per operation      | Triggers a failover, a failback, or a migration and records its outcome.  |
+| Resource            | Short name | Cardinality            | Purpose                                                                                            |
+|---------------------|------------|------------------------|----------------------------------------------------------------------------------------------------|
+| `ReplicationPair`   | `relpair`  | One per cluster pair   | Declares the source and the target cluster of a replication relationship.                          |
+| `ReplicationPolicy` | `repl`     | One per schedule       | Sets the cadence, the mode, and the snapshot retention of a pair.                                  |
+| `ReplicationSlot`   | `relslot`  | One per replicated PVC | Holds the live per-volume replication state. Created by the operator.                              |
+| `ReplicationOps`    | `replops`  | One per operation      | Triggers a failover, a failback, a migration, or an immediate replication and records its outcome. |
 
 A pair is reusable. Several policies can reference the same pair to replicate between the same two clusters with
 different schedules or retention.
@@ -291,6 +291,31 @@ kubectl get replicationslot -n simplyblock \
 A state change that originates on the backend, such as a cutover or an externally triggered failover, is picked up by
 the same poll and reflected into the slot.
 
+## Replicating Outside the Interval
+
+A `ReplicationOps` with `action: trigger` takes a snapshot of each affected volume now and replicates it, outside the
+interval of its policy. It takes the `policy`, the `target`, or the `volume` scope. A volume whose slot is not
+`replicating` is reported as `skipped`, or as `failed` when its slot is in `error`.
+
+```bash title="Replicating every volume of a policy now"
+kubectl apply -n simplyblock -f - <<EOF
+apiVersion: storage.simplyblock.io/v1alpha1
+kind: ReplicationOps
+metadata:
+  name: trigger-dr-policy
+  namespace: simplyblock
+spec:
+  action: trigger
+  scope: policy
+  ref: dr-policy
+EOF
+```
+
+`action: snapshot` takes one crash-consistent generation of the volumes of a policy whose volumes form a consistency
+group. It takes the `policy` or the `target` scope only. A `policy`-scoped snapshot of a policy without a consistency
+group fails, while a `target`-scoped snapshot skips such policies. The generation taken is recorded per policy in
+`status.results`.
+
 ## Failover
 
 A failover is never performed automatically. It is triggered by creating a `ReplicationOps` resource with
@@ -471,8 +496,8 @@ failback-dr-policy   failback   policy   dr-policy   Running     CommittingFailb
 `status.phase` stays empty while the operation waits for another operation on the same policy or pair. It becomes
 `Running` once the operation holds the lock, and ends in `Succeeded` or `Failed`. `status.subphase` names the step
 within `Running`: `TriggeringFailover`, `TriggeringTargetFailover`, `UpdatingSlotStatuses`, `StartingFailback`,
-`CommittingFailback`, or `WaitingForSlots`. The subphases of a migration are listed in
-[Watching a Migration](online-cluster-migration.md#watching-a-migration). The per-volume outcome is held in
+`CommittingFailback`, `WaitingForSlots`, `TriggeringReplication`, or `TakingGeneration`. The subphases of a migration
+are listed in [Watching a Migration](online-cluster-migration.md#watching-a-migration). The per-volume outcome is held in
 `status.results`, where each entry carries the slot it belongs to, a status of `succeeded`, `skipped`, or `failed`, and
 a detail message.
 
@@ -505,6 +530,8 @@ The operator emits Kubernetes events on the affected resources. Useful reasons t
 | `FailoverSucceeded`    | `ReplicationOps`                    | A failover completed for every affected volume.                              |
 | `FailbackCommitQueued` | `ReplicationOps`                    | The failback commit was queued for every affected volume.                    |
 | `FailbackComplete`     | `ReplicationOps`, `ReplicationSlot` | Every affected volume, or this volume, is replicating from the source again. |
+| `ReplicationTriggered` | `ReplicationOps`                    | A `trigger` replicated a new snapshot of every affected volume.              |
+| `GenerationTaken`      | `ReplicationOps`                    | A `snapshot` took a consistency-group generation of every affected policy.   |
 | `Failed`               | `ReplicationOps`                    | The operation failed. `status.message` holds the reason.                     |
 
 ```bash title="Streaming replication events of a namespace"

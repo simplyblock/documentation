@@ -7245,8 +7245,8 @@ them (<code>MigratingVolumes</code>) and the checks around it (<code>Validating<
 <p><code>MigratingDevices</code> and <code>AwaitingRemoval</code> bound a control-plane process without progress rather than a flat total:
 every change of the node's status or of one of its devices moves the deadline a whole budget out again, so a rebuild
 or a teardown that keeps moving is waited on for as long as it moves.</p>
-<p>Unlike the other node operations, a removal runs whatever the state of the cluster, since removing a node is sometimes
-what makes an unready cluster ready again. A node that the control plane no longer knows counts as removed, so every
+<p>Unlike <code>Migrate</code> and <code>HostMaintenance</code>, a removal runs whatever the state of the cluster, since removing a node is
+sometimes what makes an unready cluster ready again. A node that the control plane no longer knows counts as removed, so every
 step succeeds at once for a node that is already gone.</p>
 <h3 id="validating">Validating</h3>
 <p>Every volume the control plane reports on the node is sorted into one of four groups.</p>
@@ -7265,7 +7265,8 @@ removed by hand. See <a href="../../../usage/volume-placement/">Automatic Volume
 <p>Once no volume blocks, the step checks the failure-domain balance the removal would leave. A refusal holds the step
 with a <code>RemovalNotAdmitted</code> event while the node still serves. The control plane's own admission (fault-tolerance
 headroom, failure-domain balance, replica relocation, and active tasks) is not checked here. It runs in
-<code>MigratingDevices</code>, when the node is already offline.</p>
+<code>MigratingDevices</code>, when the node is already offline, and a <code>RemovalAdmissionUnchecked</code> warning event says so before
+the shutdown.</p>
 <p>At the end of the step, the number of managed volumes is written to <code>status.drain.volumesTotal</code>.</p>
 <h3 id="shuttingdown">ShuttingDown</h3>
 <p>The node is shut down, through its own shutdown action, before anything is moved off it. A node already offline, or
@@ -7375,7 +7376,7 @@ handled separately, and automatically, by the operator. See
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

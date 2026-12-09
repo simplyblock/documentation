@@ -69,16 +69,19 @@ firewall rules, but ports between the control plane and storage networks typical
 |---------------------------------|-----------------|------------------|---------|---------------------------------|-------------------------|
 | ICMP                            | egress          | control          | Control | -                               | ICMP                    |
 | storage-node-api                | egress          | storage          | Control | 5000                            | TCP                     |
-| NVMf (client-target)            | egress          | client           | Storage | 4420-4499                       | TCP, UDP <sup>(1)</sup> |
+| NVMf (client-target)            | egress          | client           | Storage | 4420-4499 <sup>(3)</sup>        | TCP, UDP <sup>(1)</sup> |
 | FoundationDB                    | ingress, egress | control          | Control | 4500                            | TCP                     |
-| control-plane-API               | ingress         | control          | Control | 80                              | TCP                     |
-| storage-node-RPC                | ingress, egress | storage, control | Control | 8080-9044                       | TCP                     |
+| control-plane-API               | ingress         | control          | Control | 5000                            | TCP                     |
+| storage-node-RPC                | ingress, egress | storage, control | Control | 4420-4499 <sup>(3)</sup>        | TCP                     |
 | Monitoring Stack <sup>(2)</sup> | ingress, egress | control          | Control | 12202, 13301, 13302, 9200, 9090 | TCP                     |
 
 <span style="font-size: 0.8em;">
 <sup>1</sup> The NVMf port range carries both transports. NVMe-oF/TCP uses it over TCP, NVMe-oF/RDMA
 over UDP. Only the protocol of the transport(s) in use has to be opened.<br>
-<sup>2</sup> The monitoring stack is optional. Its ports only have to be opened where it is deployed.
+<sup>2</sup> The monitoring stack is optional. Its ports only have to be opened where it is deployed.<br>
+<sup>3</sup> The NVMf ports and the RPC ports share one range, which starts at `nvmfBasePort` (default 4420). Each
+storage node takes its RPC port, a port for its devices, and two ports for its logical volume store from it, so
+4420-4499 covers about 20 storage nodes. Larger clusters use ports above 4499.
 </span>
 
 ## Edge Sites
@@ -93,7 +96,9 @@ between the hub and every edge worker that runs a storage node:
 |-------------|---------------|------------------|------------------------------------|----------|
 | Edge to hub | Edge workers  | Management API   | Port of the exposed Management API | TCP      |
 | Hub to edge | Control plane | Storage node API | 5000                               | TCP      |
-| Hub to edge | Control plane | Storage node RPC | 8080-9044                          | TCP      |
+| Hub to edge | Control plane | Storage node RPC | 4420-4499                          | TCP      |
+
+The RPC port of each storage node is taken from the NVMf port range, which starts at `nvmfBasePort` (default 4420).
 
 For two-node edge clusters, a failover decision of the hub must reach the nodes within the hold time of 2.5 seconds,
 which works with a WAN round-trip time in the low hundreds of milliseconds.

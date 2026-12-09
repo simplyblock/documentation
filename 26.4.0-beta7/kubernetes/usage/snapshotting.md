@@ -136,6 +136,10 @@ spec:
         storage.simplyblock.io/consistency-group: db-group
 ```
 
+The example uses `groupsnapshot.storage.k8s.io/v1beta1`. On a Kubernetes cluster that serves `v1beta2` or `v1` of the
+API group instead, that version is used. The operator runs the CSI snapshotter release that matches the version the
+cluster serves.
+
 A validating webhook of the operator rejects a `VolumeGroupSnapshot` whose selector matches claims of more than one
 group, an unlabeled claim, or no claim at all. One `VolumeSnapshot` is created per member, and each of them can be
 restored on its own as described above.

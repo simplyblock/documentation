@@ -96,6 +96,7 @@ older, the cluster event log holds an `ALERT_RAISED` and an `ALERT_RESOLVED` ent
 | `cluster_degraded`                      | critical | The cluster is degraded.                                          | A node was stopped by an operator.                         |
 | `cluster_suspended`                     | critical | The cluster is suspended.                                         | Never. A suspended cluster serves no I/O.                  |
 | `device_unavailable`                    | critical | A device on an **online** node is unavailable, failed or removed. | The operator removed it, or the node itself is not online. |
+| `device_shrunk`                         | critical | A device's block device (LUN) is smaller than the device.         | The node is not online.                                    |
 | `device_unhealthy`                      | critical | The SMART health log of a serving device reports it failing.      | The node is not online, or the health report has expired.  |
 | `device_unhealthy`                      | warning  | The SMART health log of a serving device raises a warning.        | The node is not online, or the health report has expired.  |
 | `device_slow`                           | warning  | A serving device performs far worse than the rest of its fleet.   | The node is not online, or the health report has expired.  |

@@ -182,7 +182,7 @@ See [Asynchronous Replication](../data-protection/asynchronous-replication.md) f
 ### Storage Node Latency Probe
 
 When automatic volume rebalancing is enabled, a probe on each storage node measures the write latency of the node
-with small random writes. Its results are scraped as the job `simplyblock_rebalancer_probe`:
+with small random writes. Its results are scraped through the `simplyblock-rebalancer-probe` PodMonitor:
 
 | Metric                                      | Labels            | Description                                |
 |---------------------------------------------|-------------------|--------------------------------------------|
@@ -194,9 +194,14 @@ with small random writes. Its results are scraped as the job `simplyblock_rebala
 The operator registers its metrics with its own metrics endpoint. The endpoint is turned on with the operator
 argument `--metrics-bind-address`, for example, `:8443` for HTTPS, and is off when the argument is not set.
 
+The Helm chart sets the argument when the Helm value `operatorMetrics.enabled` is `true`, on the port in
+`operatorMetrics.port` (`8443` by default). The endpoint is served over HTTPS behind Kubernetes authentication and
+authorization, so a scraper presents a service account token bound to the `simplyblock-operator-metrics-reader`
+ClusterRole.
+
 !!! note
-    The Helm chart of the Simplyblock Operator does not set `--metrics-bind-address`, so these metrics are not
-    exposed by a default installation, and the Prometheus of the control plane does not scrape them.
+    `operatorMetrics.enabled` is `false` by default, so these metrics are not exposed by a default installation, and
+    the Prometheus of the control plane does not scrape them.
 
 The metrics are named after the resource they describe. The `*_phase_state` gauges are 1 on the series whose `phase`
 label is the current phase and 0 on the others. The `*_operations_total` counters and `*_duration_seconds` histograms
@@ -205,7 +210,7 @@ cover the `*Ops` resources, with the labels `action` and `result` (`succeeded`, 
 | Area               | Metrics                                                                                                                                                                                                                                           | Labels                                                              |
 |--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
 | Storage devices    | `simplyblock_storagedevice_capacity_bytes`, `_used_bytes`, `_phase_state`                                                                                                                                                                         | `cluster`, `node`, `device`, (`phase`)                              |
-| Device health      | `simplyblock_storagedevice_performance_state`, `_smart_state`, `_latency_ratio`, `_iops_share_ratio`                                                                                                                                              | `cluster`, `node`, `device`, (`verdict`)                            |
+| Device health      | `simplyblock_storagedevice_performance_state`, `_smart_state`, `_relative_latency_count`, `_relative_iops_share_count`                                                                                                                            | `cluster`, `node`, `device`, (`verdict`)                            |
 | Storage nodes      | `simplyblock_storagenode_phase_state`, `_devices_count`, `_devices_failed_count`, `_network_attached_state`, `_network_host_reachable_state`, `_provisioning_duration_seconds`                                                                    | `cluster`, `node`, (`phase`, `network`)                             |
 | Node operations    | `simplyblock_storagenode_operations_total`, `_operation_duration_seconds`, `_operation_step_duration_seconds`, `_operation_lock_wait_seconds`, `_drain_volumes_migrated_total`, `_drain_blocked_volumes_count`, `_maintenance_hold_seconds`       | `cluster`, `action`, `result`, `step`, `reason`                     |
 | Storage clusters   | `simplyblock_storagecluster_phase_state`, `_operations_total`, `_operation_duration_seconds`, `_operation_step_duration_seconds`, `_rolling_restart_node_index_count`, `_rolling_restart_node_count`                                              | `cluster`, `phase`, `action`, `result`, `step`                      |

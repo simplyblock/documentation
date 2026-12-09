@@ -7025,10 +7025,11 @@ the same physical infrastructure without compromising data isolation, performanc
 Kubernetes, tenancy is built from three pieces: a namespace per storage cluster, a <code>StoragePool</code> per tenant inside a
 cluster, and standard Kubernetes RBAC on top of both.</p>
 <h2 id="one-storagecluster-per-namespace">One StorageCluster per Namespace</h2>
-<p>A namespace holds at most one <code>StorageCluster</code>, which a validating webhook enforces. Every object that belongs to the
-cluster lives in the same namespace: its <code>StorageNode</code>, <code>StorageDevice</code>, and <code>StoragePool</code> objects, its backup
-policies and backups, and all operations on them. A <code>StoragePool</code> whose <code>clusterRef</code> names a cluster outside its own
-namespace is rejected.</p>
+<p>Every object that belongs to a <code>StorageCluster</code> lives in the namespace of the cluster: its <code>StorageNode</code>,
+<code>StorageDevice</code>, and <code>StoragePool</code> objects, its backup policies and backups, and all operations on them. A namespace
+can hold more than one <code>StorageCluster</code>, since every cluster names its workloads after itself. Kubernetes RBAC,
+however, is granted per namespace, so the clusters of one namespace share their administrators. A <code>StoragePool</code> whose
+<code>clusterRef</code> names a cluster outside its own namespace is rejected.</p>
 <p>Two backup objects are the exception, so that a tenant can protect and recover its own data without access to the
 cluster's namespace. A <code>StorageBackup</code> request lives beside the claim it backs up, and a <code>StorageBackupOps</code> restore
 lives in the namespace of the claim it creates. A restore that names a backup or a cluster in another namespace is
@@ -7040,11 +7041,12 @@ storage cluster.</p>
 <h2 id="storage-pools-as-tenancy-units">Storage Pools as Tenancy Units</h2>
 <p>Inside a cluster, the <code>StoragePool</code> is the tenancy unit. A pool carries three groups of settings:</p>
 <ul>
-<li><strong><code>limits</code>:</strong> the budget of the pool as a whole: <code>capacity</code>, <code>maxVolumeSize</code>, <code>iops</code>, and <code>throughput</code> (<code>read</code>,
-  <code>write</code>, <code>readWrite</code>, in MB/s). The limits are mutable.</li>
-<li><strong><code>volumeDefaults</code>:</strong> what every volume of the pool is created with: per-volume <code>iops</code> and <code>throughput</code>, the
-  <code>filesystem</code>, compression, encryption, replication, <code>enableDHCHAP</code>, and more. The block is immutable once set,
-  because it is carried into StorageClass parameters, which Kubernetes does not allow to change.</li>
+<li><strong><code>limits</code>:</strong> the budget of the pool as a whole: <code>capacity</code> and <code>maxVolumeSize</code>. The limits are mutable. The
+  pool-wide <code>iops</code> and <code>throughput</code> fields are declared but not yet supported, and a pool that sets them is rejected
+  by the API server.</li>
+<li><strong><code>volumeDefaults</code>:</strong> what every volume of the pool is created with: per-volume <code>iops</code> and <code>throughput</code> (<code>read</code>,
+  <code>write</code>, <code>readWrite</code>, in MB/s), the <code>filesystem</code>, compression, replication, <code>enableDHCHAP</code>, and more. The block is
+  immutable once set, because it is carried into StorageClass parameters, which Kubernetes does not allow to change.</li>
 <li><strong><code>allowedNodes</code>:</strong> the Kubernetes nodes allowed to connect to the pool's volumes (see
   <a href="../authentication-encryption/">Host Authentication and Encryption</a>).</li>
 </ul>
@@ -7058,18 +7060,14 @@ storage cluster.</p>
 <span class="w">  </span><span class="nt">limits</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">capacity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10T</span>
 <span class="w">    </span><span class="nt">maxVolumeSize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2T</span>
-<span class="w">    </span><span class="nt">iops</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200000</span>
-<span class="w">    </span><span class="nt">throughput</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">readWrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4096</span>
 <span class="w">  </span><span class="nt">volumeDefaults</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">iops</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20000</span>
 <span class="w">    </span><span class="nt">throughput</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">readWrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">512</span>
 <span class="w">    </span><span class="nt">filesystem</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xfs</span>
-<span class="w">    </span><span class="nt">enableEncryption</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
-<p>In this example, the pool may use 10 TB and 200,000 IOPS in total, and each volume defaults to 20,000 IOPS, so ten busy
-volumes saturate the pool. All volumes of the tenant count toward the pool's capacity.</p>
+<p>In this example, the pool may use 10 TB in total, no volume may exceed 2 TB, and each volume defaults to 20,000 IOPS
+and 512 MB/s. All volumes of the tenant count toward the pool's capacity.</p>
 <p>A tenant's workloads reach the pool through a StorageClass assigned to it, which is authored for every pool but the
 cluster's default pool (see <a href="../../../usage/storage-class/">Storage Class</a>). The capacity of each pool is readable
 through the <code>StoragePoolMetrics</code> resource (<code>kubectl get spm</code>), see
@@ -7153,8 +7151,8 @@ per storage pool, so tenants in different pools have distinct credentials.</p>
 <h2 id="encryption-and-data-security">Encryption and Data Security</h2>
 <p>Volume data can be encrypted at rest with AES-based cryptographic algorithms. Encryption is applied at the volume
 level, so tenant data remains secure and inaccessible to other users, even at the physical storage layer. It is
-switched on for a whole pool through <code>volumeDefaults.enableEncryption</code>, or per StorageClass, as described in
-<a href="../../../usage/volume-encryption/">Volume Encryption</a>.</p>
+switched on per StorageClass, as described in <a href="../../../usage/volume-encryption/">Volume Encryption</a>. A <code>StoragePool</code>
+has no encryption setting in <code>volumeDefaults</code>.</p>
 
 
 
@@ -7175,7 +7173,7 @@ switched on for a whole pool through <code>volumeDefaults.enableEncryption</code
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

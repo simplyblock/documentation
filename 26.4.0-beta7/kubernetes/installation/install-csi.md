@@ -81,6 +81,12 @@ RHEL 9 and its derivatives ship the module in `kernel-modules-core`, which is al
 persisted there. Baking these steps into the node image or the node
 group's bootstrap configuration gives every new node the module before it joins the cluster.
 
+On Ubuntu workers, the CSI node plugin can perform these steps itself. With the Helm value
+`driver.enableNVMeTCPModuleInstall=true` (`spec.enableNVMeTCPModuleInstall` of the `SimplyblockDriver`), a privileged
+init container of the node plugin loads `nvme-tcp`, installs `linux-modules-extra-$(uname -r)` with `apt` when the
+module is missing, and adds the module to `/etc/modules-load.d`. Hosts that do not run Ubuntu are left unchanged. The
+package installation needs access to an `apt` mirror, and a failed installation holds the node plugin in `Init`.
+
 ## Exposing the Management API of the Storage Cluster
 
 The consumer cluster reaches the storage cluster's Management API over the network, so the Management API has to be
@@ -313,6 +319,8 @@ The Helm values under `driver.*` are copied into the `SimplyblockDriver` resourc
 | `controllerNodeSelector`, `controllerTolerations` |                      | Placement of the controller plugin.                                                                                                  |
 | `enableVolumeSnapshots`                           | `true`               | Installs the VolumeSnapshotClass, and the snapshot CRDs and controller where the cluster serves none.                                |
 | `enableServiceAccountAuth`                        | `false`              | Authenticates the plugins with their service account tokens instead of the static cluster secret. The control plane must trust them. |
+| `enableNVMeTCPModuleInstall`                      | `false`              | Loads `nvme-tcp` on Ubuntu workers and installs `linux-modules-extra` when the module is missing.                                    |
+| `maxAttachedVolumesPerWorker`                     | `0`                  | Maximum number of simplyblock volumes attached to one worker, enforced by the scheduler. `0` is no limit.                            |
 | `sidecarImages`                                   | Operator release     | Overrides for the seven CSI sidecar images.                                                                                          |
 
 ## Storage Clusters Behind the Managed Control Plane

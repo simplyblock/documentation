@@ -7371,7 +7371,7 @@ names the status it cares about:</p>
 <p>See <a href="../../data-protection/asynchronous-replication/">Asynchronous Replication</a> for the replication policies.</p>
 <h3 id="storage-node-latency-probe">Storage Node Latency Probe</h3>
 <p>When automatic volume rebalancing is enabled, a probe on each storage node measures the write latency of the node
-with small random writes. Its results are scraped as the job <code>simplyblock_rebalancer_probe</code>:</p>
+with small random writes. Its results are scraped through the <code>simplyblock-rebalancer-probe</code> PodMonitor:</p>
 <table>
 <thead>
 <tr>
@@ -7396,10 +7396,14 @@ with small random writes. Its results are scraped as the job <code>simplyblock_r
 <h2 id="simplyblock-operator-metrics">Simplyblock Operator Metrics</h2>
 <p>The operator registers its metrics with its own metrics endpoint. The endpoint is turned on with the operator
 argument <code>--metrics-bind-address</code>, for example, <code>:8443</code> for HTTPS, and is off when the argument is not set.</p>
+<p>The Helm chart sets the argument when the Helm value <code>operatorMetrics.enabled</code> is <code>true</code>, on the port in
+<code>operatorMetrics.port</code> (<code>8443</code> by default). The endpoint is served over HTTPS behind Kubernetes authentication and
+authorization, so a scraper presents a service account token bound to the <code>simplyblock-operator-metrics-reader</code>
+ClusterRole.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The Helm chart of the Simplyblock Operator does not set <code>--metrics-bind-address</code>, so these metrics are not
-exposed by a default installation, and the Prometheus of the control plane does not scrape them.</p>
+<p><code>operatorMetrics.enabled</code> is <code>false</code> by default, so these metrics are not exposed by a default installation, and
+the Prometheus of the control plane does not scrape them.</p>
 </div>
 <p>The metrics are named after the resource they describe. The <code>*_phase_state</code> gauges are 1 on the series whose <code>phase</code>
 label is the current phase and 0 on the others. The <code>*_operations_total</code> counters and <code>*_duration_seconds</code> histograms
@@ -7420,7 +7424,7 @@ cover the <code>*Ops</code> resources, with the labels <code>action</code> and <
 </tr>
 <tr>
 <td>Device health</td>
-<td><code>simplyblock_storagedevice_performance_state</code>, <code>_smart_state</code>, <code>_latency_ratio</code>, <code>_iops_share_ratio</code></td>
+<td><code>simplyblock_storagedevice_performance_state</code>, <code>_smart_state</code>, <code>_relative_latency_count</code>, <code>_relative_iops_share_count</code></td>
 <td><code>cluster</code>, <code>node</code>, <code>device</code>, (<code>verdict</code>)</td>
 </tr>
 <tr>
@@ -7502,7 +7506,7 @@ health metrics are described in <a href="../device-health/#events-and-metrics">D
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:59:17 UTC">2026-12-09</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 9, 2026 15:35:53 UTC">2026-12-09</span>
   </span>
 
     

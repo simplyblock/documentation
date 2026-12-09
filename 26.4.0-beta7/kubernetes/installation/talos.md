@@ -57,9 +57,10 @@ spec:
 ```
 
 The field is accepted only when `spec.environment` is `Talos`. A document written by the operator's discovery run
-states none of the three fields, which gives a pre-provisioned cluster with the kubelet included. The mode can be
-changed on a running cluster by patching the StorageCluster (`spec.storageNodes.talosMachineConfig`); the storage
-nodes pick the new value up on their next add or restart.
+states none of the three fields, which gives a pre-provisioned cluster with the kubelet included. On a running
+cluster whose document left the mode unset, the mode can be set once by patching the StorageCluster
+(`spec.storageNodes.talosMachineConfig`); the storage nodes pick the new value up on their next add or restart. Once
+the field is set, it cannot be changed.
 
 In both modes a storage node first reads what its worker already has: the host's huge-page pool, the capacity the
 kubelet advertises, and the kubelet's live configuration. A worker that already carries everything is left alone.
@@ -257,14 +258,15 @@ spec:
       groups:
         - name: default
           workers: [worker-1, worker-2, worker-3]
+          mgmtInterface: eth0
           devices:
             nvme: ["0000:01:00.0", "0000:02:00.0"]
 ```
 
 With `environment: Talos`, the expansion turns `enableCpuTopology` and `enableKubeletConfiguration` on in
-`StorageCluster.spec.storageNodes` unless the document states them off, and copies `talosMachineConfig` there
-(`Preprovisioned` when unset). The storage nodes then verify or apply the huge pages and the kubelet settings as
-described above.
+`StorageCluster.spec.storageNodes` unless the document states them off, and copies `talosMachineConfig` there when
+the document states it. Left unset, the field stays unset on the StorageCluster, and the storage nodes run
+pre-provisioned. The storage nodes then verify or apply the huge pages and the kubelet settings as described above.
 
 ## Installation of Simplyblock
 

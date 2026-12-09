@@ -137,8 +137,10 @@ Every site cluster must provide:
 - **Snapshot support:** The external snapshot controller with the VolumeSnapshot and VolumeGroupSnapshot CRDs. They
   are part of every simplyblock installation: the Simplyblock Operator Helm chart installs them by default
   (`snapshotcontroller.create`), independent of DR.
-- **csi-addons:** The csi-addons controller and CRDs, which the simplyblock CSI driver uses for replication, fencing,
-  and space reclamation. They are installed together with simplyblock storage, independent of DR.
+- **csi-addons:** The csi-addons controller and CRDs, which the simplyblock CSI driver uses for replication, volume
+  group replication, and network fencing. The Simplyblock Operator Helm chart installs them, together with the
+  csi-addons sidecar of the CSI driver, only with `csiaddons.create=true`. The value is `false` by default, so it must
+  be set on every site.
 - **Unique cluster name:** Every site joins the hub under a cluster name that is unique on the hub. The same name is
   used in the protection plans and must be reused when a site rejoins after a hub recovery.
 - **Hub reachability:** Outbound HTTPS access to the hub API server (see [Networking](#networking)).
@@ -296,7 +298,8 @@ requirement.
   EKS).
 - The hub nodes meet the sizing recommendation, and etcd runs on fast local disks.
 - Every site runs Kubernetes 1.30 or later and meets the simplyblock software and hardware requirements.
-- The simplyblock CSI driver on every site supports csi-addons replication.
+- The simplyblock CSI driver on every site supports csi-addons replication, and the Simplyblock Operator chart is
+  installed with `csiaddons.create=true`.
 - Every site has a unique cluster name.
 - Storage class names and zone names used by applications are identical on source and target sites. Network
   attachment definitions of virtual machines are either identical or bound to the same role in the site profiles.

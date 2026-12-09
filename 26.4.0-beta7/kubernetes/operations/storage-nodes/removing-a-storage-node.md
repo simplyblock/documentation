@@ -80,8 +80,8 @@ them (`MigratingVolumes`) and the checks around it (`Validating`, `Verifying`).
 every change of the node's status or of one of its devices moves the deadline a whole budget out again, so a rebuild
 or a teardown that keeps moving is waited on for as long as it moves.
 
-Unlike the other node operations, a removal runs whatever the state of the cluster, since removing a node is sometimes
-what makes an unready cluster ready again. A node that the control plane no longer knows counts as removed, so every
+Unlike `Migrate` and `HostMaintenance`, a removal runs whatever the state of the cluster, since removing a node is
+sometimes what makes an unready cluster ready again. A node that the control plane no longer knows counts as removed, so every
 step succeeds at once for a node that is already gone.
 
 ### Validating
@@ -103,7 +103,8 @@ removed by hand. See [Automatic Volume Placement](../../usage/volume-placement.m
 Once no volume blocks, the step checks the failure-domain balance the removal would leave. A refusal holds the step
 with a `RemovalNotAdmitted` event while the node still serves. The control plane's own admission (fault-tolerance
 headroom, failure-domain balance, replica relocation, and active tasks) is not checked here. It runs in
-`MigratingDevices`, when the node is already offline.
+`MigratingDevices`, when the node is already offline, and a `RemovalAdmissionUnchecked` warning event says so before
+the shutdown.
 
 At the end of the step, the number of managed volumes is written to `status.drain.volumesTotal`.
 

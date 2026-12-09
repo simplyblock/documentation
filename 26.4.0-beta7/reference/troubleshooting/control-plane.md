@@ -21,7 +21,7 @@ sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1
 sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
 ```
 2. Ensure sufficient disk space on the root partition on all control plane nodes. Free disk space can be checked with `df -h`.
-    1. If not enough free disk space is available, start by checking the Graylog, MongoDB, and Elasticsearch containers. If those consume most of the disk space, old indices (2-3) can be deleted.
+    1. If not enough free disk space is available, start by checking the Graylog, MongoDB, and OpenSearch containers. If those consume most of the disk space, old indices (2-3) can be deleted.
     2. Increase the root partition size.
     3. If the root partition size cannot be increased, remove any data or service not relevant to the simplyblock control plane and run a `docker system prune`.
 3. Restart the Docker daemon: `systemctl restart docker`

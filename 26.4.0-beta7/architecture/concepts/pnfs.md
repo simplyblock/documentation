@@ -39,7 +39,7 @@ A pNFS volume consists of four parts:
 - **`NFSExport` resource:** One per volume, in the namespace of its PersistentVolumeClaim. It records which metadata
   server serves the volume and the address clients mount.
 - **Clients:** The worker nodes that run pods using the volume. Each one attaches the logical volume over NVMe-oF and
-  mounts the export over NFSv4.1.
+  mounts the export over NFSv4.2.
 
 ### Metadata Server
 
@@ -114,7 +114,7 @@ On provisioning, the logical volume is created through the control plane by the 
 `NFSExport` resource. The export is then served by the operator. For the first pNFS volume of a storage cluster, the
 metadata server is started first. The metadata server attaches the logical volume, formats it with XFS, mounts it,
 and exports it, after which the `NFSExport` turns `Ready` and the PersistentVolume is bound. When a pod is scheduled,
-the logical volume is attached over NVMe-oF on its node, the export is mounted over NFSv4.1, and the first layout is
+the logical volume is attached over NVMe-oF on its node, the export is mounted over NFSv4.2, and the first layout is
 taken by the node plugin.
 
 The PersistentVolume keeps the handle of its logical volume. Snapshots and volume expansion therefore address the
@@ -138,9 +138,10 @@ moves the active role to a standby. The operator starts one in three cases:
 - **Deleted pod:** The active pod is deleted, for example, by a node drain or a rollout. The takeover starts at once.
 - **Restarted guest:** The active guest restarted and came back as a standby. The takeover starts at once.
 - **Lost active:** The operator has no link session with the active guest, or the guest does not answer. At the same
-  time, its pod or its node is not `Ready`, and a standby is up. All of this has to hold for more than 20 seconds
-  without interruption. On a lost node, the pod turns not `Ready` only once the node controller marks the node
-  `NotReady`, so the takeover starts about the node controller's grace period plus 20 seconds after the node is lost.
+  time, its pod or its node is not `Ready`, and a standby is up. All of this has to hold for more than 5 seconds
+  without interruption. A node whose kubelet Lease has gone stale, or that the node controller has marked `Unknown`,
+  counts as silent. When the active's node is silent and its guest has no link session, 3 seconds are enough, so
+  the takeover starts about 25 seconds after the node's last Lease renewal.
 
 The standby with the lowest ordinal that is `Ready` is promoted under a new epoch, which is recorded on the
 StatefulSet. The Service endpoint is emptied first. The standby then connects the state volume and every export over
@@ -157,7 +158,7 @@ The takeover is reported by events on the `SimplyblockDriver` resource:
 
 | Event               | Cause                                                                                                                |
 |---------------------|----------------------------------------------------------------------------------------------------------------------|
-| `MDSFailoverHeld`   | The active looks lost, and the takeover waits out the 20-second detection window.                                    |
+| `MDSFailoverHeld`   | The active looks lost, and the takeover waits out the detection window.                                              |
 | `MDSFenced`         | The new active has fenced the state volume and every export.                                                         |
 | `MDSPromoted`       | The new active serves every export. A warning when the active was lost. Also emitted on every `NFSExport`.           |
 | `MDSFenceFailed`    | A fence failed or was refused, and nothing was mounted. The promotion is retried. Also emitted on every `NFSExport`. |

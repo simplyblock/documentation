@@ -95,8 +95,8 @@ VolumeReplication on the new site enables replication for it. After an unplanned
 nowhere until the old site is back and the volume has been resynced toward it.
 
 The chain is never compacted, so a volume that moved ten times sits ten members out from its handle. The CSI driver
-follows the chain to its end however long it is and stops only on a loop. It acts on the member the operation
-belongs to:
+follows the chain to its end and stops only on a loop, which it also assumes beyond 256 members. It acts on the
+member the operation belongs to:
 
 - **Demote and disable:** The newest member on the driver's own site, so that a demote on the old primary's site
   never fences the live primary on the other site. A member the storage has already removed counts as done.
