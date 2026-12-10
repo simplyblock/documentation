@@ -105,6 +105,39 @@ own VLAN, and every failover path is available on every network. This multiplies
 connections with one failover path and two networks, or six with two failover paths. It is an alternative to link
 aggregation (LACP, MLAG).
 
+### Fault-Tolerance Tiers
+
+After a node outage, the data of the lost node is rebuilt onto the remaining nodes (see
+[Automatic Rebalancing](concepts/automatic-rebalancing.md)). How many storage nodes a cluster has beyond the chunks
+of a stripe decides whether it keeps its full fault tolerance while that rebuild runs:
+
+| Storage nodes                                  | Fault tolerance                                          | Cluster status after an outage             |
+|------------------------------------------------|----------------------------------------------------------|--------------------------------------------|
+| `data chunks + 2 × parity chunks` or more      | Full, also while the cluster rebalances                  | `active` as soon as the node is back       |
+| From `data chunks + parity chunks`, below that | Full once the rebalancing after the outage has completed | `degraded` until the rebalancing completes |
+| `data chunks + 1`, with two parity chunks      | Partial: one failure                                     | `degraded` until the cluster is expanded   |
+
+A cluster can be activated with `data chunks + 1` storage nodes. With one parity chunk, that is already
+`data chunks + parity chunks`. With two parity chunks, the cluster tolerates one failure only and reports `degraded`
+until it is expanded to `data chunks + parity chunks` storage nodes.
+
+- **Outages:** Every node outage within the fault tolerance reports the cluster `degraded`. An outage beyond it
+  suspends the cluster.
+- **Rebalancing:** Below `data chunks + 2 × parity chunks` storage nodes, the cluster stays `degraded` while it
+  rebalances after an outage, even once every node is back. A planned shutdown or removal of an online storage node
+  is refused during that time, so that a second outage does not meet data that is not yet fully protected. Only the
+  rebalancing after an outage counts. The rebalancing onto added nodes or devices does not.
+- **Failure domains:** The same tiers apply to [failure domains](concepts/failure-domains.md), counted in domains
+  instead of nodes.
+- **Data devices:** A cluster with at most one data device per node, such as the LUNs of a storage array or the
+  volume of a local RAID controller, is judged by its data devices in the same way. A cluster needs at least
+  `data chunks + 2 × parity chunks` data devices, or `data chunks + parity chunks` when its data devices are protected
+  below simplyblock (`raid_devices`).
+
+The weakest of nodes, failure domains, and data devices decides. The cluster reports the result in
+`fault_tolerance_tier` (`full`, `full_after_rebalance`, or `partial`), the number of failures it tolerates in
+`effective_fault_tolerance`, and the limiting resources in `fault_tolerance_reasons`.
+
 ### Small Clusters
 
 A regular cluster needs at least three storage nodes. Smaller clusters, for example, at edge locations, are

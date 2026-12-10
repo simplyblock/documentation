@@ -131,9 +131,12 @@ rules of the control plane and holds the `Activate` operation, with a `FailureDo
 - the domains do not all hold the same number of hosts.
 
 !!! warning
-    The control plane also needs at least `data chunks + parity chunks` domains at activation, which the operator
-    checks neither at approval nor before `Activate`. For `4+1` and `4+2`, this is the higher number: five and six
-    domains. A document with fewer domains passes approval, and its activation is then refused by the control plane.
+    The control plane also needs at least `data chunks + 1` domains at activation, which the operator checks neither
+    at approval nor before `Activate`. For `4+1` and `4+2`, this is the higher number: five domains. A document with
+    fewer domains passes approval, and its activation is then refused by the control plane. With fewer than
+    `data chunks + parity chunks` domains, the cluster tolerates the loss of one domain only and reports `degraded`
+    until it is expanded (see
+    [Fault-Tolerance Tiers](../../../architecture/high-availability-fault-tolerance.md#fault-tolerance-tiers)).
 
 See [Activating a Storage Cluster](activating-a-cluster.md) for the activation itself.
 
@@ -182,11 +185,13 @@ On a cluster with at least as many failure domains as a stripe has chunks, data 
 holds one chunk of a stripe at most. The loss of a whole domain then costs a stripe what the loss of one storage node
 costs it.
 
-Maintenance treats a domain as one unit when the cluster also has a spare domain. The control plane refuses a planned
-shutdown that would leave fewer domains with an online storage node than a stripe has chunks. A whole domain can
-therefore be taken down only when the number of domains exceeds the chunks of a stripe by at least the fault tolerance
-of the cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains. With a 1+1 scheme, it is three.
-On such a cluster:
+Maintenance treats a domain as one unit when the cluster also has spare domains. The control plane refuses a planned
+shutdown that would leave fewer than `data chunks + 1` domains with an online storage node. A whole domain can
+therefore be taken down only when the cluster has at least as many domains as a stripe has chunks, and
+`data chunks + 1` remain with as many domains down as the fault tolerance of the cluster. With a 2+1 scheme and a fault
+tolerance of one, that is four domains. With a 1+1 scheme, it is three, and with a 2+2 scheme and a fault tolerance
+of two, five. With fewer than `data chunks + 2 × parity chunks` domains, the control plane also refuses the next
+planned shutdown while the cluster rebalances after the previous one. On such a cluster:
 
 - **Worker maintenance:** all workers of one failure domain can be cordoned and drained together. See
   [Coordinated Worker Node Drain](../storage-nodes/node-drain-coordination.md#failure-domains).

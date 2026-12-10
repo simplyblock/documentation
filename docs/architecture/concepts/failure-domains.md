@@ -85,31 +85,33 @@ The number of failure domains decides two things: whether a cluster can activate
 and how much simultaneous node or domain loss it absorbs afterward.
 
 !!! important
-    Fresh activation requires **at least `parity chunks + 2` and at least `data chunks + parity chunks` distinct
-    failure domains, whichever is higher**. Every chunk of a stripe needs a domain of its own. With only
-    `parity chunks + 1` domains the layout has no spare host left, so the very next node addition or removal
-    strands a failover path with nowhere valid to go. Two domains are therefore never enough, at any parity-chunk
-    count. Below the minimum, activation is refused. Either failure domains have to be disabled, or hosts in further
-    domains have to be added first. A reactivation of an existing layout is only warned about, never blocked.
+    Fresh activation requires **at least `data chunks + 1` distinct failure domains, and at least two**. Below the
+    minimum, activation is refused. Either failure domains have to be disabled, or hosts in further domains have to
+    be added first. A reactivation of an existing layout is only warned about, never blocked.
 
-A stripe consists of `data chunks + parity chunks` chunks. On a freshly activated cluster there are at least that
-many domains, so every domain holds at most one chunk of a stripe. The **complete loss of up to `parity chunks`
-domains** at once is then tolerated. This is the same guarantee as running without failure domains, scoped to whole
-domains instead of individual nodes.
+A stripe consists of `data chunks + parity chunks` chunks. With at least that many domains, every domain holds at
+most one chunk of a stripe. The **complete or partial loss of up to `parity chunks` domains** at once is then
+tolerated. This is the same guarantee as running without failure domains, scoped to whole domains instead of
+individual nodes. As with nodes, it depends on the rebalancing after an outage: with fewer than
+`data chunks + 2 × parity chunks` domains, the cluster reports `degraded` until the rebalancing after an outage has
+completed, and with at least that many, it returns to `active` at once (see
+[Fault-Tolerance Tiers](../high-availability-fault-tolerance.md#fault-tolerance-tiers)).
 
-A reactivated layout can have **fewer domains than `data chunks + parity chunks`**. At least one domain then holds
-more than one chunk. Each domain contributes at most `⌈(data chunks + parity chunks) / domains⌉` to a risk budget
+A layout can have **fewer domains than `data chunks + parity chunks`**: with two parity chunks and
+`data chunks + 1` domains, or after a reactivation. At least one domain then holds more than one chunk, and only one
+domain, whole or in part, may be down at a time. The cluster reports `degraded` until it is expanded. Each domain contributes at most `⌈(data chunks + parity chunks) / domains⌉` to a risk budget
 of `parity chunks`. A domain that already has that many nodes down has spent its whole contribution, so further
 nodes in the same domain cost nothing extra. A node in a different domain spends a fresh share of the same budget.
 Any combination is tolerated while the summed contributions stay within `parity chunks`.
 
-| Domains    | 1+1             | 2+1             | 4+1             | 1+2             | 2+2             | 4+2             |
-|------------|-----------------|-----------------|-----------------|-----------------|-----------------|-----------------|
-| 2 or fewer | cannot activate | cannot activate | cannot activate | cannot activate | cannot activate | cannot activate |
-| 3          | 1 whole domain  | 1 whole domain  | cannot activate | cannot activate | cannot activate | cannot activate |
-| 4          | 1 whole domain  | 1 whole domain  | cannot activate | 2 whole domains | 2 whole domains | cannot activate |
-| 5          | 1 whole domain  | 1 whole domain  | 1 whole domain  | 2 whole domains | 2 whole domains | cannot activate |
-| 6+         | 1 whole domain  | 1 whole domain  | 1 whole domain  | 2 whole domains | 2 whole domains | 2 whole domains |
+| Domains | 1+1             | 2+1             | 4+1             | 1+2             | 2+2             | 4+2             |
+|---------|-----------------|-----------------|-----------------|-----------------|-----------------|-----------------|
+| 1       | cannot activate | cannot activate | cannot activate | cannot activate | cannot activate | cannot activate |
+| 2       | 1 whole domain  | cannot activate | cannot activate | 1 whole domain  | cannot activate | cannot activate |
+| 3       | 1 whole domain  | 1 whole domain  | cannot activate | 2 whole domains | 1 whole domain  | cannot activate |
+| 4       | 1 whole domain  | 1 whole domain  | cannot activate | 2 whole domains | 2 whole domains | cannot activate |
+| 5       | 1 whole domain  | 1 whole domain  | 1 whole domain  | 2 whole domains | 2 whole domains | 1 whole domain  |
+| 6+      | 1 whole domain  | 1 whole domain  | 1 whole domain  | 2 whole domains | 2 whole domains | 2 whole domains |
 
 "1 whole domain" means every node of one domain, whatever its size, can go down at once and the cluster stays
 available. The same budget spent as individual nodes, one per domain across that many domains, is tolerated
@@ -179,21 +181,23 @@ Failure domains also change how the cluster recovers from large outages:
 
 - An outage confined to one domain keeps the cluster **degraded but serving**, as long as that domain's
   worst-case contribution fits the parity budget of the sizing table above. The cluster is not suspended.
-- With two parity chunks and at least `data chunks + parity chunks` domains, the loss of one entire domain
-  **plus** one further node or device outage in exactly one other domain is tolerated as well.
-- While fewer than `data chunks + parity chunks` domains have a storage node online, new volumes are refused.
-  Existing volumes keep serving.
+- With two parity chunks and at least `data chunks + parity chunks` domains, any two domains can be down at once,
+  whole or in part. The loss of one entire domain plus a node or device outage in another one is a case of it.
+- While fewer than `data chunks + 1` domains have a storage node online, new volumes are refused. Existing volumes
+  keep serving.
 - When a whole domain returns from an outage (for example, after a rack power loss), its nodes are restarted **in
   parallel** instead of strictly one-by-one, substantially shortening the recovery of large domains.
 
 ## Planned Maintenance
 
 The same reasoning applies to planned work. With at least `data chunks + parity chunks` domains, each domain holds one
-chunk of a stripe at most. Planned work also needs a spare domain, because a planned shutdown is refused when it would
-leave fewer than `data chunks + parity chunks` domains with a storage node online. A whole domain can therefore be
-taken down at once for a restart, an operating system update, or a hardware change when the cluster has at least
-`data chunks + parity chunks + fault tolerance` domains. With a 2+1 scheme and a fault tolerance of one, that is four
-domains. With a 1+1 scheme, it is three. On such a cluster, rolling restarts proceed one failure domain at a time,
+chunk of a stripe at most. Planned work also needs spare domains, because a planned shutdown is refused when it would
+leave fewer than `data chunks + 1` domains with a storage node online. A whole domain can therefore be taken down at
+once for a restart, an operating system update, or a hardware change when the cluster has at least
+`data chunks + parity chunks` domains, and `data chunks + 1` remain with as many domains down as the fault tolerance
+of the cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains. With a 1+1 scheme, it is three,
+and with a 2+2 scheme and a fault tolerance of two, five. With fewer than `data chunks + 2 × parity chunks` domains,
+the next planned shutdown also waits until the cluster has rebalanced after the previous one. On such a cluster, rolling restarts proceed one failure domain at a time,
 and worker maintenance takes as many failure domains at a time as the fault tolerance of the cluster. On a cluster
 with fewer domains, both proceed one storage node at a time.
 
