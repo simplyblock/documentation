@@ -228,7 +228,7 @@ disaster recovery:
 |---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `dr-viewer`   | Read access to all DR objects.                                                                                                                                                                                                                                  |
 | `dr-operator` | `dr-viewer`, plus writing protected applications, recovery actions, recovery plans, test bubbles, and test schedules, starting discovery runs, requesting and rejecting discovery bundles, and writing blueprints, blueprint exports, and environment mappings. |
-| `dr-admin`    | `dr-operator`, plus writing protection plans, DR paths, the DR configuration, restore actions, and SRM imports, the `override` verb on recovery actions, and the `approve` and `rollback` verbs on discovery bundles.                                           |
+| `dr-admin`    | `dr-operator`, plus writing protection plans, DR paths, the DR configuration, and SRM imports, the `override` verb on recovery actions, and the `approve` and `rollback` verbs on discovery bundles.                                                            |
 
 ```yaml title="Binding the DR roles to groups (dr-rolebindings.yaml)"
 apiVersion: rbac.authorization.k8s.io/v1

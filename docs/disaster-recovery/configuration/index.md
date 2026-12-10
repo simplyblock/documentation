@@ -21,8 +21,8 @@ The configuration is layered. Each layer references the one above it:
    retention of finished runs, the agent settings (including the image allow list for hook Jobs), and feature gates.
    It is created by the hub chart (see [Installing the Hub](../install/hub.md)).
 2. **ProtectionPlan:** A cluster-scoped plan declares a set of sites, the protected StorageClasses, the replication
-   methods (sync, async, or snapshot-s3), and the S3 stores of the sites. See [Protection Plans](protection-plans.md)
-   and [Replication Types](replication-types.md).
+   methods (of the type `async`), and the S3 stores of the sites. See
+   [Protection Plans](protection-plans.md) and [Replication Types](replication-types.md).
 3. **DRPath:** A cluster-scoped path declares one direction between two sites of a plan and the actions allowed
    along it (Failover, Relocate, Test). Directions are declared, never inferred. See [DR Paths](paths.md).
 4. **ProtectedApplication:** A namespaced resource binds one application to a plan, with a source site, one target
@@ -37,7 +37,7 @@ The configuration is layered. Each layer references the one above it:
    renders reservations into. The site mapper translates the network attachments and guest addresses of virtual
    machines between the sites of a path. See [Site Profiles and Mappings](site-profiles.md).
 
-Operational resources, such as RecoveryAction, RecoveryPlan, TestBubble, TestSchedule, and RestoreAction, build on
+Operational resources, such as RecoveryAction, RecoveryPlan, TestBubble, and TestSchedule, build on
 this configuration and are described in [Operations](../operations/index.md) and [Testing](../testing/index.md).
 
 ## Resource Overview

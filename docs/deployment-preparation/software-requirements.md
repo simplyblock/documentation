@@ -65,8 +65,8 @@ These requirements apply only when [pNFS volumes](../kubernetes/usage/pnfs.md) (
 - A kernel with the pNFS block layout driver (`CONFIG_PNFS_BLOCK`, usually the `blocklayoutdriver` module), which also
   serves the SCSI layout simplyblock uses, with its support for NVMe devices. The kernel must carry
   `nvme_get_unique_id`, so that the device a layout names can be identified. This is a property of the kernel build,
-  not of its version number: Red Hat Enterprise Linux 9.8 (kernel 5.14.0-687) is validated, while Red Hat Enterprise
-  Linux 9.5 (kernel 5.14.0-503) lacks it. Debian and Ubuntu are not validated yet. See
+  not of its version number. Upstream Linux has it from 6.11. Red Hat Enterprise Linux 9.6 and later, Debian 13, and
+  Ubuntu 24.04 and later have it, while Red Hat Enterprise Linux 9.5, Debian 12, and Ubuntu 22.04 lack it. See
   [Kernel Requirements for pNFS Clients](../reference/supported-linux-kernels.md#kernel-requirements-for-pnfs-clients).
 - No NFS packages (`nfs-utils`, `nfs-common`) are needed on the host. The NFS client tools ship with the CSI node
   plugin.
