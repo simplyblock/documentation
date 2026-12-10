@@ -58,6 +58,7 @@ quay.io/simplyblock-io/csi-snapshotter:v8.7.0
 quay.io/simplyblock-io/csi-external-health-monitor-controller:v0.14.0
 quay.io/simplyblock-io/csi-node-driver-registrar:v2.12.0
 quay.io/simplyblock-io/csi-resizer:v1.14.0
+quay.io/simplyblock-io/csi-snapshot-metadata:v1.2.0
 quay.io/simplyblock-io/csi-addons-k8s-sidecar:v0.15.0
 quay.io/simplyblock-io/csi-addons-k8s-controller:v0.15.0
 quay.io/simplyblock-io/kubectl:1.34.1
@@ -92,7 +93,8 @@ The `talosctl` image is needed only on Talos.
 
 Prometheus stores the control plane's metrics, such as capacity and I/O statistics, and is always installed, even when
 `enableMonitoring` is `false`. One `csi-snapshotter` is used, chosen by the group snapshot API the cluster serves. The
-CSI-Addons sidecar is needed only with `enableCSIAddons`, and the CSI-Addons controller only when the Helm chart installs
+snapshot metadata sidecar is needed only with `enableSnapshotMetadata`. The CSI-Addons sidecar is needed only with
+`enableCSIAddons`, and the CSI-Addons controller only when the Helm chart installs
 it with `csiaddons.create`.
 
 The add-on images (the snapshot controller, cert-manager, the local path provisioner, and the prometheus-operator with
