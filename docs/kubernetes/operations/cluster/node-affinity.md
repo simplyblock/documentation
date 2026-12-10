@@ -80,8 +80,9 @@ spec:
   storageClassName: simplyblock-cluster
 ```
 
-The StorageClass must use the `WaitForFirstConsumer` binding mode for the co-location to take effect, which the class
-the operator creates for the default pool of a cluster does. Its name is `simplyblock-<namespace>-<cluster>`.
+The StorageClass must use the `WaitForFirstConsumer` binding mode for the co-location to take effect. A class the
+operator creates for a pool uses it unless the pool sets `spec.storageClass.volumeBindingMode: Immediate`. The class of
+a cluster's default pool is `simplyblock-<namespace>-<cluster>`.
 
 ## Keeping Locality After a Volume Moves
 

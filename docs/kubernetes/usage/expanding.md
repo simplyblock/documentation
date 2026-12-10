@@ -20,8 +20,8 @@ through its CSI driver, making it possible to resize volumes dynamically as stor
 To enable volume expansion, the [StorageClass](storage-class.md) has to be configured accordingly. To enable volume
 expansion, the property `allowVolumeExpansion` has to be set to true.
 
-The StorageClass the operator creates for a cluster's default pool (`simplyblock-<namespace>-<cluster>`) already
-allows volume expansion. An authored StorageClass sets the property itself:
+The StorageClass the operator creates for a pool allows volume expansion unless the pool sets
+`spec.storageClass.disableVolumeExpansion: true`. An authored StorageClass sets the property itself:
 
 ```yaml title="Allowing volume expansion in StorageClass"
 apiVersion: storage.k8s.io/v1

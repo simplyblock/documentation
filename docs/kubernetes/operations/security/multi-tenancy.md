@@ -65,8 +65,9 @@ spec:
 In this example, the pool may use 10 TB in total, no volume may exceed 2 TB, and each volume defaults to 20,000 IOPS
 and 512 MB/s. All volumes of the tenant count toward the pool's capacity.
 
-A tenant's workloads reach the pool through a StorageClass assigned to it, which is authored for every pool but the
-cluster's default pool (see [Storage Class](../../usage/storage-class.md)). The capacity of each pool is readable
+A tenant's workloads reach the pool through a StorageClass assigned to it. The operator writes it for the cluster's
+default pool and for a pool that sets `spec.storageClass`, and it is authored for every other pool (see
+[Storage Class](../../usage/storage-class.md)). The capacity of each pool is readable
 through the `StoragePoolMetrics` resource (`kubectl get spm`), see
 [Capacity Metrics API](../monitoring/index.md#capacity-metrics-api).
 

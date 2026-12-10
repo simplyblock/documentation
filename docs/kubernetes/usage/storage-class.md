@@ -1,6 +1,6 @@
 ---
 title: "Storage Class"
-description: "How simplyblock StorageClasses are assigned to a StoragePool by labels, how pool volumeDefaults map to class parameters, and which parameters the CSI driver reads."
+description: "How the operator writes a StorageClass for a StoragePool, how authored classes are assigned by labels, and how volumeDefaults map to the parameters the CSI driver reads."
 weight: 30400
 ---
 <!--
@@ -33,21 +33,71 @@ in `status.storageClassNames`.
 
 ## StorageClass Created by a Storage Pool
 
-The operator writes exactly one StorageClass itself: the class of a cluster's default pool `<cluster>-default`, named
-`simplyblock-<namespace>-<cluster>`, without repeating a leading `simplyblock-` of the namespace or the cluster name
-(`simplyblock-production` for the cluster `production` in the namespace `simplyblock`). It carries the three labels
-and the label
-`storage.simplyblock.io/managed-by=storagecluster`, uses `volumeBindingMode: WaitForFirstConsumer`,
-`reclaimPolicy: Delete`, and `allowVolumeExpansion: true`, and is not marked as the default class of the Kubernetes
-cluster. Its name is recorded in the pool's `status.defaultStorageClassName`.
+The operator writes a StorageClass for a pool in two cases:
 
-The class is written once. When it is deleted, it is not recreated. When a class of that name already exists and is
-not the operator's, the pool gets no default class and a `StorageClassNameTaken` event is emitted.
+- **The default pool** `<cluster>-default` always gets one, named `simplyblock-<namespace>-<cluster>`, without
+  repeating a leading `simplyblock-` of the namespace or the cluster name (`simplyblock-production` for the cluster
+  `production` in the namespace `simplyblock`).
+- **Any other pool** gets one when it sets `spec.storageClass`, even as an empty block (`storageClass: {}`). The class
+  is named like the default pool's class, followed by the pool name: `simplyblock-production-tenant-a` for the pool
+  `tenant-a`.
+
+The class carries the three labels and the label `storage.simplyblock.io/managed-by=storagecluster`. Its parameters
+are `cluster_id`, `pool_name`, and the pool's volume defaults (see
+[Pool Volume Defaults and Class Parameters](#pool-volume-defaults-and-class-parameters)). For a pool with
+`volumeDefaults.enableDHCHAP: true` and a non-empty `allowedNodes`, they include `dhchap_node_selector`. The class is
+written once the pool exists in the control plane, and its name is recorded in the pool's
+`status.defaultStorageClassName`.
+
+`spec.storageClass` sets the rest of the class. Every field is optional:
+
+| `storageClass` field     | StorageClass field                                               | Default                |
+|--------------------------|------------------------------------------------------------------|------------------------|
+| `reclaimPolicy`          | `reclaimPolicy`, `Delete` or `Retain`                            | `Delete`               |
+| `volumeBindingMode`      | `volumeBindingMode`, `WaitForFirstConsumer` or `Immediate`       | `WaitForFirstConsumer` |
+| `disableVolumeExpansion` | `allowVolumeExpansion`, inverted                                 | Expansion is allowed   |
+| `mountOptions`           | `mountOptions`                                                   | None                   |
+| `enableClusterDefault`   | Annotation `storageclass.kubernetes.io/is-default-class: "true"` | Not the default class  |
+
+The default pool's class uses the same defaults when the pool does not set the block. When several StorageClasses are
+marked as the default of a Kubernetes cluster, Kubernetes uses the most recently created one, so set
+`enableClusterDefault` on one pool at most.
+
+```yaml title="Example of a StoragePool that has the operator write its StorageClass (tenant-a.yaml)"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: StoragePool
+metadata:
+  name: tenant-a
+  namespace: simplyblock
+spec:
+  clusterRef: production
+  limits:
+    capacity: 10T
+  volumeDefaults:
+    iops: 20000
+    filesystem: xfs
+  storageClass:
+    reclaimPolicy: Retain
+    mountOptions:
+      - noatime
+```
+
+```bash title="Reading the name of the StorageClass the operator wrote"
+kubectl get storagepool tenant-a -n simplyblock -o jsonpath='{.status.defaultStorageClassName}'
+```
+
+`spec.storageClass` is immutable once set, because the parameters, reclaim policy, and binding mode of a StorageClass
+cannot be changed after it is created. It can be added to an existing pool that has none, which writes the class.
+
+The class is written once and deleted with its pool. When it is deleted by hand, it is not recreated. When a class of
+that name already exists and is not the operator's, the pool gets no class of its own and a `StorageClassNameTaken`
+event is emitted.
 
 ## Authoring a StorageClass for a Pool
 
-For every other pool, the StorageClass is written by an administrator. It carries the three labels, `cluster_id`
-(the `StorageCluster.status.uuid`), and `pool_name`, and the parameters that correspond to the pool's volume defaults.
+For a pool without `spec.storageClass`, and for any further class of a pool, the StorageClass is written by an
+administrator. It carries the three labels, `cluster_id` (the `StorageCluster.status.uuid`), and `pool_name`, and the
+parameters that correspond to the pool's volume defaults.
 
 ```yaml title="Example of a StoragePool and its authored StorageClass (tenant-a.yaml)"
 apiVersion: storage.simplyblock.io/v1alpha2
@@ -98,8 +148,8 @@ in `status.storageClassNames`, and it cannot be chosen when the operator needs a
 
 `StoragePool.spec.volumeDefaults` states what every volume of the pool is created with. The block is immutable once
 set, because the parameters of a StorageClass are. A pool with different defaults is a new pool. The operator writes
-the defaults of the default pool into its class with the mapping below, and an authored class for a pool uses the same
-keys:
+the defaults into the class it creates for a pool with the mapping below, and an authored class for a pool uses the
+same keys:
 
 | `volumeDefaults` field      | StorageClass parameter      |
 |-----------------------------|-----------------------------|
@@ -203,5 +253,9 @@ following older keys are still read. When a class carries both spellings of one 
 The parameter name `dhchap_node_label`, which appeared in earlier documentation, is not read. A DHCHAP class names
 the node label through `dhchap_node_selector`.
 
-The per-pool StorageClass `simplyblock-<namespace>-<cluster>-<pool>` that earlier operator versions generated for
-every pool is no longer created. Such classes keep provisioning, and new pools get authored classes.
+Earlier operator versions generated a StorageClass `simplyblock-<namespace>-<cluster>-<pool>` for every pool, with a
+leading `simplyblock-` repeated when the namespace is `simplyblock`. Such classes keep provisioning and stay assigned
+to their pool by their labels. They do not carry the `managed-by` label, so they hold a deletion of the pool like an
+authored class. When such a pool sets `spec.storageClass` and its old class already has the new name, which is the
+case in a namespace other than `simplyblock`, the pool reports `StorageClassNameTaken` and keeps provisioning through
+the old class.

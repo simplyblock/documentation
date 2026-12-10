@@ -734,20 +734,22 @@ anything Kubernetes knows about still refers to it.
 | Deleting a pool with                      | Result                                                                 |
 |-------------------------------------------|------------------------------------------------------------------------|
 | An authored `StorageClass` assigned to it | Held. `StorageClassStillAssigned`, requeued, nothing deleted           |
-| Only the operator's own default class     | The class is deleted, then the backend pool, then the finalizer clears |
+| Only the class the operator wrote for it  | The class is deleted, then the backend pool, then the finalizer clears |
 | A `PersistentVolume` in it                | Held. `VolumesStillBound`, requeued, nothing deleted                   |
 | Neither                                   | The backend pool is deleted and the finalizer clears                   |
 
 An authored class holds the deletion because the operator neither wrote it nor knows why it exists, and deleting
 somebody's provisioning contract to let a pool go is not a trade it makes. Deleting the class releases the pool.
-The operator's own default class does not hold, because removing it is cleanup rather than a decision.
+The class the operator wrote for the pool does not hold, because removing it is cleanup rather than a decision.
 
 A `StorageCluster` owns its pools, so deleting one cascades, and is held behind any pool that is itself held.
 
 ### Author a StorageClass for the Pool
 
-The operator creates a StorageClass only for the default pool. For every other pool, the StorageClass is written by
-the administrator and linked to the pool with three labels: `storage.simplyblock.io/namespace`,
+A pool that sets `spec.storageClass` gets its StorageClass from the operator, named
+`simplyblock-<namespace>-<cluster>-<pool>` (see
+[Storage Class](../usage/storage-class.md#storageclass-created-by-a-storage-pool)). For every other pool, the
+StorageClass is written by the administrator and linked to the pool with three labels: `storage.simplyblock.io/namespace`,
 `storage.simplyblock.io/cluster`, and `storage.simplyblock.io/pool`. The parameters `cluster_id` (the cluster's
 `status.uuid`) and `pool_name` direct the CSI driver to the pool.
 
