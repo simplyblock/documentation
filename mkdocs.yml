@@ -105,6 +105,8 @@ markdown_extensions:
 theme:
   name: material
   logo: assets/simplyblock-logo-horizontal.svg
+  # White simplyblock mark, the same files as www.simplyblock.io/favicon-white.*
+  favicon: assets/favicon-white.svg
   custom_dir: templates
   icon:
     annotation: material/information-slab-circle
