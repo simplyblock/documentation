@@ -37,9 +37,17 @@ This depends on the kernel build, not on its version number. A node without it s
 all of their data through the metadata server. How to check a node is described in
 [Verifying the Direct Data Path](../kubernetes/usage/pnfs.md#verifying-the-direct-data-path).
 
-| OS                       | Linux Kernel | pNFS Client Support |
-|--------------------------|--------------|---------------------|
-| Red Hat Enterprise Linux | 5.14.0-687   | Yes (RHEL 9.8)      |
+| OS                           | Linux Kernel          | pNFS Client Support |
+|------------------------------|-----------------------|---------------------|
+| Linux                        | 6.11 and later        | Yes                 |
+| Red Hat Enterprise Linux 9.8 | 5.14.0-687.13.1.el9_8 | Yes                 |
+| Red Hat Enterprise Linux 9.7 | 5.14.0-611.13.1.el9_7 | Yes                 |
+| Red Hat Enterprise Linux 9.6 | 5.14.0-570.21.1.el9_6 | Yes                 |
+| Red Hat Enterprise Linux 9.5 | 5.14.0-503.22.1.el9_5 | No                  |
+| Debian 13                    | 6.12.117+deb13-cloud  | Yes                 |
+| Debian 12                    | 6.1.0-56-cloud        | No                  |
+| Ubuntu 26.04 and 24.04       | 7.0.0-1017-gcp        | Yes                 |
+| Ubuntu 22.04                 | 6.8.0-1073-gcp        | No                  |
 
 The metadata server has no requirements on the host kernel beyond KVM, since it runs its own kernel inside a virtual
 machine.

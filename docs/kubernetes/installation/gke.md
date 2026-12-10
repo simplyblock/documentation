@@ -59,7 +59,7 @@ The following machine types are commonly recommended for storage nodes:
 | _n2-standard-64_ | 64      | 256 GB | 6x 2500 GB                   | 75 GBit/s           |
 | _n2-standard-80_ | 80      | 320 GB | 8x 2500 GB                   | 100 GBit/s          |
 
-At least 8 vCPUs are required for a storage node.
+At least 6 vCPUs are required for a storage node.
 
 !!! warning
     Local SSDs are added to a node pool when it is created and cannot be changed afterward. They have to be attached

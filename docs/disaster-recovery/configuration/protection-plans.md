@@ -17,36 +17,32 @@ The concepts behind plans are explained in [Protection Plans and Paths](../../ar
 
 ## Specification
 
-| Field                                             | Required         | Description                                                                                                                                                              |
-|---------------------------------------------------|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `metadata.name`                                   | Yes              | Plan name, at most 40 characters.                                                                                                                                        |
-| `spec.sites[]`                                    | Yes              | 2 to 16 sites.                                                                                                                                                           |
-| `spec.sites[].name`                               | Yes              | Site name within the plan (DNS label, at most 40 characters). DR paths and applications refer to it.                                                                     |
-| `spec.sites[].cluster`                            | Yes              | Name of the OCM ManagedCluster, equal to `clusterName` of the spoke chart.                                                                                               |
-| `spec.sites[].zone`                               | No               | Topology zone the site stands for (node label `topology.kubernetes.io/zone`), a descriptive attribute of the site.                                                       |
-| `spec.sites[].region`                             | No               | Region of the site.                                                                                                                                                      |
-| `spec.sites[].veleroNamespace`                    | No               | Velero namespace on this site, overriding `spec.veleroNamespace`.                                                                                                        |
-| `spec.storageProfile.storageClassSelector`        | Yes              | Label selector for the protected StorageClasses on every site.                                                                                                           |
-| `spec.storageProfile.volumeSnapshotClassSelector` | No               | Label selector for the paired VolumeSnapshotClasses. Defaults to the StorageClass selector.                                                                              |
-| `spec.storageProfile.consistencyGroups`           | No               | `Enabled` replicates the volumes of an application together with one consistency point (VolumeGroupReplication). `Disabled` (default) replicates each volume by itself.  |
-| `spec.storageProfile.groupStorageClassSelector`   | No               | With consistency groups enabled, the StorageClasses whose PVCs form groups. Unset means every selected class.                                                            |
-| `spec.storageProfile.provision`                   | No               | Has dr-hub create the replicated StorageClass on every site of the plan (`name`, `pool`, `fsType`). See [Provisioning the StorageClass](#provisioning-the-storageclass). |
-| `spec.methods[]`                                  | Yes              | 1 to 8 replication methods.                                                                                                                                              |
-| `spec.methods[].name`                             | Yes              | Method name, at most 20 characters. Applications refer to it.                                                                                                            |
-| `spec.methods[].type`                             | Yes              | `async`, `s3-backup`, or `async-s3-backup`. See [Replication Types](replication-types.md).                                                                               |
-| `spec.methods[].schedulingInterval`               | For async types  | Replication interval of `async` and `async-s3-backup`, for example, `5m`, `1h`, or `1d`.                                                                                 |
-| `spec.methods[].s3Backup.interval`                | For backup types | Backup interval of `s3-backup` and `async-s3-backup`, in the same notation.                                                                                              |
-| `spec.methods[].s3Backup.retention`               | For backup types | Number of backups kept per volume (at least 1).                                                                                                                          |
-| `spec.methods[].replicationParameters`            | No               | Up to 16 parameters passed verbatim to the CSI driver.                                                                                                                   |
-| `spec.s3Profile.name`                             | One of           | Name of an existing S3 profile, shared by all sites.                                                                                                                     |
-| `spec.s3Profiles[]`                               | One of           | One S3 store per site.                                                                                                                                                   |
-| `spec.veleroNamespace`                            | No               | Velero namespace on the sites.                                                                                                                                           |
-| `spec.autoRestart.enabled`, `.stableFor`          | No               | Restarts the plan's applications in place after their storage cluster recovers from a suspension. See [Restart After a Storage Recovery](../operations/restart.md).      |
+| Field                                             | Required    | Description                                                                                                                                                              |
+|---------------------------------------------------|-------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `metadata.name`                                   | Yes         | Plan name, at most 40 characters.                                                                                                                                        |
+| `spec.sites[]`                                    | Yes         | 2 to 16 sites.                                                                                                                                                           |
+| `spec.sites[].name`                               | Yes         | Site name within the plan (DNS label, at most 40 characters). DR paths and applications refer to it.                                                                     |
+| `spec.sites[].cluster`                            | Yes         | Name of the OCM ManagedCluster, equal to `clusterName` of the spoke chart.                                                                                               |
+| `spec.sites[].zone`                               | No          | Topology zone the site stands for (node label `topology.kubernetes.io/zone`), a descriptive attribute of the site.                                                       |
+| `spec.sites[].region`                             | No          | Region of the site.                                                                                                                                                      |
+| `spec.sites[].veleroNamespace`                    | No          | Velero namespace on this site, overriding `spec.veleroNamespace`.                                                                                                        |
+| `spec.storageProfile.storageClassSelector`        | Yes         | Label selector for the protected StorageClasses on every site.                                                                                                           |
+| `spec.storageProfile.volumeSnapshotClassSelector` | No          | Label selector for the paired VolumeSnapshotClasses. Defaults to the StorageClass selector.                                                                              |
+| `spec.storageProfile.consistencyGroups`           | No          | `Enabled` replicates the volumes of an application together with one consistency point (VolumeGroupReplication). `Disabled` (default) replicates each volume by itself.  |
+| `spec.storageProfile.groupStorageClassSelector`   | No          | With consistency groups enabled, the StorageClasses whose PVCs form groups. Unset means every selected class.                                                            |
+| `spec.storageProfile.provision`                   | No          | Has dr-hub create the replicated StorageClass on every site of the plan (`name`, `pool`, `fsType`). See [Provisioning the StorageClass](#provisioning-the-storageclass). |
+| `spec.methods[]`                                  | Yes         | 1 to 8 replication methods.                                                                                                                                              |
+| `spec.methods[].name`                             | Yes         | Method name, at most 20 characters. Applications refer to it.                                                                                                            |
+| `spec.methods[].type`                             | Yes         | `async`. See [Replication Types](replication-types.md).                                                                                                                  |
+| `spec.methods[].schedulingInterval`               | For `async` | Replication interval, for example, `5m`, `1h`, or `1d`.                                                                                                                  |
+| `spec.methods[].replicationParameters`            | No          | Up to 16 parameters passed verbatim to the CSI driver.                                                                                                                   |
+| `spec.s3Profile.name`                             | One of      | Name of an existing S3 profile, shared by all sites.                                                                                                                     |
+| `spec.s3Profiles[]`                               | One of      | One S3 store per site.                                                                                                                                                   |
+| `spec.veleroNamespace`                            | No          | Velero namespace on the sites.                                                                                                                                           |
+| `spec.autoRestart.enabled`, `.stableFor`          | No          | Restarts the plan's applications in place after their storage cluster recovers from a suspension. See [Restart After a Storage Recovery](../operations/restart.md).      |
 
-The API server rejects a plan that mixes synchronous and asynchronous methods, puts the sites of a sync plan on
-different clusters or leaves their zone empty, lists the same combination of cluster and zone twice, or has
-`s3Profiles` that do not cover exactly the sites of the plan. A plan written for the earlier `snapshot-s3` method
-type is refused.
+The API server rejects a plan that lists the same combination of cluster and zone twice or has `s3Profiles` that do
+not cover exactly the sites of the plan.
 
 ## Selecting the StorageClasses
 
@@ -109,8 +105,7 @@ installation, and the simplyblock backup buckets with the storage clusters (see
 
 - **`s3Profiles`:** One store per site, with bucket, endpoint, region, and a credential Secret in the Ramen
   namespace (created by the hub chart, see [Installing the Hub](../install/hub.md)). Plans that name the same store
-  share it. This is the default for hubs installed with the hub chart, and the only option for the backup method
-  types, whose backups the storage writes into the site's store.
+  share it. This is the default for hubs installed with the hub chart.
 - **`s3Profile`:** The name of an S3 profile that already exists on the hub, shared by all sites. This is required on
   a hub where the S3 profiles are configured by other means, for example, an ACM or ODF hub with
   `bootstrap.enabled=false`.
@@ -231,48 +226,6 @@ spec:
 ```
 
 Because the plan has more than one method, every application must set `spec.method`.
-
-### Asynchronous Replication With Backups to S3
-
-A combined method is one method. The storage replicates every five minutes and backs every primary volume up to the
-site's store every hour, keeping 24 backups:
-
-```yaml title="Asynchronous plan with backups (plan-fra-backup.yaml)"
-apiVersion: dr.simplyblock.io/v1alpha1
-kind: ProtectionPlan
-metadata:
-  name: fra-backup
-spec:
-  sites:
-    - name: fra-a
-      cluster: ocp-fra-a
-    - name: fra-b
-      cluster: ocp-fra-b
-  storageProfile:
-    storageClassSelector:
-      matchLabels:
-        simplyblock.io/replicated: "true"
-  methods:
-    - name: async-5m-backup
-      type: async-s3-backup
-      schedulingInterval: 5m
-      s3Backup:
-        interval: 1h
-        retention: 24
-  s3Profiles:
-    - site: fra-a
-      bucket: dr-metadata-fra-a
-      endpoint: https://s3.eu-central-1.amazonaws.com
-      region: eu-central-1
-      secretRef: ramen-s3-secret
-    - site: fra-b
-      bucket: dr-metadata-fra-b
-      endpoint: https://s3.eu-central-1.amazonaws.com
-      region: eu-central-1
-      secretRef: ramen-s3-secret
-  autoRestart:
-    enabled: true
-```
 
 ### Passing Parameters to the CSI Driver
 

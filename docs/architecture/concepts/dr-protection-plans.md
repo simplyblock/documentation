@@ -10,7 +10,7 @@ weight: 30900
 
 A protection plan is the central configuration object of simplyblock Disaster Recovery (DR). It describes which
 sites take part in disaster recovery, which simplyblock storage is protected, how data is replicated between the
-sites, and where metadata and backups are kept in S3. A protection plan is a cluster-scoped `ProtectionPlan` resource
+sites, and where metadata is kept in S3. A protection plan is a cluster-scoped `ProtectionPlan` resource
 on the DR hub. The directions in which applications may move between the sites of a plan are declared separately as
 DR paths.
 
@@ -19,9 +19,8 @@ DR paths.
 A site is a Kubernetes cluster that is registered with the DR hub through Open Cluster Management (OCM). A plan lists
 between two and sixteen sites. Every site has a name that is used throughout the DR configuration and names the
 managed cluster it runs on. The whole cluster is assigned to the site at once, so no node has to be labeled for DR.
-Optionally, a site records a zone and a region, and the namespace of its Velero installation. Within an asynchronous
-plan, a site is exactly one cluster and a cluster is exactly one site. The same cluster can be a site in several
-plans.
+Optionally, a site records a zone and a region, and the namespace of its Velero installation. Within a plan, a site
+is exactly one cluster and a cluster is exactly one site. The same cluster can be a site in several plans.
 
 ## Storage Profile
 
@@ -37,17 +36,10 @@ default, and their membership is a label the application's owner sets on the PVC
 ## Replication Methods
 
 A plan declares between one and eight replication methods, each with a name. A protected application uses exactly
-one method of its plan.
-
-| Method type       | Also known as | Behavior                                                                                                  |
-|-------------------|---------------|-----------------------------------------------------------------------------------------------------------|
-| `async`           | Regional DR   | Volumes are replicated between two clusters at a fixed scheduling interval, for example, every 5 minutes. |
-| `s3-backup`       | Vault         | Every primary volume is backed up to S3 at an interval, and the peer promotes from the newest backup.     |
-| `async-s3-backup` |               | Asynchronous replication with backups to S3.                                                              |
-
-A combined type is one method with one replication class, so every protection an application has is visible in one
-place. The replication types and their parameters are
-described in [Replication Types](../../disaster-recovery/configuration/replication-types.md).
+one method of its plan. Every method is of the type `async` (regional DR): the volumes are replicated between two
+clusters at a fixed scheduling interval, for example, every 5 minutes. Several methods with different intervals let a plan
+offer a short interval to critical applications and a longer one to the rest. The parameters are described in
+[Replication Types](../../disaster-recovery/configuration/replication-types.md).
 
 ### Storage-Level and Application-Level Protection
 
@@ -73,8 +65,7 @@ A plan either names an existing S3 profile or declares for every site which buck
 credential Secret, and optional CA certificates. All sites can use the same bucket and the same credential. Every
 S3-compatible object store can be used.
 
-These DR metadata buckets also receive the volume backups of the backup method types. The archive bucket of the hub
-is the second kind of bucket and is configured when the hub is installed. See
+The archive bucket of the hub is the second kind of bucket and is configured when the hub is installed. See
 [S3 Buckets](../../disaster-recovery/install/requirements.md#s3-buckets).
 
 ## DR Paths
