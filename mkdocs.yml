@@ -105,8 +105,9 @@ markdown_extensions:
 theme:
   name: material
   logo: assets/simplyblock-logo-horizontal.svg
-  # White simplyblock mark, the same files as www.simplyblock.io/favicon-white.*
-  favicon: assets/favicon-white.svg
+  # Fallback favicon; templates/base.html serves the blue mark on light and the
+  # white mark on dark color schemes, the same files as www.simplyblock.io.
+  favicon: assets/favicon-blue.svg
   custom_dir: templates
   icon:
     annotation: material/information-slab-circle

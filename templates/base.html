@@ -58,6 +58,9 @@
         <link rel="alternate" type="application/rss+xml" title="{{ lang.t('rss.created') }}" href="{{ 'feed_rss_created.xml' | url }}">
         <link rel="alternate" type="application/rss+xml" title="{{ lang.t('rss.updated') }}" href="{{ 'feed_rss_updated.xml' | url }}">
       {% endif %}
+      {#- Blue simplyblock mark on light tabs, white on dark ones, as on www.simplyblock.io. -#}
+      <link rel="icon" type="image/svg+xml" href="{{ 'assets/favicon-blue.svg' | url }}" media="(prefers-color-scheme: light)">
+      <link rel="icon" type="image/svg+xml" href="{{ 'assets/favicon-white.svg' | url }}" media="(prefers-color-scheme: dark)">
       <link rel="icon" href="{{ config.theme.favicon | url }}">
       <meta name="generator" content="mkdocs-{{ mkdocs_version }}, mkdocs-material-9.6.5">
     {% endblock %}
