@@ -293,6 +293,7 @@ mirror:
     - name: quay.io/simplyblock-io/csi-external-health-monitor-controller:v0.14.0
     - name: quay.io/simplyblock-io/csi-node-driver-registrar:v2.12.0
     - name: quay.io/simplyblock-io/csi-resizer:v1.14.0
+    - name: quay.io/simplyblock-io/csi-snapshot-metadata:v1.2.0
     - name: quay.io/simplyblock-io/csi-addons-k8s-sidecar:v0.15.0
     - name: quay.io/simplyblock-io/kubectl:1.34.1
     - name: quay.io/simplyblock-io/alpine-tools:3.21.3

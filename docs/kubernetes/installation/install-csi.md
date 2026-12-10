@@ -307,18 +307,19 @@ The claim reaches `Bound`, and `kubectl logs simplyblock-test` prints `hello`.
 
 The Helm values under `driver.*` are copied into the `SimplyblockDriver` resource. The most important fields are:
 
-| Field                                             | Default              | Description                                                                                                                          |
-|---------------------------------------------------|----------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| `driverName`                                      | `csi.simplyblock.io` | The CSI driver name. Immutable.                                                                                                      |
-| `image`                                           | Operator release     | The plugin image. Empty uses the image shipped with the operator release.                                                            |
-| `controllerReplicas`                              | `1`                  | Number of controller plugin instances.                                                                                               |
-| `nodeSelector`, `tolerations`                     |                      | Placement of the node plugin. Empty runs it on every schedulable worker.                                                             |
-| `controllerNodeSelector`, `controllerTolerations` |                      | Placement of the controller plugin.                                                                                                  |
-| `enableVolumeSnapshots`                           | `true`               | Installs the VolumeSnapshotClass, and the snapshot CRDs and controller where the cluster serves none.                                |
-| `enableServiceAccountAuth`                        | `false`              | Authenticates the plugins with their service account tokens instead of the static cluster secret. The control plane must trust them. |
-| `enableNVMeTCPModuleInstall`                      | `false`              | Loads `nvme-tcp` on Ubuntu workers and installs `linux-modules-extra` when the module is missing.                                    |
-| `maxAttachedVolumesPerWorker`                     | `0`                  | Maximum number of simplyblock volumes attached to one worker, enforced by the scheduler. `0` is no limit.                            |
-| `sidecarImages`                                   | Operator release     | Overrides for the seven CSI sidecar images.                                                                                          |
+| Field                                             | Default              | Description                                                                                                                           |
+|---------------------------------------------------|----------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `driverName`                                      | `csi.simplyblock.io` | The CSI driver name. Immutable.                                                                                                       |
+| `image`                                           | Operator release     | The plugin image. Empty uses the image shipped with the operator release.                                                             |
+| `controllerReplicas`                              | `1`                  | Number of controller plugin instances.                                                                                                |
+| `nodeSelector`, `tolerations`                     |                      | Placement of the node plugin. Empty runs it on every schedulable worker.                                                              |
+| `controllerNodeSelector`, `controllerTolerations` |                      | Placement of the controller plugin.                                                                                                   |
+| `enableVolumeSnapshots`                           | `true`               | Installs the VolumeSnapshotClass, and the snapshot CRDs and controller where the cluster serves none.                                 |
+| `enableServiceAccountAuth`                        | `false`              | Authenticates the plugins with their service account tokens instead of the static cluster secret. The control plane must trust them.  |
+| `enableNVMeTCPModuleInstall`                      | `false`              | Loads `nvme-tcp` on Ubuntu workers and installs `linux-modules-extra` when the module is missing.                                     |
+| `maxAttachedVolumesPerWorker`                     | `0`                  | Maximum number of simplyblock volumes attached to one worker, enforced by the scheduler. `0` is no limit.                             |
+| `enableSnapshotMetadata`                          | `false`              | Serves changed block tracking to backup tools. See [Changed Block Tracking](../operations/data-protection/changed-block-tracking.md). |
+| `sidecarImages`                                   | Operator release     | Overrides for the eight CSI sidecar images.                                                                                           |
 
 ## Storage Clusters Behind the Managed Control Plane
 
