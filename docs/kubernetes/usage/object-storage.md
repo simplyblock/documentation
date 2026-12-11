@@ -26,6 +26,11 @@ default `WaitForFirstConsumer` the claim never binds and the bucket stays `Pendi
 cluster requirements, in particular a metadata-server-capable node and `/dev/kvm` (see
 [Requirements](pnfs.md#requirements)).
 
+A `StoragePool` with `spec.enableS3: true` gets such a class from the operator, named
+`simplyblock-<namespace>-<cluster>-<pool>` (see
+[A StorageClass for S3 Buckets](storage-class.md#a-storageclass-for-s3-buckets)). Its name, read from the pool's
+`status.defaultStorageClassName`, goes into `spec.buckets.storageClassName`.
+
 `spec.region` defaults to `us-east-1` and is the only region the gateway's S3 API accepts: a request signed for any
 other region is rejected with `AuthorizationHeaderMalformed`, including from an AWS CLI profile whose own default
 region differs.

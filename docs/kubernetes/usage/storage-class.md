@@ -93,6 +93,34 @@ The class is written once and deleted with its pool. When it is deleted by hand,
 that name already exists and is not the operator's, the pool gets no class of its own and a `StorageClassNameTaken`
 event is emitted.
 
+### A StorageClass for S3 Buckets
+
+A pool with `spec.enableS3: true` provisions the buckets of an [ObjectStore](object-storage.md). Every bucket is a
+[pNFS](pnfs.md) export that all gateway pods mount, so the operator writes the pool's class differently:
+
+- The class is written even when the pool does not set `spec.storageClass`.
+- `csi.storage.k8s.io/fstype` is `pnfs`, in place of `volumeDefaults.filesystem`.
+- `volumeBindingMode` defaults to `Immediate`, because no pod mounts a bucket's claim and the claim would never bind
+  under `WaitForFirstConsumer`. Setting `WaitForFirstConsumer` on an S3 pool is refused.
+
+A pNFS export cannot be striped, so an S3 pool with a `volumeDefaults.stripeWidth` of 2 or more is refused.
+`spec.enableS3` can only be set when the pool is created, and it cannot be removed later.
+
+```yaml title="Example of a StoragePool for S3 buckets (buckets.yaml)"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: StoragePool
+metadata:
+  name: buckets
+  namespace: simplyblock
+spec:
+  clusterRef: production
+  enableS3: true
+  limits:
+    capacity: 10T
+```
+
+The pool's class is `simplyblock-production-buckets`, which an `ObjectStore` names in `spec.buckets.storageClassName`.
+
 ## Authoring a StorageClass for a Pool
 
 For a pool without `spec.storageClass`, and for any further class of a pool, the StorageClass is written by an
