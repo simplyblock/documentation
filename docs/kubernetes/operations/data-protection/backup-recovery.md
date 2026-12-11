@@ -17,7 +17,7 @@ operation.
 
 | Kind                  | Short name | Written by                | Purpose                                                                                 |
 |-----------------------|------------|---------------------------|-----------------------------------------------------------------------------------------|
-| `StorageCluster`      | `stc`      | Administrator or operator | `spec.backup` names the S3 location and its credentials. It is set once.                |
+| `StorageCluster`      | `stc`      | Administrator or operator | `spec.backup` names the S3 location and its credentials.                                |
 | `StorageBackupPolicy` | `sbp`      | Administrator             | Schedule and retention for the claims its selector matches, or for a consistency group. |
 | `StorageBackup`       | `sb`       | Operator, or a user       | A record of one backup the control plane holds, or a user's request for one backup.     |
 | `StorageGroupBackup`  | `sgb`      | Administrator or user     | A request for one backup of a whole consistency group.                                  |
@@ -73,7 +73,7 @@ See [Keyless S3 Backup Credentials on Amazon EKS](../../installation/eks.md#keyl
 
 ### Backup Store
 
-The backup store is set in `StorageCluster.spec.backup`, exactly once. A cluster gets its store in one of two ways:
+The backup store is set in `StorageCluster.spec.backup`. A cluster gets its store in one of two ways:
 
 - **In the deployment document.** Set `spec.cluster.backup` in the `ClusterDeploymentConfig` (see
   [Create a Storage Cluster](../../installation/k8s-storage-plane.md)) before approving it. The operator copies the
@@ -86,11 +86,9 @@ When the operator sends the store to the control plane, it records a `BackupConf
 If the control plane rejects the location or the credentials, the operator records a `BackupConfigRefused` event with
 the reason instead, and `spec.backup` can be corrected.
 
-!!! warning "The backup store cannot be changed once it is accepted"
-    Once the control plane has accepted a store, the store is fixed for the life of the cluster. Admission refuses a
-    change to `spec.backup` with `spec.backup cannot be changed: the control plane already holds a backup configuration
-    for this cluster`, and its removal with `spec.backup cannot be cleared once set`. Backups of a cluster that has
-    no store fail with `Cluster <UUID> has no backup configuration`.
+A store can be changed later (see [Changing the Backup Store](#changing-the-backup-store)), but not removed: admission
+refuses its removal with `spec.backup cannot be cleared once set`. Backups of a cluster that has no store fail with
+`Cluster <UUID> has no backup configuration`.
 
 ```yaml title="Example of the backup store in a deployment document"
 apiVersion: storage.simplyblock.io/v1alpha2
@@ -153,6 +151,71 @@ The `StorageBackup` objects list the copies that the control plane of this clust
 another cluster wrote into the same bucket are listed only after they are imported into this cluster's control plane
 with `{{ cliname }} backup import --bucket`, run in the `simplyblock-admin-control` pod (see
 [Using the CLI](../monitoring/cluster-health.md#using-the-cli)).
+
+### Changing the Backup Store
+
+Editing `spec.backup` of a cluster that already has a store moves the backups to the new store. A new bucket, a new
+endpoint, a new region, and new credentials are all changes of the store. The control plane carries out the move in
+the background, in four steps:
+
+1. **Wait.** New backups, restores, and deletions of backups are refused from the moment the change is accepted.
+   Those already running finish against the old store.
+2. **Copy.** Every object in the old bucket is copied into the new one. Objects that are already in the new bucket
+   at the same size are skipped, so a bucket that was copied in advance (with `rclone` or `aws s3 sync`, for
+   example) costs only the listing. When the bucket stays the same, for example, when only the credentials change,
+   nothing is copied.
+3. **Switch.** The backups are repointed to the new bucket, and the new store becomes the cluster's store.
+4. **Attach.** Each online storage node starts writing to the new store. A node that is offline does so when it
+   restarts.
+
+The old bucket is neither written to nor deleted. It stays a complete copy of the backups taken before the change
+until it is removed by hand.
+
+```bash title="Moving the backup store to another bucket"
+kubectl -n simplyblock patch storagecluster <cluster name> --type merge -p '
+spec:
+  backup:
+    endpoint: http://minio.minio.svc.cluster.local:9000
+    bucket: simplyblock-backups-new
+    region: us-east-1
+    credentials:
+      source: Secret
+      secretRef:
+        name: production-backup
+'
+```
+
+When the move starts, the operator records a `BackupStoreChangeStarted` event on the `StorageCluster`. While it runs,
+the move is listed in `status.tasks` with the type `s3_backup_store_change`, and the event recorded when the task
+ends gives its outcome:
+
+```bash title="Following a backup store change"
+kubectl -n simplyblock get storagecluster <cluster name> \
+  -o jsonpath='{range .status.tasks[*]}{.id}{"\t"}{.type}{"\t"}{.status}{"\n"}{end}'
+```
+
+While the move runs, backup policies take no copies, and a new `StorageBackup` request, a restore, or the deletion
+of a backup fails with this message:
+
+```plain title="Refusal while the backup store is being changed"
+The backup store of cluster <UUID> is being changed; backups, restores and deletes resume once the change finishes
+```
+
+Copying a large bucket takes a while, so plan the change for a time when no restore is
+needed.
+
+!!! warning "Limits of a backup store change"
+    - Only one change runs at a time. Admission refuses another edit of `spec.backup` with `spec.backup cannot be
+      changed while a backup store change is in progress` until the `s3_backup_store_change` task has left
+      `status.tasks`.
+    - A change can be canceled (see [Cluster Actions](../cluster/cluster-actions.md)) only before its switch step.
+      The cluster then keeps the old store, and backup work resumes. Once the backups are repointed, the change runs
+      to its end.
+    - The credentials of the new store need read and write access to the new bucket, and the credentials of the old
+      store keep being used to read the old one during the copy.
+    - A control plane that predates backup store changes cannot move a store. Admission then refuses the edit with
+      `spec.backup cannot be changed: the control plane already holds a backup configuration for this cluster, and
+      its version cannot move a backup store`.
 
 ## Backup Policies
 
