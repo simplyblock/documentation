@@ -58,7 +58,7 @@ resolve.
 
 Characteristics of a control plane per site:
 
-- **No stretched control plane:** Neither control plane depends on the other site, or on the link between the sites,
+- **Independent quorum:** Neither control plane depends on the other site, or on the link between the sites,
   for its quorum. The loss of a site takes down only the control plane of that site.
 - **Failover from the copies:** When a site is lost, the control plane of the other site fails consistency groups over
   from the replicated copies it holds, without any record of the lost control plane.

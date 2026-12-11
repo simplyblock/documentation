@@ -30,10 +30,8 @@ All five use the API version `storage.simplyblock.io/v1alpha2`. The policy and t
 of the `StorageCluster`. A backup request lives in the namespace of its claim, and so does a restore.
 
 !!! info "Backups and disaster recovery"
-    The backup bucket is part of the storage cluster and is configured when the cluster is deployed. Simplyblock
-    Disaster Recovery does not use it: the backup method types of a protection plan back volumes up with the same
-    mechanism into the DR metadata store of the site. See
-    [Backup and Restore](../../../disaster-recovery/operations/backup-restore.md).
+    The backup bucket is part of the storage cluster and is configured when the cluster is deployed. Backups are
+    independent of simplyblock Disaster Recovery: they require no DR hub and are not managed through DR.
 
 ## Prerequisites
 
@@ -140,7 +138,7 @@ The fields are the same in the document and in the `StorageCluster`:
 
 | Field                                    | Required                                                              | Description                                                                                                                                                                                                                                                                                                                                                     |
 |------------------------------------------|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `endpoint`                               | yes                                                                   | S3 endpoint URL, for example, `https://s3.example.com`. Loopback and link-local addresses are refused.                                                                                                                                                                                                                                                          |
+| `endpoint`                               | yes                                                                   | S3 endpoint URL, for example, `https://s3.example.com`.                                                                                                                                                                                                                                                                                                         |
 | `bucket`                                 | yes                                                                   | Bucket the backups are written to and read from.                                                                                                                                                                                                                                                                                                                |
 | `region`                                 | no                                                                    | Region of the bucket, for endpoints that do not imply one.                                                                                                                                                                                                                                                                                                      |
 | `credentials.source`                     | yes, unless the deprecated `credentialsSecretRef` is set instead      | `Secret` (the default) reads a static key from `secretRef`. `ProviderChain` takes no static key at all and authenticates through the AWS SDK's default credential provider chain, which on Amazon EKS resolves through the cluster's IAM role. See [Keyless S3 Backup Credentials on Amazon EKS](../../installation/eks.md#keyless-s3-backup-credentials-irsa). |
@@ -404,9 +402,7 @@ newest first and takes each cluster from the newest backup that holds it.
 
 | Key                             | Content                                                                                    |
 |---------------------------------|--------------------------------------------------------------------------------------------|
-| `<s3_id>/0/<n>`                 | One data cluster of a backup, 2 to 8 MiB depending on the erasure coding scheme.           |
-| `<s3_id>/1/0`                   | The root record of a backup, written by the storage plane.                                 |
-| `<s3_id>/1/<n>`                 | The extent map of a backup.                                                                |
+| `<s3_id>/<0 or 1>/<n>`          | The data and metadata of a backup, written by the storage plane.                           |
 | `manifests/<backup_id>.json`    | The manifest of a backup: its volume, size, encoding, and the backup it is incremental on. |
 | `groups/<group_backup_id>.json` | The manifest of a group backup, written after the manifests of all its members.            |
 

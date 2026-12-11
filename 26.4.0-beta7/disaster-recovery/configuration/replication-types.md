@@ -1,6 +1,6 @@
 ---
 title: "Replication Types"
-description: "The three replication method types of simplyblock Disaster Recovery: async, s3-backup, and their combination, with use cases, recovery points, prerequisites, and constraints."
+description: "The asynchronous replication method of simplyblock Disaster Recovery: its settings, recovery point, volume moves, consistency groups, and prerequisites."
 source: "https://docs.simplyblock.io/latest/disaster-recovery/configuration/replication-types/"
 ---
 
@@ -11,35 +11,23 @@ source: "https://docs.simplyblock.io/latest/disaster-recovery/configuration/repl
   SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
 -->
 
-A protection plan declares one or more replication methods. Each method has a type that decides how the data of a
-protected application reaches the other site: asynchronous replication between two clusters, backups to S3, or a
-combination of replication and backups. The type
-determines the achievable recovery point, the failover behavior, and the storage prerequisites.
+A protection plan declares one or more replication methods. The type of a method decides how the data of a
+protected application reaches the other site, and simplyblock DR offers one type: `async`, asynchronous replication
+between two clusters. An unplanned failover loses at most the writes of one scheduling interval.
 
 Methods are declared in `spec.methods[]` of a [protection plan](protection-plans.md), and each protected application
 uses exactly one of them. Every protection an application has is carried by that one method.
 
-## Method Types
+## Method Settings
 
-| Type              | Replication                                          | Backups to S3 | Data loss on unplanned failover |
-|-------------------|------------------------------------------------------|---------------|---------------------------------|
-| `async`           | Asynchronous, between two clusters                   | No            | Up to the scheduling interval   |
-| `async-s3-backup` | Asynchronous, between two clusters                   | Yes           | Up to the scheduling interval   |
-| `s3-backup`       | Through S3: the peer promotes from the newest backup | Yes           | Up to the backup interval       |
+A method of the type `async` has the following settings:
 
-A combined type is one method with one replication class, not two methods. Each type has its own settings:
-
-- **`schedulingInterval`:** For `async` and `async-s3-backup`, the replication interval, for example, `5m`, `1h`, or
-  `1d`.
-- **`s3Backup.interval`, `s3Backup.retention`:** For the two backup types, the backup interval in the same notation
-  and the number of backups kept per volume. For `s3-backup`, the backup interval is also the scheduling interval.
-- **`replicationParameters`:** Up to 16 parameters passed verbatim to the CSI driver, for every type.
-
-The backup types need the plan's own site stores (`spec.s3Profiles`), because the storage writes the backups into them.
+- **`schedulingInterval`:** The replication interval, for example, `5m`, `1h`, or `1d`.
+- **`replicationParameters`:** Up to 16 parameters passed verbatim to the CSI driver.
 
 ## Asynchronous Replication
 
-Asynchronous replication (`async`, `async-s3-backup`) is regional DR between two independent site clusters, each with
+Asynchronous replication (`async`) is regional DR between two independent site clusters, each with
 its own simplyblock storage cluster. The two storage clusters are managed by one simplyblock control plane, or each
 by the control plane of its own site. The storage replicates volume snapshots to the other cluster at the scheduling
 interval.
@@ -111,56 +99,14 @@ its own cluster as local, adds one entry for every other cluster of the control 
 clusters the control plane no longer lists. A `ReplicationPair` toward a cluster on another site's control plane adds
 that cluster's entry, marked as a peer, and keeps it as long as the pair exists. The secret is not edited by hand.
 
-## Backups to S3
-
-The backup types (`s3-backup`, `async-s3-backup`) make the storage back up every primary volume
-into the S3 store of its site at the backup interval and keep `retention` backups per volume. They protect against
-the loss of the hub and every site at once, for example, by a ransomware attack, when only the object storage remains.
-
-- **Who backs up:** The storage cluster, as its own copy-on-write backups, keyed by the volume handle of the
-  PersistentVolume. dr-hub schedules nothing and takes nothing. Ramen keeps the volume handle through every failover
-  and relocation, so the key stays stable.
-- **Store:** The site's own DR metadata store from `spec.s3Profiles`. A plan with a shared `spec.s3Profile` cannot
-  use a backup type.
-- **Restore:** A volume handle the storage does not know is restored from the newest backup of that handle in any
-  store of the plan. For `s3-backup`, this is how a failover to the peer gets its data. It is also how a site rebuilt
-  from scratch gets its data back. See [Backup and Restore](../operations/backup-restore.md).
-- **Recovery point:** Bounded by the backup interval.
-
-```yaml title="Asynchronous replication with backups every hour, keeping 24"
-methods:
-  - name: async-5m-backup
-    type: async-s3-backup
-    schedulingInterval: 5m
-    s3Backup:
-      interval: 1h
-      retention: 24
-```
-
-```yaml title="Protection through S3 only"
-methods:
-  - name: vault-15m
-    type: s3-backup
-    s3Backup:
-      interval: 15m
-      retention: 96
-```
-
-!!! info "Coming soon"
-    The backups of the backup types are implemented by the simplyblock CSI driver on the `integrate_csi_addons`
-    branch of the Simplyblock Operator. On a released driver, the method is accepted, but no backup is written. Plans
-    written for the earlier API (`snapshot-s3`) are refused by the CRD and must be rewritten.
-
 ## Combining Methods
 
 The following rules apply when a plan declares several methods:
 
-- **No sync and async mix:** A plan cannot contain synchronous and asynchronous types at once. A sync plan holds
-  exactly one method.
 - **One pair and one method per application:** An application is protected toward one target with one method. The
   method decides everything the storage does for it.
-- **Changing the method:** Switching an application between methods or from async to sync is a new protection. The
-  application must be protected again under a new ProtectedApplication, or, between sync and async, a new plan.
+- **Changing the method:** Switching an application between methods is a new protection. The application must be
+  protected again under a new ProtectedApplication.
 
 ## Consistency Groups
 
@@ -184,16 +130,15 @@ application's owner meets before the PVCs are provisioned, and DR does not set o
 Consistency groups are disabled by default. With a control plane per site, they are enabled, because an application
 whose source site is lost is failed over by its groups.
 
-## Prerequisites per Type
+## Prerequisites
 
-| Prerequisite                                                             | `async`, `async-s3-backup` | `s3-backup` |
-|--------------------------------------------------------------------------|----------------------------|-------------|
-| Simplyblock CSI driver with csi-addons VolumeReplication                 | Yes                        | Yes         |
-| One simplyblock control plane for both storage clusters, or one per site | Yes                        | Yes         |
-| Consistency groups enabled, with a control plane per site                | Yes                        | No          |
-| Network path for storage replication between the sites                   | Yes                        | No          |
-| DR metadata bucket                                                       | Yes                        | Yes         |
-| Per-site S3 stores in the plan (`spec.s3Profiles`)                       | For `async-s3-backup`      | Yes         |
+An `async` method has the following prerequisites:
+
+- **CSI driver:** The simplyblock CSI driver with csi-addons VolumeReplication.
+- **Control plane:** One simplyblock control plane for both storage clusters, or one per site.
+- **Consistency groups:** Enabled, with a control plane per site.
+- **Network:** A network path for storage replication between the sites.
+- **S3:** A DR metadata bucket.
 
 The hardware, network, and S3 requirements are described in
 [Disaster Recovery Requirements](../install/requirements.md).

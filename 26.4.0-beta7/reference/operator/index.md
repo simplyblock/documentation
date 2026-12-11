@@ -70,7 +70,7 @@ The names of `StorageCluster`, `StorageNode`, and `StoragePool` resources, and e
 The API group also serves the following `v1alpha2` kinds, which are described on the pages of their features:
 `NFSExport` (`nfsexp`), `ObjectStore` (`s3store`), `S3Bucket` (`s3bkt`), `StorageGroupBackup` (`sgb`),
 `StorageFenceRemediation` (`sfr`), `StorageFenceRemediationTemplate` (`sfrt`), `StorageSiteDeployment` (`sbsd`),
-`StretchedCluster` (`sbstr`), `TestFailover` (`tfo`), and `VolumeGroupReplicationOps` (`vgrops`).
+`TestFailover` (`tfo`), and `VolumeGroupReplicationOps` (`vgrops`).
 
 ## Common Ops Shape
 

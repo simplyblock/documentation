@@ -1,6 +1,6 @@
 ---
 title: "Operations"
-description: "Operating simplyblock DR with recovery actions: monitoring, failover, relocation, recovery plans, backups, restores, and recovery of a lost hub."
+description: "Operating simplyblock DR with recovery actions: monitoring, failover, relocation, recovery plans, and the recovery of a lost DR hub."
 source: "https://docs.simplyblock.io/latest/disaster-recovery/operations/"
 ---
 
@@ -32,9 +32,9 @@ without a restart is described in [Relocate (Online)](relocate-online.md).
 ## RecoveryAction Lifecycle
 
 A recovery action passes through the following phases in order. It resumes at the phase it stopped in after a
-restart of dr-hub. The time budget of a step (hooks, the Ramen move, health probes, guest checks, restart, and zone
-moves) counts from the later of the step's start and dr-hub's start, so a restart of dr-hub gives a running step its
-full budget again.
+restart of dr-hub. The time budget of a step (hooks, the Ramen move, health probes, guest checks, and restart) counts
+from the later of the step's start and dr-hub's start, so a restart of dr-hub gives a running step its full budget
+again.
 
 | Phase             | What happens                                                                                                                                                                                                        |
 |-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -87,6 +87,5 @@ configured, dr-hub stores the report as JSON and PDF in S3 and records the key i
 - [Relocate (Online)](relocate-online.md)
 - [Restart After a Storage Recovery](restart.md)
 - [Recovery Plans](recovery-plans.md)
-- [Backup and Restore](backup-restore.md)
 - [Hub Recovery](hub-recovery.md)
 - [Hub per Site](hub-per-site.md)

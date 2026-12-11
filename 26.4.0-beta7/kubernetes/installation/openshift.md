@@ -451,8 +451,7 @@ parallel. When the cluster is activated, it is set to what the storage can affor
   has at least one parity chunk and the cluster has a spare domain: more domains than a stripe has chunks, data and
   parity together, by at least the fault tolerance of the cluster. With a 2+1 scheme and a fault tolerance of one,
   that is four domains.
-- **Otherwise:** the fault tolerance of the cluster, counted in workers. This includes a stretched cluster, where a
-  failure domain is a site, and a cluster with synchronous replication.
+- **Otherwise:** the fault tolerance of the cluster, counted in workers.
 
 `spec.maxConcurrentWorkerRestarts` of the `StorageCluster`, where set, narrows the value.
 

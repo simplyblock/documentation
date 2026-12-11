@@ -20,14 +20,13 @@ within a cluster (hyper-converged, disaggregated, or hybrid) is independent of t
 
 ## Overview
 
-| Architecture                                         | Kubernetes clusters      | Storage clusters              | Hub cluster         | DR                    |
-|------------------------------------------------------|--------------------------|-------------------------------|---------------------|-----------------------|
-| Single Kubernetes cluster, single storage cluster    | 1                        | 1                             | No                  | No                    |
-| Single Kubernetes cluster, multiple storage clusters | 1                        | 2 or more                     | No                  | No                    |
-| Two sites with a control plane per site              | 2                        | 1 per site                    | No                  | Storage-level `async` |
-| DR hub with local storage: async                     | 1 hub + 2 or more sites  | 1 per site                    | Yes, DR only        | `async`               |
-| DR hub with local storage: backup                    | 1 hub + 1 or more sites  | 1 per site                    | Yes, DR only        | `snapshot-s3`         |
-| Central hub for DR and storage                       | 1 hub + managed clusters | 1 or more per managed cluster | Yes, DR and storage | All                   |
+| Architecture                                         | Kubernetes clusters      | Storage clusters              | Hub cluster         | DR      |
+|------------------------------------------------------|--------------------------|-------------------------------|---------------------|---------|
+| Single Kubernetes cluster, single storage cluster    | 1                        | 1                             | No                  | No      |
+| Single Kubernetes cluster, multiple storage clusters | 1                        | 2 or more                     | No                  | No      |
+| Two sites with a control plane per site              | 2                        | 1 per site                    | No, a hub per site  | `async` |
+| DR hub with local storage: async                     | 1 hub + 2 or more sites  | 1 per site                    | Yes, DR only        | `async` |
+| Central hub for DR and storage                       | 1 hub + managed clusters | 1 or more per managed cluster | Yes, DR and storage | `async` |
 
 ## Single Kubernetes Cluster, Single Storage Cluster
 
@@ -95,9 +94,10 @@ The architecture has the following properties.
   surviving site from the replicated copies it holds. The data written after the last replicated snapshot is lost.
   When the lost site returns, it is joined to the active hub, its groups are fenced before it replicates again, and
   its own hub stays passive.
-- **Replication types:** Storage-level asynchronous replication, declared per volume or per storage class. Backups to
-  S3 with the simplyblock [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md)
-  resources can be added.
+- **Replication types:** `async`, under a protection plan of the DR hubs, which are split across the two sites
+  instead of running on a hub cluster of their own. Backups to S3 with the simplyblock
+  [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md) resources can be added
+  independently of DR.
 
 The two sites are the sites of an `async` protection plan, see
 [DR Hub with Local Storage](#dr-hub-with-local-storage). The hubs are installed and operated as described in
@@ -114,7 +114,7 @@ storage clusters, their operators, and their control planes run locally at the s
 applications) and drives failover, relocation, and tests. It never serves storage and never holds a kubeconfig of a
 site.
 
-Components common to both variants:
+Components:
 
 - **Hub cluster:** OCM hub, Ramen hub operator, dr-hub, and optionally the DR console.
 - **Site clusters:** OCM klusterlet, dr-agent, Ramen DR cluster operator, Velero, simplyblock storage (including the
@@ -143,7 +143,7 @@ The architecture has the following properties.
 - **Failure behavior:** On the loss of a site, the applications are failed over to their target site. Data written
   after the last completed replication cycle is lost, which is roughly up to one scheduling interval. Planned moves
   (relocations) and failbacks lose no data. A third site can be added as a one-way fallback target.
-- **Replication types:** `async`, optionally combined with `snapshot-s3`.
+- **Replication types:** `async`.
 
 !!! note
     The storage-level replication between the storage clusters is provided by simplyblock
@@ -153,24 +153,8 @@ The architecture has the following properties.
     the replication pair toward the other site names that site's control plane as its peer, see
     [Two Sites With a Control Plane per Site](#two-sites-with-a-control-plane-per-site).
 
-### Backup: Backup and Restore via S3
-
-Application objects and volume records are backed up to S3 on a cron schedule. This protects against the case where
-the hub and all sites are lost, for example, after a ransomware attack, and only the object storage remains.
-
-![Backup and restore through S3](../assets/images/architecture/deploy-dr-backup.svg)
-
-The architecture has the following properties.
-
-- **When to use:** As a last line of defense in addition to `async` replication, or as the only protection
-  where a recovery point of one backup interval and a longer restore time are acceptable.
-- **Components:** Hub cluster, one or more site clusters, and S3 buckets per site. The buckets should use versioning
-  and object lock.
-- **Failure behavior:** After the loss of everything, the hub is restored from its state bundle, the rebuilt sites
-  rejoin, and each application is restored onto its rebuilt source site. Data written after the last complete backup
-  is lost.
-- **Replication types:** `snapshot-s3`. Volume-level backups of simplyblock itself are described in
-  [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md).
+Backups to S3 are independent of DR: simplyblock backs up volumes to S3 on any of these architectures, without a
+hub, see [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md).
 
 ## Central Hub for DR and Storage
 
@@ -189,7 +173,7 @@ The architecture has the following properties.
   profile, the CSI driver, and the storage nodes.
 - **Failure behavior:** Volumes keep serving I/O while the hub is unavailable, but neither storage management nor DR
   actions are possible, so the hub has to be highly available and its state recoverable.
-- **Replication types:** `async` and `snapshot-s3`, depending on the protection plans.
+- **Replication types:** `async`.
 
 The management model is described in
 [Control Plane and Operator](../architecture/deployment-topologies/control-plane-and-operator.md), and the
@@ -244,7 +228,7 @@ The node requirements are listed in
 | Protection against loss of the cluster, recovery point of one backup interval acceptable | Single cluster plus simplyblock backups to S3                          |
 | Two sites that protect each other's applications, no third site                          | Two sites with a control plane per site, a DR hub on each              |
 | Sites in different regions, recovery point of minutes                                    | DR hub with async (separate site clusters, `async`)                    |
-| Recovery from loss of all clusters or ransomware                                         | Add `snapshot-s3` backups to an async plan                             |
+| Recovery from loss of all clusters or ransomware                                         | Any architecture, plus simplyblock backups to S3                       |
 | Many small or edge clusters, central management                                          | Central hub for DR and storage                                         |
 | Strict isolation between clusters, independent upgrades                                  | Local control plane and operator per cluster, with or without a DR hub |
 | Files shared by pods on many nodes (`ReadWriteMany`)                                     | Any architecture above, plus [pNFS](#shared-file-storage-pnfs)         |

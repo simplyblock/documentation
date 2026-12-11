@@ -79,7 +79,6 @@ The operator manages the following resources. All of them use the API version `s
 | `S3Bucket`                  | `s3bkt`    | Entity   | One S3 bucket and its backing volume.                                                                                                             |
 | `TestFailover`              | `tfo`      | Entity   | One non-disruptive test-failover drill.                                                                                                           |
 | `StorageSiteDeployment`     | `sbsd`     | Entity   | The storage deployment of a managed site, requested from the hub.                                                                                 |
-| `StretchedCluster`          | `sbstr`    | Entity   | A stretched cluster across two sites, requested from the hub.                                                                                     |
 | `StorageFenceRemediation`   | `sfr`      | Entity   | The remediation of a storage-fenced node on a two-node cluster, created by NodeHealthCheck from the template `sfrt`.                              |
 
 Every `*Ops` resource shares one shape: an immutable `spec.action`, a mutable `spec.abort`, and a `status.phase` of

@@ -80,7 +80,7 @@ storage nodes for performance reasons.
 ## Instance Types
 
 Simplyblock has been tested on and recommends the following instance types. Other instance types can be used as long
-as they fulfill the [hardware requirements](../../deployment-preparation/hardware-requirements.md). At least 8 vCPUs are required for a storage
+as they fulfill the [hardware requirements](../../deployment-preparation/hardware-requirements.md). At least 6 vCPUs are required for a storage
 node.
 
 Three criteria drive the choice of an instance type for storage nodes:

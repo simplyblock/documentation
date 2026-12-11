@@ -740,7 +740,7 @@ NVMe-oF infrastructure and the same storage clusters:
 !!! Info
     In addition to NVMe-over-Fabric block storage, simplyblock now also provides high-performance file and object storage (S3).
     All storage interfaces are built over the same distributed, high-performance, scale-out storage platform with the
-    same capabilities for data protection, distributed erasure coding, security, encryption, asynchronous or synchronous
+    same capabilities for data protection, distributed erasure coding, security, encryption, asynchronous
     replication and disaster recovery, built-in backup and restore - including automated cyber-attack recovery- and optional
     compression and deduplication. Because the high-speed data path is decoupled from the meta-data path for file- and
     object storage, the performance (latency, IOPS and throughput) is similar to the native block storage performance.
@@ -756,7 +756,7 @@ architecture:
 
 - Distributed scale-out storage with high IOPS and low latency
 - Live storage migration between clusters
-- Policy-based asynchronous replication, and synchronous replication with stretched clusters (coming soon)
+- Policy-based asynchronous replication, and synchronous replication across two sites (coming soon)
 - Efficient, policy-based backup and restore
 - Granular encryption with end-to-end key management through an external KMS
 - True QoS and performance isolation
@@ -1480,7 +1480,7 @@ resolve.
 
 Characteristics of a control plane per site:
 
-- **No stretched control plane:** Neither control plane depends on the other site, or on the link between the sites,
+- **Independent quorum:** Neither control plane depends on the other site, or on the link between the sites,
   for its quorum. The loss of a site takes down only the control plane of that site.
 - **Failover from the copies:** When a site is lost, the control plane of the other site fails consistency groups over
   from the replicated copies it holds, without any record of the lost control plane.
@@ -4085,7 +4085,7 @@ The following volumes cannot be relocated:
 
 A protection plan is the central configuration object of simplyblock Disaster Recovery (DR). It describes which
 sites take part in disaster recovery, which simplyblock storage is protected, how data is replicated between the
-sites, and where metadata and backups are kept in S3. A protection plan is a cluster-scoped `ProtectionPlan` resource
+sites, and where metadata is kept in S3. A protection plan is a cluster-scoped `ProtectionPlan` resource
 on the DR hub. The directions in which applications may move between the sites of a plan are declared separately as
 DR paths.
 
@@ -4094,9 +4094,8 @@ DR paths.
 A site is a Kubernetes cluster that is registered with the DR hub through Open Cluster Management (OCM). A plan lists
 between two and sixteen sites. Every site has a name that is used throughout the DR configuration and names the
 managed cluster it runs on. The whole cluster is assigned to the site at once, so no node has to be labeled for DR.
-Optionally, a site records a zone and a region, and the namespace of its Velero installation. Within an asynchronous
-plan, a site is exactly one cluster and a cluster is exactly one site. The same cluster can be a site in several
-plans.
+Optionally, a site records a zone and a region, and the namespace of its Velero installation. Within a plan, a site
+is exactly one cluster and a cluster is exactly one site. The same cluster can be a site in several plans.
 
 ## Storage Profile
 
@@ -4112,17 +4111,10 @@ default, and their membership is a label the application's owner sets on the PVC
 ## Replication Methods
 
 A plan declares between one and eight replication methods, each with a name. A protected application uses exactly
-one method of its plan.
-
-| Method type       | Also known as | Behavior                                                                                                  |
-|-------------------|---------------|-----------------------------------------------------------------------------------------------------------|
-| `async`           | Regional DR   | Volumes are replicated between two clusters at a fixed scheduling interval, for example, every 5 minutes. |
-| `s3-backup`       | Vault         | Every primary volume is backed up to S3 at an interval, and the peer promotes from the newest backup.     |
-| `async-s3-backup` |               | Asynchronous replication with backups to S3.                                                              |
-
-A combined type is one method with one replication class, so every protection an application has is visible in one
-place. The replication types and their parameters are
-described in [Replication Types](../../disaster-recovery/configuration/replication-types.md).
+one method of its plan. Every method is of the type `async` (regional DR): the volumes are replicated between two
+clusters at a fixed scheduling interval, for example, every 5 minutes. Several methods with different intervals let a plan
+offer a short interval to critical applications and a longer one to the rest. The parameters are described in
+[Replication Types](../../disaster-recovery/configuration/replication-types.md).
 
 ### Storage-Level and Application-Level Protection
 
@@ -4148,8 +4140,7 @@ A plan either names an existing S3 profile or declares for every site which buck
 credential Secret, and optional CA certificates. All sites can use the same bucket and the same credential. Every
 S3-compatible object store can be used.
 
-These DR metadata buckets also receive the volume backups of the backup method types. The archive bucket of the hub
-is the second kind of bucket and is configured when the hub is installed. See
+The archive bucket of the hub is the second kind of bucket and is configured when the hub is installed. See
 [S3 Buckets](../../disaster-recovery/install/requirements.md#s3-buckets).
 
 ## DR Paths
@@ -4493,14 +4484,13 @@ within a cluster (hyper-converged, disaggregated, or hybrid) is independent of t
 
 ## Overview
 
-| Architecture                                         | Kubernetes clusters      | Storage clusters              | Hub cluster         | DR                    |
-|------------------------------------------------------|--------------------------|-------------------------------|---------------------|-----------------------|
-| Single Kubernetes cluster, single storage cluster    | 1                        | 1                             | No                  | No                    |
-| Single Kubernetes cluster, multiple storage clusters | 1                        | 2 or more                     | No                  | No                    |
-| Two sites with a control plane per site              | 2                        | 1 per site                    | No                  | Storage-level `async` |
-| DR hub with local storage: async                     | 1 hub + 2 or more sites  | 1 per site                    | Yes, DR only        | `async`               |
-| DR hub with local storage: backup                    | 1 hub + 1 or more sites  | 1 per site                    | Yes, DR only        | `snapshot-s3`         |
-| Central hub for DR and storage                       | 1 hub + managed clusters | 1 or more per managed cluster | Yes, DR and storage | All                   |
+| Architecture                                         | Kubernetes clusters      | Storage clusters              | Hub cluster         | DR      |
+|------------------------------------------------------|--------------------------|-------------------------------|---------------------|---------|
+| Single Kubernetes cluster, single storage cluster    | 1                        | 1                             | No                  | No      |
+| Single Kubernetes cluster, multiple storage clusters | 1                        | 2 or more                     | No                  | No      |
+| Two sites with a control plane per site              | 2                        | 1 per site                    | No, a hub per site  | `async` |
+| DR hub with local storage: async                     | 1 hub + 2 or more sites  | 1 per site                    | Yes, DR only        | `async` |
+| Central hub for DR and storage                       | 1 hub + managed clusters | 1 or more per managed cluster | Yes, DR and storage | `async` |
 
 ## Single Kubernetes Cluster, Single Storage Cluster
 
@@ -4568,9 +4558,10 @@ The architecture has the following properties.
   surviving site from the replicated copies it holds. The data written after the last replicated snapshot is lost.
   When the lost site returns, it is joined to the active hub, its groups are fenced before it replicates again, and
   its own hub stays passive.
-- **Replication types:** Storage-level asynchronous replication, declared per volume or per storage class. Backups to
-  S3 with the simplyblock [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md)
-  resources can be added.
+- **Replication types:** `async`, under a protection plan of the DR hubs, which are split across the two sites
+  instead of running on a hub cluster of their own. Backups to S3 with the simplyblock
+  [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md) resources can be added
+  independently of DR.
 
 The two sites are the sites of an `async` protection plan, see
 [DR Hub with Local Storage](#dr-hub-with-local-storage). The hubs are installed and operated as described in
@@ -4587,7 +4578,7 @@ storage clusters, their operators, and their control planes run locally at the s
 applications) and drives failover, relocation, and tests. It never serves storage and never holds a kubeconfig of a
 site.
 
-Components common to both variants:
+Components:
 
 - **Hub cluster:** OCM hub, Ramen hub operator, dr-hub, and optionally the DR console.
 - **Site clusters:** OCM klusterlet, dr-agent, Ramen DR cluster operator, Velero, simplyblock storage (including the
@@ -4616,7 +4607,7 @@ The architecture has the following properties.
 - **Failure behavior:** On the loss of a site, the applications are failed over to their target site. Data written
   after the last completed replication cycle is lost, which is roughly up to one scheduling interval. Planned moves
   (relocations) and failbacks lose no data. A third site can be added as a one-way fallback target.
-- **Replication types:** `async`, optionally combined with `snapshot-s3`.
+- **Replication types:** `async`.
 
 !!! note
     The storage-level replication between the storage clusters is provided by simplyblock
@@ -4626,24 +4617,8 @@ The architecture has the following properties.
     the replication pair toward the other site names that site's control plane as its peer, see
     [Two Sites With a Control Plane per Site](#two-sites-with-a-control-plane-per-site).
 
-### Backup: Backup and Restore via S3
-
-Application objects and volume records are backed up to S3 on a cron schedule. This protects against the case where
-the hub and all sites are lost, for example, after a ransomware attack, and only the object storage remains.
-
-![Backup and restore through S3](../assets/images/architecture/deploy-dr-backup.svg)
-
-The architecture has the following properties.
-
-- **When to use:** As a last line of defense in addition to `async` replication, or as the only protection
-  where a recovery point of one backup interval and a longer restore time are acceptable.
-- **Components:** Hub cluster, one or more site clusters, and S3 buckets per site. The buckets should use versioning
-  and object lock.
-- **Failure behavior:** After the loss of everything, the hub is restored from its state bundle, the rebuilt sites
-  rejoin, and each application is restored onto its rebuilt source site. Data written after the last complete backup
-  is lost.
-- **Replication types:** `snapshot-s3`. Volume-level backups of simplyblock itself are described in
-  [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md).
+Backups to S3 are independent of DR: simplyblock backs up volumes to S3 on any of these architectures, without a
+hub, see [Backup and Recovery](../kubernetes/operations/data-protection/backup-recovery.md).
 
 ## Central Hub for DR and Storage
 
@@ -4662,7 +4637,7 @@ The architecture has the following properties.
   profile, the CSI driver, and the storage nodes.
 - **Failure behavior:** Volumes keep serving I/O while the hub is unavailable, but neither storage management nor DR
   actions are possible, so the hub has to be highly available and its state recoverable.
-- **Replication types:** `async` and `snapshot-s3`, depending on the protection plans.
+- **Replication types:** `async`.
 
 The management model is described in
 [Control Plane and Operator](../architecture/deployment-topologies/control-plane-and-operator.md), and the
@@ -4717,7 +4692,7 @@ The node requirements are listed in
 | Protection against loss of the cluster, recovery point of one backup interval acceptable | Single cluster plus simplyblock backups to S3                          |
 | Two sites that protect each other's applications, no third site                          | Two sites with a control plane per site, a DR hub on each              |
 | Sites in different regions, recovery point of minutes                                    | DR hub with async (separate site clusters, `async`)                    |
-| Recovery from loss of all clusters or ransomware                                         | Add `snapshot-s3` backups to an async plan                             |
+| Recovery from loss of all clusters or ransomware                                         | Any architecture, plus simplyblock backups to S3                       |
 | Many small or edge clusters, central management                                          | Central hub for DR and storage                                         |
 | Strict isolation between clusters, independent upgrades                                  | Local control plane and operator per cluster, with or without a DR hub |
 | Files shared by pods on many nodes (`ReadWriteMany`)                                     | Any architecture above, plus [pNFS](#shared-file-storage-pnfs)         |
@@ -4750,7 +4725,7 @@ A scheme `k+m` splits data into `k` data chunks and adds `m` parity chunks, each
 
 | Scheme | FTT | Overhead | IOPS and Latency | Minimum Nodes |
 |--------|-----|----------|------------------|---------------|
-| `1+0`  | 0   | 0%       | Very good        | 1             |
+| `1+0`  | 0   | 0%       | Best             | 1             |
 | `1+1`  | 1   | 100%     | Excellent        | 3             |
 | `2+1`  | 1   | 50%      | Very good        | 4             |
 | `4+1`  | 1   | 25%      | Very good        | 6             |
@@ -5282,9 +5257,9 @@ In production, simplyblock works with one of two options:
   [Failover Paths and Network Paths](../architecture/high-availability-fault-tolerance.md#failover-paths-and-network-paths)).
   A redundant network for management traffic is still recommended in this setup, but it is not required.
 
-For production, software-defined switches, such as a Linux bridge or OVS, cannot be used. An interface on top of a
-Linux bond over two ports of the NICs, or an SR-IOV interface, is used instead. At least 10 GBit/s of bandwidth per
-storage node is required.
+For production, software-defined switches, such as a Linux bridge or OVS, should only be used if their performance is
+validated and sufficient. An interface on top of a Linux bond over two ports of the NICs, or an SR-IOV interface, is
+preferred. At least 10 GBit/s of bandwidth per storage node is required.
 
 !!! warning
     Any gateway, firewall, or proxy above layer 2 on the storage network path should be avoided for performance
@@ -5439,8 +5414,8 @@ These requirements apply only when [pNFS volumes](../kubernetes/usage/pnfs.md) (
 - A kernel with the pNFS block layout driver (`CONFIG_PNFS_BLOCK`, usually the `blocklayoutdriver` module), which also
   serves the SCSI layout simplyblock uses, with its support for NVMe devices. The kernel must carry
   `nvme_get_unique_id`, so that the device a layout names can be identified. This is a property of the kernel build,
-  not of its version number: Red Hat Enterprise Linux 9.8 (kernel 5.14.0-687) is validated, while Red Hat Enterprise
-  Linux 9.5 (kernel 5.14.0-503) lacks it. Debian and Ubuntu are not validated yet. See
+  not of its version number. Upstream Linux has it from 6.11. Red Hat Enterprise Linux 9.6 and later, Debian 13, and
+  Ubuntu 24.04 and later have it, while Red Hat Enterprise Linux 9.5, Debian 12, and Ubuntu 22.04 lack it. See
   [Kernel Requirements for pNFS Clients](../reference/supported-linux-kernels.md#kernel-requirements-for-pnfs-clients).
 - No NFS packages (`nfs-utils`, `nfs-common`) are needed on the host. The NFS client tools ship with the CSI node
   plugin.
@@ -5625,7 +5600,6 @@ The operator manages the following resources. All of them use the API version `s
 | `S3Bucket`                  | `s3bkt`    | Entity   | One S3 bucket and its backing volume.                                                                                                             |
 | `TestFailover`              | `tfo`      | Entity   | One non-disruptive test-failover drill.                                                                                                           |
 | `StorageSiteDeployment`     | `sbsd`     | Entity   | The storage deployment of a managed site, requested from the hub.                                                                                 |
-| `StretchedCluster`          | `sbstr`    | Entity   | A stretched cluster across two sites, requested from the hub.                                                                                     |
 | `StorageFenceRemediation`   | `sfr`      | Entity   | The remediation of a storage-fenced node on a two-node cluster, created by NodeHealthCheck from the template `sfrt`.                              |
 
 Every `*Ops` resource shares one shape: an immutable `spec.action`, a mutable `spec.abort`, and a `status.phase` of
@@ -9135,7 +9109,7 @@ cluster.
 | `enableChecksumValidation`                 | Inline CRC validation of every I/O, which detects silent data corruption.                                                                                                                                                      |
 | `enableAtomicity4K`                        | Enforces 4K write atomicity on devices with a smaller logical block size, so that checksum validation can run on them. Requires `enableChecksumValidation`.                                                                    |
 | `socketsToUse`, `nodesPerSocket`           | The NUMA sockets used on each worker and the number of storage nodes per socket (see [NUMA Considerations](../../deployment-preparation/sizing.md)).                                                                           |
-| `enableNodeAffinity`                       | Serves a volume's I/O from the devices of its own node where possible (see [Configuring Node Affinity](../operations/cluster/node-affinity.md)).                                                                               |
+| `enableNodeAffinity`                       | Keeps a volume's data on the storage node that owns it (see [Configuring Node Affinity](../operations/cluster/node-affinity.md)).                                                                                              |
 | `kms`                                      | An external key management system for the volume encryption keys (see [External Key Management](../../architecture/concepts/external-key-management.md)).                                                                      |
 
 ## Sizing Options
@@ -10337,7 +10311,7 @@ storage nodes for performance reasons.
 ## Instance Types
 
 Simplyblock has been tested on and recommends the following instance types. Other instance types can be used as long
-as they fulfill the [hardware requirements](../../deployment-preparation/hardware-requirements.md). At least 8 vCPUs are required for a storage
+as they fulfill the [hardware requirements](../../deployment-preparation/hardware-requirements.md). At least 6 vCPUs are required for a storage
 node.
 
 Three criteria drive the choice of an instance type for storage nodes:
@@ -11254,7 +11228,7 @@ The following machine types are commonly recommended for storage nodes:
 | _n2-standard-64_ | 64      | 256 GB | 6x 2500 GB                   | 75 GBit/s           |
 | _n2-standard-80_ | 80      | 320 GB | 8x 2500 GB                   | 100 GBit/s          |
 
-At least 8 vCPUs are required for a storage node.
+At least 6 vCPUs are required for a storage node.
 
 !!! warning
     Local SSDs are added to a node pool when it is created and cannot be changed afterward. They have to be attached
@@ -11936,8 +11910,7 @@ parallel. When the cluster is activated, it is set to what the storage can affor
   has at least one parity chunk and the cluster has a spare domain: more domains than a stripe has chunks, data and
   parity together, by at least the fault tolerance of the cluster. With a 2+1 scheme and a fault tolerance of one,
   that is four domains.
-- **Otherwise:** the fault tolerance of the cluster, counted in workers. This includes a stretched cluster, where a
-  failure domain is a site, and a cluster with synchronous replication.
+- **Otherwise:** the fault tolerance of the cluster, counted in workers.
 
 `spec.maxConcurrentWorkerRestarts` of the `StorageCluster`, where set, narrows the value.
 
@@ -19144,18 +19117,17 @@ document carries an `AwaitingNodes` event that names the storage node it waits f
 ## Inspecting a Supercluster
 
 The `Role` column distinguishes superclusters, placement groups, and standalone clusters. The wide output adds the
-number of members and the fault tolerance, as well as the site columns of a stretched cluster, which stay empty
-otherwise.
+number of members and the fault tolerance.
 
 ```bash title="Listing the supercluster and its placement groups"
 kubectl -n simplyblock get stc -o wide
 ```
 
 ```plain title="Example output of the supercluster listing"
-NAME                    PHASE      ROLE             MEMBERS   STEP   STATUS   EC    FTT   UUID                                   SITE   ROLE   PEER-ONLINE   SITE-RECORD   AGE
-production              Degraded   Supercluster     2                                1     0d6f1b2e-7c41-4f0e-9a51-2b8c3d4e5f60                                            3d
-production-dense-kqv    Online     PlacementGroup                    active   2x1   1     4f0c9a12-3b5d-4e6f-8a7b-9c0d1e2f3a4b                                            3d
-production-fast-mzt     Degraded   PlacementGroup                    active   1x1   1     9b21e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f                                            3d
+NAME                    PHASE      ROLE             MEMBERS   STEP   STATUS   EC    FTT   UUID                                   AGE
+production              Degraded   Supercluster     2                                1     0d6f1b2e-7c41-4f0e-9a51-2b8c3d4e5f60   3d
+production-dense-kqv    Online     PlacementGroup                    active   2x1   1     4f0c9a12-3b5d-4e6f-8a7b-9c0d1e2f3a4b   3d
+production-fast-mzt     Degraded   PlacementGroup                    active   1x1   1     9b21e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f   3d
 ```
 
 The phase of the supercluster is rolled up from its placement groups:
@@ -19430,10 +19402,8 @@ All five use the API version `storage.simplyblock.io/v1alpha2`. The policy and t
 of the `StorageCluster`. A backup request lives in the namespace of its claim, and so does a restore.
 
 !!! info "Backups and disaster recovery"
-    The backup bucket is part of the storage cluster and is configured when the cluster is deployed. Simplyblock
-    Disaster Recovery does not use it: the backup method types of a protection plan back volumes up with the same
-    mechanism into the DR metadata store of the site. See
-    [Backup and Restore](../../../disaster-recovery/operations/backup-restore.md).
+    The backup bucket is part of the storage cluster and is configured when the cluster is deployed. Backups are
+    independent of simplyblock Disaster Recovery: they require no DR hub and are not managed through DR.
 
 ## Prerequisites
 
@@ -19540,7 +19510,7 @@ The fields are the same in the document and in the `StorageCluster`:
 
 | Field                                    | Required                                                              | Description                                                                                                                                                                                                                                                                                                                                                     |
 |------------------------------------------|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `endpoint`                               | yes                                                                   | S3 endpoint URL, for example, `https://s3.example.com`. Loopback and link-local addresses are refused.                                                                                                                                                                                                                                                          |
+| `endpoint`                               | yes                                                                   | S3 endpoint URL, for example, `https://s3.example.com`.                                                                                                                                                                                                                                                                                                         |
 | `bucket`                                 | yes                                                                   | Bucket the backups are written to and read from.                                                                                                                                                                                                                                                                                                                |
 | `region`                                 | no                                                                    | Region of the bucket, for endpoints that do not imply one.                                                                                                                                                                                                                                                                                                      |
 | `credentials.source`                     | yes, unless the deprecated `credentialsSecretRef` is set instead      | `Secret` (the default) reads a static key from `secretRef`. `ProviderChain` takes no static key at all and authenticates through the AWS SDK's default credential provider chain, which on Amazon EKS resolves through the cluster's IAM role. See [Keyless S3 Backup Credentials on Amazon EKS](../../installation/eks.md#keyless-s3-backup-credentials-irsa). |
@@ -19804,9 +19774,7 @@ newest first and takes each cluster from the newest backup that holds it.
 
 | Key                             | Content                                                                                    |
 |---------------------------------|--------------------------------------------------------------------------------------------|
-| `<s3_id>/0/<n>`                 | One data cluster of a backup, 2 to 8 MiB depending on the erasure coding scheme.           |
-| `<s3_id>/1/0`                   | The root record of a backup, written by the storage plane.                                 |
-| `<s3_id>/1/<n>`                 | The extent map of a backup.                                                                |
+| `<s3_id>/<0 or 1>/<n>`          | The data and metadata of a backup, written by the storage plane.                           |
 | `manifests/<backup_id>.json`    | The manifest of a backup: its volume, size, encoding, and the backup it is incremental on. |
 | `groups/<group_backup_id>.json` | The manifest of a group backup, written after the manifests of all its members.            |
 
@@ -20037,8 +20005,8 @@ need network interconnectivity.
 !!! note
     For multi-site setups, such as disaster recovery or offsite failover, each site runs its own control plane, so
     that the failure of a site takes no other control plane down with it. Where one control plane serves both sites
-    instead, it is stretched across them: a typical setup is two management nodes on the main site and three
-    management nodes on the failover site, so that quorum is maintained during a site failure.
+    instead, its management nodes are spread across them: a typical setup is two management nodes on the main site
+    and three management nodes on the failover site, so that quorum is maintained during a site failure.
 
 ## Resource Model
 
@@ -22814,9 +22782,8 @@ has no encryption setting in `volumeDefaults`.
 
 simplyblock Disaster Recovery (dr-simplyblock) protects Kubernetes applications (containers and KubeVirt virtual
 machines) that store their data on simplyblock. It replicates an application's volumes and Kubernetes objects from
-one site to another. It moves the application between sites on request (planned or unplanned), rehearses that move
-in an isolated test bubble, and keeps backups in S3 for the case where every cluster is lost. All of it is
-declared as Kubernetes custom resources in the API group `dr.simplyblock.io/v1alpha1` on a central hub cluster.
+one site to another. It moves the application between sites on request (planned or unplanned) and rehearses that
+move in an isolated test bubble. All of it is declared as Kubernetes custom resources in the API group `dr.simplyblock.io/v1alpha1` on a central hub cluster.
 
 ![simplyblock DR with a hub and two site clusters](../assets/images/architecture/deploy-dr-async.svg)
 
@@ -22833,12 +22800,12 @@ configuration and drives every action. The sites run the applications and the si
 - **Open Cluster Management (OCM):** Registers the sites with the hub and carries all traffic between them.
 - **Ramen:** Orchestrates volume replication, protection of Kubernetes objects, and the promotion of volumes on the
   target site during a failover or relocation.
-- **Velero:** Captures and restores an application's Kubernetes objects and runs the snapshot-s3 backups.
+- **Velero:** Captures and restores an application's Kubernetes objects.
 - **Hub controller (dr-hub):** The simplyblock DR controller on the hub. It computes readiness, runs recovery actions
   and tests, and writes reports and signed state bundles to S3.
 - **Site agent (dr-agent):** The simplyblock DR agent on each site, installed as an OCM addon. It reports status and
-  the site's inventory to the hub and runs the site-side steps: hooks, health probes, test bubbles, cleanup, zone
-  moves, and restarts.
+  the site's inventory to the hub and runs the site-side steps: hooks, health probes, test bubbles, cleanup, and
+  restarts.
 - **Control Center:** The simplyblock web console, with a Disaster recovery section that configures and operates
   all of the above in the browser. See [Control Center](control-center.md).
 
@@ -22850,20 +22817,14 @@ supported topologies are shown in [Deployment Architectures](../deployment-prepa
 
 ## Replication Types
 
-A protection plan declares one or more replication methods. Each protected application uses one of them.
-
-| Type              | Also known as | How it works                                                                                               | Data loss on unplanned failover |
-|-------------------|---------------|------------------------------------------------------------------------------------------------------------|---------------------------------|
-| `async`           | Regional DR   | Volumes are replicated between two clusters at a fixed `schedulingInterval`, for example, every 5 minutes. | Up to about one interval        |
-| `s3-backup`       | Vault         | Every primary volume is backed up to S3 at an interval. The peer promotes from the newest backup.          | Up to one backup interval       |
-| `async-s3-backup` |               | `async` with backups to S3.                                                                                | Up to about one interval        |
-
-Every application uses exactly one method. Details are in
+A protection plan declares one or more replication methods, and each protected application uses exactly one of them.
+The method type is `async` (regional DR): the volumes are replicated between two clusters at a fixed
+`schedulingInterval`, for example, every 5 minutes. An unplanned failover loses up to about one interval of data. A
+plan can declare several `async` methods with different intervals. Details are in
 [Replication Types](configuration/replication-types.md).
 
 DR uses two kinds of S3 buckets: the DR metadata buckets of the sites for the Kubernetes objects of protected
-applications and the volume backups of the backup method types, and an archive bucket for the hub state and the
-reports. See [S3 Buckets](install/requirements.md#s3-buckets).
+applications, and an archive bucket for the hub state and the reports. See [S3 Buckets](install/requirements.md#s3-buckets).
 
 ## Lifecycle
 
@@ -22877,8 +22838,7 @@ Protecting an application follows four stages:
    [Discovery and Proposals](discovery/index.md).
 3. **Test:** Rehearse a failover in an isolated bubble on the target site, on demand or on a schedule. See
    [Test](testing/index.md).
-4. **Operate:** Monitor readiness, fail over, fail back, and restore from backups or after
-   the loss of the hub. See [Operations](operations/index.md).
+4. **Operate:** Monitor readiness, fail over, fail back, and recover after the loss of the hub. See [Operations](operations/index.md).
 
 The hub and site requirements are listed in [DR Requirements](install/requirements.md).
 
@@ -22886,7 +22846,7 @@ The hub and site requirements are listed in [DR Requirements](install/requiremen
 
 The following capabilities are available today:
 
-- **Protection:** Protection plans with the five method types, directed DR paths, and protected applications
+- **Protection:** Protection plans with `async` replication methods, directed DR paths, and protected applications
   (discovered and managed). Asynchronous replication runs on the simplyblock CSI driver's csi-addons replication,
   with the backend pairing derived by dr-hub.
 - **Boot order and workflows:** Tiers with readiness gates (including `exec` gates), health probes, external hooks,
@@ -22902,7 +22862,6 @@ The following capabilities are available today:
   [Protection Plans](configuration/protection-plans.md#provisioning-the-storageclass).
 - **Test failover:** Isolated test bubbles, with the storage operator's clones, and test schedules for discovered
   applications.
-- **Backup and restore:** Backups by the storage with the backup method types, and restore onto rebuilt sites.
 - **Hub recovery:** Signed DR state bundles and the `dr-restore` command-line tool.
 - **Control Center:** The Disaster recovery section of the simplyblock web console.
 - **Storage deployment from the hub console:** Discovering and deploying a managed site's storage cluster from the
@@ -23216,10 +23175,10 @@ A disaster recovery setup uses two kinds of S3 buckets. They hold different data
 are configured in different places. The storage-level backups of a simplyblock storage cluster, described in
 [Backup and Recovery](../../kubernetes/operations/data-protection/backup-recovery.md), are independent of DR.
 
-| Bucket             | Content                                                                                                          | Used for                                                                                                                              | Configured in | Configured when |
-|--------------------|------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|---------------|-----------------|
-| DR metadata bucket | Kubernetes objects of protected applications, volume metadata, and the volume backups of the backup method types | Restoring the application objects on the target site during a failover, relocation, or test, and restoring volumes after a total loss |               |                 |
-| Archive bucket     | Signed DR state bundles of the hub, and the reports of all recovery actions and tests                            | Rebuilding a lost hub, recovery after a cyberattack, and audit                                                                        |               |                 |
+| Bucket             | Content                                                                               | Used for                                                                                    | Configured in | Configured when |
+|--------------------|---------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|---------------|-----------------|
+| DR metadata bucket | Kubernetes objects of protected applications and volume metadata                      | Restoring the application objects on the target site during a failover, relocation, or test |               |                 |
+| Archive bucket     | Signed DR state bundles of the hub, and the reports of all recovery actions and tests | Rebuilding a lost hub, recovery after a cyberattack, and audit                              |               |                 |
 
 The buckets can be served by the same object store, but they should not be the same bucket. The archive bucket in
 particular belongs in a location that survives the loss of the hub and of every site.
@@ -23229,8 +23188,7 @@ particular belongs in a location that survives the loss of the hub and of every 
 Every site of a protection plan names a DR metadata bucket. One bucket with one credential can serve all sites of all
 plans, and this is the simplest setup. Separate buckets per site or per plan are possible as well. During a failover or
 relocation, the Kubernetes objects of the application are restored from it on the target site, and tests read from it
-as well. With a backup method type, the storage writes the backups of the site's primary volumes into the site's
-store, so a plan with such a method declares its stores per site (`spec.s3Profiles`).
+as well.
 
 - **Configuration:** Declared per site in the protection plan (`spec.s3Profiles` with bucket, endpoint, region, and
   credential Secret), or referenced as an existing profile (`spec.s3Profile`). The credential Secret is created by the
@@ -23254,25 +23212,23 @@ and the sites, and therefore the one that needs object lock.
 ### Simplyblock Backup Buckets
 
 Simplyblock storage clusters back up volumes as incremental copy-on-write snapshots to S3, independent of DR (see
-[Backup and Recovery](../../kubernetes/operations/data-protection/backup-recovery.md)). The backup method types of a
-protection plan use the same mechanism, but with the site's DR metadata store as the target and the interval and
-retention of the method, so no separate bucket is needed for DR.
+[Backup and Recovery](../../kubernetes/operations/data-protection/backup-recovery.md)). Their buckets are configured
+with the storage clusters and are not used by DR.
 
 ## Networking
 
 Every connection between the hub and the sites is opened from the site to the hub. The hub
 never opens a connection to a site and does not store a kubeconfig of any site.
 
-| Direction                                                   | Source                                      | Destination                               | Port                         | Protocol | Purpose                                                                         |
-|-------------------------------------------------------------|---------------------------------------------|-------------------------------------------|------------------------------|----------|---------------------------------------------------------------------------------|
-| Within the hub cluster, between nodes                       | Hub API server                              | dr-hub webhook Service                    | 9443                         | HTTPS    | Admission webhooks for DR objects                                               |
-| Within the hub cluster, between nodes                       | Prometheus                                  | dr-hub metrics                            | 8443                         | HTTPS    | DR metrics                                                                      |
-| Within the hub cluster, between nodes                       | Kubelet (hub)                               | dr-hub                                    | 8081                         | HTTP     | Liveness and readiness probes                                                   |
-| Between clusters: egress from each site, ingress to the hub | OCM klusterlet and addon agents (each site) | Hub API server                            | 6443 or 443                  | HTTPS    | Registration, status, and DR tasks                                              |
-| Egress from the hub and every site                          | Hub and sites                               | DR metadata buckets                       | 443 (or the endpoint's port) | HTTPS    | Application objects, volume metadata, volume backups of the backup method types |
-| Egress from the hub                                         | Hub                                         | Archive bucket                            | 443 (or the endpoint's port) | HTTPS    | State bundles and reports                                                       |
-| Egress from the storage nodes of each site                  | Storage nodes                               | DR metadata buckets                       | 443 (or the endpoint's port) | HTTPS    | Volume backups of the backup method types                                       |
-| Between clusters: site to site, both directions             | Storage nodes (each storage cluster)        | Storage nodes of the peer storage cluster | 4420-4499                    | NVMe/TCP | Storage-level replication                                                       |
+| Direction                                                   | Source                                      | Destination                               | Port                         | Protocol | Purpose                                 |
+|-------------------------------------------------------------|---------------------------------------------|-------------------------------------------|------------------------------|----------|-----------------------------------------|
+| Within the hub cluster, between nodes                       | Hub API server                              | dr-hub webhook Service                    | 9443                         | HTTPS    | Admission webhooks for DR objects       |
+| Within the hub cluster, between nodes                       | Prometheus                                  | dr-hub metrics                            | 8443                         | HTTPS    | DR metrics                              |
+| Within the hub cluster, between nodes                       | Kubelet (hub)                               | dr-hub                                    | 8081                         | HTTP     | Liveness and readiness probes           |
+| Between clusters: egress from each site, ingress to the hub | OCM klusterlet and addon agents (each site) | Hub API server                            | 6443 or 443                  | HTTPS    | Registration, status, and DR tasks      |
+| Egress from the hub and every site                          | Hub and sites                               | DR metadata buckets                       | 443 (or the endpoint's port) | HTTPS    | Application objects and volume metadata |
+| Egress from the hub                                         | Hub                                         | Archive bucket                            | 443 (or the endpoint's port) | HTTPS    | State bundles and reports               |
+| Between clusters: site to site, both directions             | Storage nodes (each storage cluster)        | Storage nodes of the peer storage cluster | 4420-4499                    | NVMe/TCP | Storage-level replication               |
 
 No ingress into a site cluster is needed from the hub. A site only accepts inbound connections from the storage
 nodes of its peer storage cluster, for replication.
@@ -23352,8 +23308,6 @@ requirement.
 - Versioning, object lock (compliance mode), and server-side encryption are enabled on the buckets.
 - Write-only credentials are issued to the hub and sites, and a read-only restore credential and the bundle
   public key are stored offline.
-- For a backup method type, the plan declares its stores per site, and the storage nodes of every site reach the
-  site's store.
 - Every site reaches the hub API server over HTTPS (6443 or 443). No inbound connection to the sites is needed.
 - The storage clusters that replicate have network connectivity on the simplyblock storage ports.
 - A site that runs its own control plane is declared on the hub with its `simplyblock-control-plane` Secret, and the
@@ -23592,7 +23546,7 @@ disaster recovery:
 |---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `dr-viewer`   | Read access to all DR objects.                                                                                                                                                                                                                                  |
 | `dr-operator` | `dr-viewer`, plus writing protected applications, recovery actions, recovery plans, test bubbles, and test schedules, starting discovery runs, requesting and rejecting discovery bundles, and writing blueprints, blueprint exports, and environment mappings. |
-| `dr-admin`    | `dr-operator`, plus writing protection plans, DR paths, the DR configuration, restore actions, and SRM imports, the `override` verb on recovery actions, and the `approve` and `rollback` verbs on discovery bundles.                                           |
+| `dr-admin`    | `dr-operator`, plus writing protection plans, DR paths, the DR configuration, and SRM imports, the `override` verb on recovery actions, and the `approve` and `rollback` verbs on discovery bundles.                                                            |
 
 ```yaml title="Binding the DR roles to groups (dr-rolebindings.yaml)"
 apiVersion: rbac.authorization.k8s.io/v1
@@ -24074,8 +24028,8 @@ The configuration is layered. Each layer references the one above it:
    retention of finished runs, the agent settings (including the image allow list for hook Jobs), and feature gates.
    It is created by the hub chart (see [Installing the Hub](../install/hub.md)).
 2. **ProtectionPlan:** A cluster-scoped plan declares a set of sites, the protected StorageClasses, the replication
-   methods (sync, async, or snapshot-s3), and the S3 stores of the sites. See [Protection Plans](protection-plans.md)
-   and [Replication Types](replication-types.md).
+   methods (of the type `async`), and the S3 stores of the sites. See
+   [Protection Plans](protection-plans.md) and [Replication Types](replication-types.md).
 3. **DRPath:** A cluster-scoped path declares one direction between two sites of a plan and the actions allowed
    along it (Failover, Relocate, Test). Directions are declared, never inferred. See [DR Paths](paths.md).
 4. **ProtectedApplication:** A namespaced resource binds one application to a plan, with a source site, one target
@@ -24090,7 +24044,7 @@ The configuration is layered. Each layer references the one above it:
    renders reservations into. The site mapper translates the network attachments and guest addresses of virtual
    machines between the sites of a path. See [Site Profiles and Mappings](site-profiles.md).
 
-Operational resources, such as RecoveryAction, RecoveryPlan, TestBubble, TestSchedule, and RestoreAction, build on
+Operational resources, such as RecoveryAction, RecoveryPlan, TestBubble, and TestSchedule, build on
 this configuration and are described in [Operations](../operations/index.md) and [Testing](../testing/index.md).
 
 ## Resource Overview
@@ -24140,35 +24094,23 @@ and [Protected Applications](../../architecture/concepts/dr-applications.md).
   SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
 -->
 
-A protection plan declares one or more replication methods. Each method has a type that decides how the data of a
-protected application reaches the other site: asynchronous replication between two clusters, backups to S3, or a
-combination of replication and backups. The type
-determines the achievable recovery point, the failover behavior, and the storage prerequisites.
+A protection plan declares one or more replication methods. The type of a method decides how the data of a
+protected application reaches the other site, and simplyblock DR offers one type: `async`, asynchronous replication
+between two clusters. An unplanned failover loses at most the writes of one scheduling interval.
 
 Methods are declared in `spec.methods[]` of a [protection plan](protection-plans.md), and each protected application
 uses exactly one of them. Every protection an application has is carried by that one method.
 
-## Method Types
+## Method Settings
 
-| Type              | Replication                                          | Backups to S3 | Data loss on unplanned failover |
-|-------------------|------------------------------------------------------|---------------|---------------------------------|
-| `async`           | Asynchronous, between two clusters                   | No            | Up to the scheduling interval   |
-| `async-s3-backup` | Asynchronous, between two clusters                   | Yes           | Up to the scheduling interval   |
-| `s3-backup`       | Through S3: the peer promotes from the newest backup | Yes           | Up to the backup interval       |
+A method of the type `async` has the following settings:
 
-A combined type is one method with one replication class, not two methods. Each type has its own settings:
-
-- **`schedulingInterval`:** For `async` and `async-s3-backup`, the replication interval, for example, `5m`, `1h`, or
-  `1d`.
-- **`s3Backup.interval`, `s3Backup.retention`:** For the two backup types, the backup interval in the same notation
-  and the number of backups kept per volume. For `s3-backup`, the backup interval is also the scheduling interval.
-- **`replicationParameters`:** Up to 16 parameters passed verbatim to the CSI driver, for every type.
-
-The backup types need the plan's own site stores (`spec.s3Profiles`), because the storage writes the backups into them.
+- **`schedulingInterval`:** The replication interval, for example, `5m`, `1h`, or `1d`.
+- **`replicationParameters`:** Up to 16 parameters passed verbatim to the CSI driver.
 
 ## Asynchronous Replication
 
-Asynchronous replication (`async`, `async-s3-backup`) is regional DR between two independent site clusters, each with
+Asynchronous replication (`async`) is regional DR between two independent site clusters, each with
 its own simplyblock storage cluster. The two storage clusters are managed by one simplyblock control plane, or each
 by the control plane of its own site. The storage replicates volume snapshots to the other cluster at the scheduling
 interval.
@@ -24240,56 +24182,14 @@ its own cluster as local, adds one entry for every other cluster of the control 
 clusters the control plane no longer lists. A `ReplicationPair` toward a cluster on another site's control plane adds
 that cluster's entry, marked as a peer, and keeps it as long as the pair exists. The secret is not edited by hand.
 
-## Backups to S3
-
-The backup types (`s3-backup`, `async-s3-backup`) make the storage back up every primary volume
-into the S3 store of its site at the backup interval and keep `retention` backups per volume. They protect against
-the loss of the hub and every site at once, for example, by a ransomware attack, when only the object storage remains.
-
-- **Who backs up:** The storage cluster, as its own copy-on-write backups, keyed by the volume handle of the
-  PersistentVolume. dr-hub schedules nothing and takes nothing. Ramen keeps the volume handle through every failover
-  and relocation, so the key stays stable.
-- **Store:** The site's own DR metadata store from `spec.s3Profiles`. A plan with a shared `spec.s3Profile` cannot
-  use a backup type.
-- **Restore:** A volume handle the storage does not know is restored from the newest backup of that handle in any
-  store of the plan. For `s3-backup`, this is how a failover to the peer gets its data. It is also how a site rebuilt
-  from scratch gets its data back. See [Backup and Restore](../operations/backup-restore.md).
-- **Recovery point:** Bounded by the backup interval.
-
-```yaml title="Asynchronous replication with backups every hour, keeping 24"
-methods:
-  - name: async-5m-backup
-    type: async-s3-backup
-    schedulingInterval: 5m
-    s3Backup:
-      interval: 1h
-      retention: 24
-```
-
-```yaml title="Protection through S3 only"
-methods:
-  - name: vault-15m
-    type: s3-backup
-    s3Backup:
-      interval: 15m
-      retention: 96
-```
-
-!!! info "Coming soon"
-    The backups of the backup types are implemented by the simplyblock CSI driver on the `integrate_csi_addons`
-    branch of the Simplyblock Operator. On a released driver, the method is accepted, but no backup is written. Plans
-    written for the earlier API (`snapshot-s3`) are refused by the CRD and must be rewritten.
-
 ## Combining Methods
 
 The following rules apply when a plan declares several methods:
 
-- **No sync and async mix:** A plan cannot contain synchronous and asynchronous types at once. A sync plan holds
-  exactly one method.
 - **One pair and one method per application:** An application is protected toward one target with one method. The
   method decides everything the storage does for it.
-- **Changing the method:** Switching an application between methods or from async to sync is a new protection. The
-  application must be protected again under a new ProtectedApplication, or, between sync and async, a new plan.
+- **Changing the method:** Switching an application between methods is a new protection. The application must be
+  protected again under a new ProtectedApplication.
 
 ## Consistency Groups
 
@@ -24313,16 +24213,15 @@ application's owner meets before the PVCs are provisioned, and DR does not set o
 Consistency groups are disabled by default. With a control plane per site, they are enabled, because an application
 whose source site is lost is failed over by its groups.
 
-## Prerequisites per Type
+## Prerequisites
 
-| Prerequisite                                                             | `async`, `async-s3-backup` | `s3-backup` |
-|--------------------------------------------------------------------------|----------------------------|-------------|
-| Simplyblock CSI driver with csi-addons VolumeReplication                 | Yes                        | Yes         |
-| One simplyblock control plane for both storage clusters, or one per site | Yes                        | Yes         |
-| Consistency groups enabled, with a control plane per site                | Yes                        | No          |
-| Network path for storage replication between the sites                   | Yes                        | No          |
-| DR metadata bucket                                                       | Yes                        | Yes         |
-| Per-site S3 stores in the plan (`spec.s3Profiles`)                       | For `async-s3-backup`      | Yes         |
+An `async` method has the following prerequisites:
+
+- **CSI driver:** The simplyblock CSI driver with csi-addons VolumeReplication.
+- **Control plane:** One simplyblock control plane for both storage clusters, or one per site.
+- **Consistency groups:** Enabled, with a control plane per site.
+- **Network:** A network path for storage replication between the sites.
+- **S3:** A DR metadata bucket.
 
 The hardware, network, and S3 requirements are described in
 [Disaster Recovery Requirements](../install/requirements.md).
@@ -24347,36 +24246,32 @@ The concepts behind plans are explained in [Protection Plans and Paths](../../ar
 
 ## Specification
 
-| Field                                             | Required         | Description                                                                                                                                                              |
-|---------------------------------------------------|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `metadata.name`                                   | Yes              | Plan name, at most 40 characters.                                                                                                                                        |
-| `spec.sites[]`                                    | Yes              | 2 to 16 sites.                                                                                                                                                           |
-| `spec.sites[].name`                               | Yes              | Site name within the plan (DNS label, at most 40 characters). DR paths and applications refer to it.                                                                     |
-| `spec.sites[].cluster`                            | Yes              | Name of the OCM ManagedCluster, equal to `clusterName` of the spoke chart.                                                                                               |
-| `spec.sites[].zone`                               | No               | Topology zone the site stands for (node label `topology.kubernetes.io/zone`), a descriptive attribute of the site.                                                       |
-| `spec.sites[].region`                             | No               | Region of the site.                                                                                                                                                      |
-| `spec.sites[].veleroNamespace`                    | No               | Velero namespace on this site, overriding `spec.veleroNamespace`.                                                                                                        |
-| `spec.storageProfile.storageClassSelector`        | Yes              | Label selector for the protected StorageClasses on every site.                                                                                                           |
-| `spec.storageProfile.volumeSnapshotClassSelector` | No               | Label selector for the paired VolumeSnapshotClasses. Defaults to the StorageClass selector.                                                                              |
-| `spec.storageProfile.consistencyGroups`           | No               | `Enabled` replicates the volumes of an application together with one consistency point (VolumeGroupReplication). `Disabled` (default) replicates each volume by itself.  |
-| `spec.storageProfile.groupStorageClassSelector`   | No               | With consistency groups enabled, the StorageClasses whose PVCs form groups. Unset means every selected class.                                                            |
-| `spec.storageProfile.provision`                   | No               | Has dr-hub create the replicated StorageClass on every site of the plan (`name`, `pool`, `fsType`). See [Provisioning the StorageClass](#provisioning-the-storageclass). |
-| `spec.methods[]`                                  | Yes              | 1 to 8 replication methods.                                                                                                                                              |
-| `spec.methods[].name`                             | Yes              | Method name, at most 20 characters. Applications refer to it.                                                                                                            |
-| `spec.methods[].type`                             | Yes              | `async`, `s3-backup`, or `async-s3-backup`. See [Replication Types](replication-types.md).                                                                               |
-| `spec.methods[].schedulingInterval`               | For async types  | Replication interval of `async` and `async-s3-backup`, for example, `5m`, `1h`, or `1d`.                                                                                 |
-| `spec.methods[].s3Backup.interval`                | For backup types | Backup interval of `s3-backup` and `async-s3-backup`, in the same notation.                                                                                              |
-| `spec.methods[].s3Backup.retention`               | For backup types | Number of backups kept per volume (at least 1).                                                                                                                          |
-| `spec.methods[].replicationParameters`            | No               | Up to 16 parameters passed verbatim to the CSI driver.                                                                                                                   |
-| `spec.s3Profile.name`                             | One of           | Name of an existing S3 profile, shared by all sites.                                                                                                                     |
-| `spec.s3Profiles[]`                               | One of           | One S3 store per site.                                                                                                                                                   |
-| `spec.veleroNamespace`                            | No               | Velero namespace on the sites.                                                                                                                                           |
-| `spec.autoRestart.enabled`, `.stableFor`          | No               | Restarts the plan's applications in place after their storage cluster recovers from a suspension. See [Restart After a Storage Recovery](../operations/restart.md).      |
+| Field                                             | Required    | Description                                                                                                                                                              |
+|---------------------------------------------------|-------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `metadata.name`                                   | Yes         | Plan name, at most 40 characters.                                                                                                                                        |
+| `spec.sites[]`                                    | Yes         | 2 to 16 sites.                                                                                                                                                           |
+| `spec.sites[].name`                               | Yes         | Site name within the plan (DNS label, at most 40 characters). DR paths and applications refer to it.                                                                     |
+| `spec.sites[].cluster`                            | Yes         | Name of the OCM ManagedCluster, equal to `clusterName` of the spoke chart.                                                                                               |
+| `spec.sites[].zone`                               | No          | Topology zone the site stands for (node label `topology.kubernetes.io/zone`), a descriptive attribute of the site.                                                       |
+| `spec.sites[].region`                             | No          | Region of the site.                                                                                                                                                      |
+| `spec.sites[].veleroNamespace`                    | No          | Velero namespace on this site, overriding `spec.veleroNamespace`.                                                                                                        |
+| `spec.storageProfile.storageClassSelector`        | Yes         | Label selector for the protected StorageClasses on every site.                                                                                                           |
+| `spec.storageProfile.volumeSnapshotClassSelector` | No          | Label selector for the paired VolumeSnapshotClasses. Defaults to the StorageClass selector.                                                                              |
+| `spec.storageProfile.consistencyGroups`           | No          | `Enabled` replicates the volumes of an application together with one consistency point (VolumeGroupReplication). `Disabled` (default) replicates each volume by itself.  |
+| `spec.storageProfile.groupStorageClassSelector`   | No          | With consistency groups enabled, the StorageClasses whose PVCs form groups. Unset means every selected class.                                                            |
+| `spec.storageProfile.provision`                   | No          | Has dr-hub create the replicated StorageClass on every site of the plan (`name`, `pool`, `fsType`). See [Provisioning the StorageClass](#provisioning-the-storageclass). |
+| `spec.methods[]`                                  | Yes         | 1 to 8 replication methods.                                                                                                                                              |
+| `spec.methods[].name`                             | Yes         | Method name, at most 20 characters. Applications refer to it.                                                                                                            |
+| `spec.methods[].type`                             | Yes         | `async`. See [Replication Types](replication-types.md).                                                                                                                  |
+| `spec.methods[].schedulingInterval`               | For `async` | Replication interval, for example, `5m`, `1h`, or `1d`.                                                                                                                  |
+| `spec.methods[].replicationParameters`            | No          | Up to 16 parameters passed verbatim to the CSI driver.                                                                                                                   |
+| `spec.s3Profile.name`                             | One of      | Name of an existing S3 profile, shared by all sites.                                                                                                                     |
+| `spec.s3Profiles[]`                               | One of      | One S3 store per site.                                                                                                                                                   |
+| `spec.veleroNamespace`                            | No          | Velero namespace on the sites.                                                                                                                                           |
+| `spec.autoRestart.enabled`, `.stableFor`          | No          | Restarts the plan's applications in place after their storage cluster recovers from a suspension. See [Restart After a Storage Recovery](../operations/restart.md).      |
 
-The API server rejects a plan that mixes synchronous and asynchronous methods, puts the sites of a sync plan on
-different clusters or leaves their zone empty, lists the same combination of cluster and zone twice, or has
-`s3Profiles` that do not cover exactly the sites of the plan. A plan written for the earlier `snapshot-s3` method
-type is refused.
+The API server rejects a plan that lists the same combination of cluster and zone twice or has `s3Profiles` that do
+not cover exactly the sites of the plan.
 
 ## Selecting the StorageClasses
 
@@ -24439,8 +24334,7 @@ installation, and the simplyblock backup buckets with the storage clusters (see
 
 - **`s3Profiles`:** One store per site, with bucket, endpoint, region, and a credential Secret in the Ramen
   namespace (created by the hub chart, see [Installing the Hub](../install/hub.md)). Plans that name the same store
-  share it. This is the default for hubs installed with the hub chart, and the only option for the backup method
-  types, whose backups the storage writes into the site's store.
+  share it. This is the default for hubs installed with the hub chart.
 - **`s3Profile`:** The name of an S3 profile that already exists on the hub, shared by all sites. This is required on
   a hub where the S3 profiles are configured by other means, for example, an ACM or ODF hub with
   `bootstrap.enabled=false`.
@@ -24561,48 +24455,6 @@ spec:
 ```
 
 Because the plan has more than one method, every application must set `spec.method`.
-
-### Asynchronous Replication With Backups to S3
-
-A combined method is one method. The storage replicates every five minutes and backs every primary volume up to the
-site's store every hour, keeping 24 backups:
-
-```yaml title="Asynchronous plan with backups (plan-fra-backup.yaml)"
-apiVersion: dr.simplyblock.io/v1alpha1
-kind: ProtectionPlan
-metadata:
-  name: fra-backup
-spec:
-  sites:
-    - name: fra-a
-      cluster: ocp-fra-a
-    - name: fra-b
-      cluster: ocp-fra-b
-  storageProfile:
-    storageClassSelector:
-      matchLabels:
-        simplyblock.io/replicated: "true"
-  methods:
-    - name: async-5m-backup
-      type: async-s3-backup
-      schedulingInterval: 5m
-      s3Backup:
-        interval: 1h
-        retention: 24
-  s3Profiles:
-    - site: fra-a
-      bucket: dr-metadata-fra-a
-      endpoint: https://s3.eu-central-1.amazonaws.com
-      region: eu-central-1
-      secretRef: ramen-s3-secret
-    - site: fra-b
-      bucket: dr-metadata-fra-b
-      endpoint: https://s3.eu-central-1.amazonaws.com
-      region: eu-central-1
-      secretRef: ramen-s3-secret
-  autoRestart:
-    enabled: true
-```
 
 ### Passing Parameters to the CSI Driver
 
@@ -25798,15 +25650,15 @@ RBAC alone cannot express, such as who may override a readiness verdict.
 |---------------|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
 | `dr-viewer`   | All DR objects | None                                                                                                                                                                     | None                                                                 |
 | `dr-operator` | As `dr-viewer` | ProtectedApplication, RecoveryAction, RecoveryPlan, TestBubble, TestSchedule, DiscoveryRun, BlueprintExport, DRBlueprint, EnvironmentMapping, and requests on DRProposal | None                                                                 |
-| `dr-admin`    | As `dr-viewer` | As `dr-operator`, plus ProtectionPlan, DRPath, DRConfig, RestoreAction, SiteProfile, DHCPServer, LabelRequest, and SRMImport                                             | `override` on RecoveryAction, `approve` and `rollback` on DRProposal |
+| `dr-admin`    | As `dr-viewer` | As `dr-operator`, plus ProtectionPlan, DRPath, DRConfig, SiteProfile, DHCPServer, LabelRequest, and SRMImport                                                            | `override` on RecoveryAction, `approve` and `rollback` on DRProposal |
 
 The division follows the responsibilities in a typical organization:
 
 - **Viewers:** Application owners and auditors see the readiness, actions, and reports of all applications.
 - **Operators:** Platform operators protect applications, run planned failovers, unplanned failovers, and tests. They
   cannot change sites, paths, or the DR configuration, and they cannot move an application that is `NotReady`.
-- **Administrators:** DR administrators define the topology (plans and paths), change the DR configuration, restore
-  applications from backups, and decide on overrides. Without a GitOps repository, they also approve and roll back
+- **Administrators:** DR administrators define the topology (plans and paths), change the DR configuration, and
+  decide on overrides. Without a GitOps repository, they also approve and roll back
   discovery bundles (see [Discovery and Proposals](../discovery/index.md#approval)).
 
 The chart binds none of the roles. They are bound to users or groups with ClusterRoleBindings for access to all
@@ -25827,11 +25679,11 @@ the kind of binding and on where the DR resources live.
 | ProtectionPlan, DRPath, DRConfig                                                          | Cluster    | None                                                                                 |
 | ProtectedApplication of a managed (GitOps) application                                    | Namespaced | The application's own namespace, next to its Placement                               |
 | ProtectedApplication of a discovered application                                          | Namespaced | The Ramen ops namespace (`ramen-ops` by default, `DRConfig.spec.ramen.opsNamespace`) |
-| RecoveryAction, RecoveryPlan, TestBubble, TestSchedule, and RestoreAction                 | Namespaced | The namespace of the applications they act on                                        |
+| RecoveryAction, RecoveryPlan, TestBubble, and TestSchedule                                | Namespaced | The namespace of the applications they act on                                        |
 | DiscoveryGraph                                                                            | Cluster    | None                                                                                 |
 | DRProposal, DiscoveryRun, DRBlueprint, BlueprintExport, EnvironmentMapping, and SRMImport | Namespaced | The Ramen ops namespace, next to the discovered applications they propose            |
 
-A RecoveryAction, TestBubble, or RestoreAction references its application by name, and only within its own namespace.
+A RecoveryAction or TestBubble references its application by name, and only within its own namespace.
 A RecoveryPlan groups applications of one namespace. The namespace is therefore the boundary of every DR action.
 
 ### Cluster-Wide and Per-Namespace Bindings
@@ -27315,9 +27167,9 @@ without a restart is described in [Relocate (Online)](relocate-online.md).
 ## RecoveryAction Lifecycle
 
 A recovery action passes through the following phases in order. It resumes at the phase it stopped in after a
-restart of dr-hub. The time budget of a step (hooks, the Ramen move, health probes, guest checks, restart, and zone
-moves) counts from the later of the step's start and dr-hub's start, so a restart of dr-hub gives a running step its
-full budget again.
+restart of dr-hub. The time budget of a step (hooks, the Ramen move, health probes, guest checks, and restart) counts
+from the later of the step's start and dr-hub's start, so a restart of dr-hub gives a running step its full budget
+again.
 
 | Phase             | What happens                                                                                                                                                                                                        |
 |-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -27370,7 +27222,6 @@ configured, dr-hub stores the report as JSON and PDF in S3 and records the key i
 - [Relocate (Online)](relocate-online.md)
 - [Restart After a Storage Recovery](restart.md)
 - [Recovery Plans](recovery-plans.md)
-- [Backup and Restore](backup-restore.md)
 - [Hub Recovery](hub-recovery.md)
 - [Hub per Site](hub-per-site.md)
 
@@ -27477,7 +27328,6 @@ All simplyblock DR resources can be listed with `kubectl` on the hub. Short name
 | RecoveryAction       | `ract`     | Kind, Path, Application, Plan, Phase, RTO (wide) |
 | TestBubble           | `tbub`     | Path, Application, Plan, Phase, Outcome          |
 | TestSchedule         | `tsched`   | Schedule, Path, Suspend, Last                    |
-| RestoreAction        | `rsa`      | Application, Phase, Cluster, Backup              |
 
 Common commands:
 
@@ -27505,7 +27355,7 @@ kubectl get tbub -A
 
 - **ReadinessChanged:** Emitted on the ProtectedApplication whenever a verdict changes. It is a Warning event naming
   the first blocking check when the verdict becomes NotReady.
-- **Phase transitions:** RecoveryActions, TestBubbles, and RestoreActions emit an event for every phase change, with
+- **Phase transitions:** RecoveryActions and TestBubbles emit an event for every phase change, with
   the reason set to the new phase.
 - **CleanupFailed:** Emitted on the ProtectedApplication when removing the workload from the cluster it left fails.
 
@@ -28114,128 +27964,6 @@ with `planRef`.
 
 ---
 
-<!-- source: https://docs.simplyblock.io/latest/disaster-recovery/operations/backup-restore/ -->
-
-# Backup and Restore
-
-<!--
-  SPDX-FileCopyrightText: 2026 simplyblock GmbH
-  SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
--->
-
-Replication protects against the loss of one site: the peer site holds the data and takes over. It does not protect
-against the loss of the hub and every site at once, or against a ransomware attack that reaches all clusters. For
-these cases, a protection plan uses one of the backup method types (`s3-backup` or `async-s3-backup`): the storage
-backs every primary volume up to S3. After a total loss, the DR configuration is
-restored from the state bundle, and each application is restored onto its rebuilt source site with a `RestoreAction`.
-
-The volume backups are the storage cluster's own backups, described in
-[Backup and Recovery](../../kubernetes/operations/data-protection/backup-recovery.md). DR configures their interval
-and retention through the replication method and reads nothing but the volume handle.
-
-## Backups
-
-A backup type is a replication method of the plan (see [Replication Types](../configuration/replication-types.md)).
-Every application that uses the method is backed up:
-
-```yaml title="Protection plan with asynchronous replication and backups"
-apiVersion: dr.simplyblock.io/v1alpha1
-kind: ProtectionPlan
-metadata:
-  name: fra
-spec:
-  # sites, storageProfile, and s3Profiles omitted
-  methods:
-    - name: async-5m-backup
-      type: async-s3-backup
-      schedulingInterval: 5m
-      s3Backup:
-        interval: 1h
-        retention: 24
-```
-
-- **Interval and retention:** `s3Backup.interval` is the backup interval in Ramen's notation (`15m`, `1h`, `1d`).
-  `s3Backup.retention` is the number of backups kept per volume.
-- **Store:** The DR metadata store of the site the volume is primary on (`spec.s3Profiles`). A backup can be restored
-  from any store of the plan.
-- **Key:** Backups are keyed by the volume handle of the PersistentVolume, which stays the same through every
-  failover and relocation.
-- **Objects:** The Kubernetes objects of the application are the captures Ramen keeps in the DR metadata bucket. No
-  second capture is taken for a backup.
-
-The replication class of the method carries the interval, retention, and stores to the CSI driver.
-
-!!! info "Coming soon"
-    The backups of the backup types are written by the simplyblock CSI driver on the `integrate_csi_addons` branch of
-    the Simplyblock Operator. On a released driver, the method is accepted, but no backup is written.
-
-## Restoring After a Total Loss
-
-When the hub and all sites are lost, only the S3 buckets remain: the archive bucket with the DR state, and the DR
-metadata buckets with the application captures and the volume backups. Recovery follows these steps:
-
-1. **Rebuild the clusters:** Build a new hub cluster and new site clusters with simplyblock storage. Install the hub
-   as described in [Install the Hub](../install/hub.md).
-2. **Restore the DR configuration:** Restore the state bundle with the `-fresh-sites` flag. See
-   [Hub Recovery](hub-recovery.md) for the full procedure.
-
-    ```bash title="Restoring the DR configuration for rebuilt sites"
-    dr-restore restore -fresh-sites \
-      -s3-endpoint s3.eu-central-1.amazonaws.com -bucket dr-archive -region eu-central-1 -prefix dr/ \
-      -public-key bundle-signing.pub
-    ```
-
-    With `-fresh-sites`, DRPCs and Placements are left out, and every ProtectedApplication is annotated
-    `dr.simplyblock.io/awaiting-restore=true`. While annotated, the application is not protected, so it is not
-    deployed empty on the rebuilt site.
-
-3. **Rejoin the sites:** Join the rebuilt site clusters under their old names. See [Join Sites](../install/sites.md).
-4. **Restore each application:** A user with the `dr-admin` role creates one RestoreAction per application.
-
-```yaml title="RestoreAction"
-apiVersion: dr.simplyblock.io/v1alpha1
-kind: RestoreAction
-metadata:
-  generateName: orders-restore-
-  namespace: ramen-ops
-spec:
-  applicationRef:
-    name: orders
-  timeout: 30m
-```
-
-### RestoreAction Phases
-
-| Phase          | What happens                                                                                                                                                                                                                                                     |
-|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Pending`      | Checks that the application is awaiting restore and that its method is a backup type.                                                                                                                                                                            |
-| `Restoring`    | dr-hub reads the lost protection record from the DR metadata store, which names the capture to recover from. dr-agent on the source site creates the namespaces and restores the application's objects from that capture in the order of the generated Recipe.   |
-| `Reprotecting` | The annotation is removed, and the application is protected again. Ramen restores the PVs and PVCs from its store, and the storage restores every volume whose handle it does not know from its newest backup. The phase ends when the application is protected. |
-| `Verifying`    | dr-agent waits for the application's pods to be ready and reports what each volume was restored from.                                                                                                                                                            |
-| `Completed`    | The application runs on its source site and is protected again.                                                                                                                                                                                                  |
-| `Failed`       | A step failed. See `status.steps` and `status.message`.                                                                                                                                                                                                          |
-
-```bash title="Listing restore actions"
-kubectl -n ramen-ops get rsa
-```
-
-`status.capture` names the capture the objects came from, `status.volumes[]` the restore point of every volume, and
-`status.dataLoss` the time between the oldest restore point and the start of the restore, an upper bound of the data
-lost.
-
-## Restrictions
-
-- **Source site only:** An application is restored onto its source site. Restoring onto another site is not
-  supported.
-- **Whole applications:** An application is restored as a whole. Partial restores are not supported.
-- **No failback:** A RestoreAction is not a failover. An application that is still protected is refused. Use a
-  [failover](unplanned-failover.md) or [relocation](relocate-restart.md) instead.
-- **Managed applications:** A managed application has no capture. GitOps deploys it again once it is protected.
-- **Shared S3 profile:** A plan that references an existing Ramen S3 profile (`spec.s3Profile`) cannot use a backup
-  type, because dr-hub does not know its store.
-
----
-
 <!-- source: https://docs.simplyblock.io/latest/disaster-recovery/operations/hub-recovery/ -->
 
 # Hub Recovery
@@ -28327,7 +28055,6 @@ A restore can be rerun after a partial failure: objects that already exist are l
 | `-kubeconfig`                                                | The kubeconfig of the new hub.                                                                                                                             |
 | `-dry-run`                                                   | Lists what would be restored and writes nothing.                                                                                                           |
 | `-hold`                                                      | Leaves dr-hub in recovery mode at the end.                                                                                                                 |
-| `-fresh-sites`                                               | The sites were rebuilt too. See [Backup and Restore](backup-restore.md#restoring-after-a-total-loss).                                                      |
 
 ## Recovery Mode
 
@@ -28618,7 +28345,6 @@ actions and tests, and the resolution inbox of the site mapper.
 | Application, Site mapping    | The findings, guest reservations, and renderings of an application (read-only).                                                                                                                                                                                                                                                                   | `ProtectedApplication` status                  |
 | Relocate, Failover, Test     | A recovery action or test along a path, with the override reason when the path is `NotReady` (`dr-admin` only). The action's phase strip, journal, and report follow in place.                                                                                                                                                                    | `RecoveryAction`, `TestBubble`                 |
 | Recovery plans, Schedules    | Ordered plans of several applications, cron schedules of tests.                                                                                                                                                                                                                                                                                   | `RecoveryPlan`, `TestSchedule`                 |
-| Restore                      | A restore of an application awaiting restore after a total loss.                                                                                                                                                                                                                                                                                  | `RestoreAction`                                |
 | Discovery, Proposals         | The site graphs with flow collector state, the candidates, the bundles with their evidence, diff, questions (read-only), and dry run, runs of the rule engine, the request of a pull request, the rejection of a bundle, and the approval and rollback of bundles without a GitOps repository. See [Discovery and Proposals](discovery/index.md). | `DiscoveryGraph`, `DRProposal`, `DiscoveryRun` |
 | Clusters, Logical volumes    | Full mode only: the storage side, for example, the landing copies and replicated snapshots on the target cluster, and the clone under the PVC's name after a fail-over.                                                                                                                                                                           | Storage resources                              |
 | Site storage                 | Full mode only: the storage deployment of a managed site, with the discovery's node selection, the sizing of the draft (*Size the draft*), and the one-way approval.                                                                                                                                                                              | `StorageSiteDeployment`                        |
@@ -28742,10 +28468,10 @@ leads an agent to call `search_docs` with the terms of the request, read the mat
 
 <div class="sb-videos" data-sb-videos>
 <div class="sb-videos__filters" role="group" aria-label="Filter videos by category">
-<button type="button" class="sb-videos__filter" data-sb-filter="all" aria-pressed="true">All<span class="sb-videos__count">28</span></button>
+<button type="button" class="sb-videos__filter" data-sb-filter="all" aria-pressed="true">All<span class="sb-videos__count">27</span></button>
 <button type="button" class="sb-videos__filter" data-sb-filter="core" aria-pressed="false">Core Storage<span class="sb-videos__count">11</span></button>
 <button type="button" class="sb-videos__filter" data-sb-filter="file-object" aria-pressed="false">File and Object Storage<span class="sb-videos__count">1</span></button>
-<button type="button" class="sb-videos__filter" data-sb-filter="dr" aria-pressed="false">Disaster Recovery<span class="sb-videos__count">8</span></button>
+<button type="button" class="sb-videos__filter" data-sb-filter="dr" aria-pressed="false">Disaster Recovery<span class="sb-videos__count">7</span></button>
 <button type="button" class="sb-videos__filter" data-sb-filter="edge" aria-pressed="false">Edge<span class="sb-videos__count">7</span></button>
 <button type="button" class="sb-videos__filter" data-sb-filter="unified-datastore" aria-pressed="false">Unified DataStore<span class="sb-videos__count">1</span></button>
 </div>
@@ -28764,7 +28490,6 @@ leads an agent to call `search_docs` with the terms of the request, read the mat
 <li class="sb-video" id="video-file-object-01" data-sb-video="file-object-01" data-sb-category="file-object"><a class="sb-video__link" href="https://drive.google.com/file/d/1WprwsqIl-wdGF0FcU0IxKtTs_H6xz-vE/view" data-sb-kind="drive" data-sb-embed="https://drive.google.com/file/d/1WprwsqIl-wdGF0FcU0IxKtTs_H6xz-vE/preview" data-sb-title="pNFS high-performance file storage"><span class="sb-video__art"><span class="sb-video__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 15V5a2 2 0 0 1 2-2h6l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6v2h1a1 1 0 0 1 1 1h7v2h-7a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1H2v-2h7a1 1 0 0 1 1-1h1v-2H5a2 2 0 0 1-2-2"/></svg></span><span class="sb-video__meta"><span class="sb-video__category">File and Object Storage</span><span class="sb-video__number">01</span></span><span class="sb-video__title">pNFS high-performance file storage</span><span class="sb-video__play" aria-hidden="true"></span></span></a></li>
 <li class="sb-video" id="video-dr-01" data-sb-video="dr-01" data-sb-category="dr"><a class="sb-video__link" href="https://drive.google.com/file/d/1BLoYHm8VDepi3mrpuywVpF89QVpsprTI/view" data-sb-kind="drive" data-sb-embed="https://drive.google.com/file/d/1BLoYHm8VDepi3mrpuywVpF89QVpsprTI/preview" data-sb-title="Policy-based backup"><span class="sb-video__art"><span class="sb-video__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 12a6.4 6.4 0 0 1 2.87.67A12 12 0 0 0 21 11V5l-9-4-9 4v6c0 5.55 3.84 10.74 9 12 .35-.09.7-.2 1-.32a6.42 6.42 0 0 1-1.5-4.18A6.5 6.5 0 0 1 18 12m0 2.5V13l-2.25 2.25L18 17.5V16a2.5 2.5 0 0 1 2.24 3.62l1.09 1.09A4 4 0 0 0 18 14.5m0 6.5a2.5 2.5 0 0 1-2.24-3.62l-1.09-1.09A4 4 0 0 0 18 22.5V24l2.25-2.25L18 19.5Z"/></svg></span><span class="sb-video__meta"><span class="sb-video__category">Disaster Recovery</span><span class="sb-video__number">01</span></span><span class="sb-video__title">Policy-based backup</span><span class="sb-video__play" aria-hidden="true"></span></span></a></li>
 <li class="sb-video" id="video-dr-02" data-sb-video="dr-02" data-sb-category="dr"><a class="sb-video__link" href="https://drive.google.com/file/d/1zjA44-21XdhHwiPJ2IygmOgJv9xJPi9S/view" data-sb-kind="drive" data-sb-embed="https://drive.google.com/file/d/1zjA44-21XdhHwiPJ2IygmOgJv9xJPi9S/preview" data-sb-title="Async replication"><span class="sb-video__art"><span class="sb-video__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 12a6.4 6.4 0 0 1 2.87.67A12 12 0 0 0 21 11V5l-9-4-9 4v6c0 5.55 3.84 10.74 9 12 .35-.09.7-.2 1-.32a6.42 6.42 0 0 1-1.5-4.18A6.5 6.5 0 0 1 18 12m0 2.5V13l-2.25 2.25L18 17.5V16a2.5 2.5 0 0 1 2.24 3.62l1.09 1.09A4 4 0 0 0 18 14.5m0 6.5a2.5 2.5 0 0 1-2.24-3.62l-1.09-1.09A4 4 0 0 0 18 22.5V24l2.25-2.25L18 19.5Z"/></svg></span><span class="sb-video__meta"><span class="sb-video__category">Disaster Recovery</span><span class="sb-video__number">02</span></span><span class="sb-video__title">Async replication</span><span class="sb-video__play" aria-hidden="true"></span></span></a></li>
-<li class="sb-video" id="video-dr-03" data-sb-video="dr-03" data-sb-category="dr"><a class="sb-video__link" href="https://drive.google.com/file/d/15vhaH0oK2bcwMaij9e7UXwWMbxeDfmcP/view" data-sb-kind="drive" data-sb-embed="https://drive.google.com/file/d/15vhaH0oK2bcwMaij9e7UXwWMbxeDfmcP/preview" data-sb-title="Sync replication (preview)"><span class="sb-video__art"><span class="sb-video__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 12a6.4 6.4 0 0 1 2.87.67A12 12 0 0 0 21 11V5l-9-4-9 4v6c0 5.55 3.84 10.74 9 12 .35-.09.7-.2 1-.32a6.42 6.42 0 0 1-1.5-4.18A6.5 6.5 0 0 1 18 12m0 2.5V13l-2.25 2.25L18 17.5V16a2.5 2.5 0 0 1 2.24 3.62l1.09 1.09A4 4 0 0 0 18 14.5m0 6.5a2.5 2.5 0 0 1-2.24-3.62l-1.09-1.09A4 4 0 0 0 18 22.5V24l2.25-2.25L18 19.5Z"/></svg></span><span class="sb-video__meta"><span class="sb-video__category">Disaster Recovery</span><span class="sb-video__number">03</span></span><span class="sb-video__title">Sync replication (preview)</span><span class="sb-video__play" aria-hidden="true"></span></span></a></li>
 <li class="sb-video" id="video-dr-04" data-sb-video="dr-04" data-sb-category="dr"><a class="sb-video__link" href="https://drive.google.com/file/d/1w-7GovesrytYhar_jX_u5KWHud5h1w4T/view" data-sb-kind="drive" data-sb-embed="https://drive.google.com/file/d/1w-7GovesrytYhar_jX_u5KWHud5h1w4T/preview" data-sb-title="Architecture and topologies"><span class="sb-video__art"><span class="sb-video__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 12a6.4 6.4 0 0 1 2.87.67A12 12 0 0 0 21 11V5l-9-4-9 4v6c0 5.55 3.84 10.74 9 12 .35-.09.7-.2 1-.32a6.42 6.42 0 0 1-1.5-4.18A6.5 6.5 0 0 1 18 12m0 2.5V13l-2.25 2.25L18 17.5V16a2.5 2.5 0 0 1 2.24 3.62l1.09 1.09A4 4 0 0 0 18 14.5m0 6.5a2.5 2.5 0 0 1-2.24-3.62l-1.09-1.09A4 4 0 0 0 18 22.5V24l2.25-2.25L18 19.5Z"/></svg></span><span class="sb-video__meta"><span class="sb-video__category">Disaster Recovery</span><span class="sb-video__number">04</span></span><span class="sb-video__title">Architecture and topologies</span><span class="sb-video__play" aria-hidden="true"></span></span></a></li>
 <li class="sb-video" id="video-dr-05" data-sb-video="dr-05" data-sb-category="dr"><a class="sb-video__link" href="https://drive.google.com/file/d/1zwMGgprGOSAvMAF_B4k4fdtvri8iBx5F/view" data-sb-kind="drive" data-sb-embed="https://drive.google.com/file/d/1zwMGgprGOSAvMAF_B4k4fdtvri8iBx5F/preview" data-sb-title="Protecting applications"><span class="sb-video__art"><span class="sb-video__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 12a6.4 6.4 0 0 1 2.87.67A12 12 0 0 0 21 11V5l-9-4-9 4v6c0 5.55 3.84 10.74 9 12 .35-.09.7-.2 1-.32a6.42 6.42 0 0 1-1.5-4.18A6.5 6.5 0 0 1 18 12m0 2.5V13l-2.25 2.25L18 17.5V16a2.5 2.5 0 0 1 2.24 3.62l1.09 1.09A4 4 0 0 0 18 14.5m0 6.5a2.5 2.5 0 0 1-2.24-3.62l-1.09-1.09A4 4 0 0 0 18 22.5V24l2.25-2.25L18 19.5Z"/></svg></span><span class="sb-video__meta"><span class="sb-video__category">Disaster Recovery</span><span class="sb-video__number">05</span></span><span class="sb-video__title">Protecting applications</span><span class="sb-video__play" aria-hidden="true"></span></span></a></li>
 <li class="sb-video" id="video-dr-06" data-sb-video="dr-06" data-sb-category="dr"><a class="sb-video__link" href="https://drive.google.com/file/d/1z_VxEBFOV7Q6sXS7lQeO3ZFdv_uHt71i/view" data-sb-kind="drive" data-sb-embed="https://drive.google.com/file/d/1z_VxEBFOV7Q6sXS7lQeO3ZFdv_uHt71i/preview" data-sb-title="Rule-based discovery"><span class="sb-video__art"><span class="sb-video__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 12a6.4 6.4 0 0 1 2.87.67A12 12 0 0 0 21 11V5l-9-4-9 4v6c0 5.55 3.84 10.74 9 12 .35-.09.7-.2 1-.32a6.42 6.42 0 0 1-1.5-4.18A6.5 6.5 0 0 1 18 12m0 2.5V13l-2.25 2.25L18 17.5V16a2.5 2.5 0 0 1 2.24 3.62l1.09 1.09A4 4 0 0 0 18 14.5m0 6.5a2.5 2.5 0 0 1-2.24-3.62l-1.09-1.09A4 4 0 0 0 18 22.5V24l2.25-2.25L18 19.5Z"/></svg></span><span class="sb-video__meta"><span class="sb-video__category">Disaster Recovery</span><span class="sb-video__number">06</span></span><span class="sb-video__title">Rule-based discovery</span><span class="sb-video__play" aria-hidden="true"></span></span></a></li>
@@ -29171,7 +28896,7 @@ The names of `StorageCluster`, `StorageNode`, and `StoragePool` resources, and e
 The API group also serves the following `v1alpha2` kinds, which are described on the pages of their features:
 `NFSExport` (`nfsexp`), `ObjectStore` (`s3store`), `S3Bucket` (`s3bkt`), `StorageGroupBackup` (`sgb`),
 `StorageFenceRemediation` (`sfr`), `StorageFenceRemediationTemplate` (`sfrt`), `StorageSiteDeployment` (`sbsd`),
-`StretchedCluster` (`sbstr`), `TestFailover` (`tfo`), and `VolumeGroupReplicationOps` (`vgrops`).
+`TestFailover` (`tfo`), and `VolumeGroupReplicationOps` (`vgrops`).
 
 ## Common Ops Shape
 
@@ -43577,7 +43302,8 @@ EKS node image is built without native NVMe multipathing, and Kubernetes nodes t
 use another image, see [EKS](../kubernetes/installation/eks.md#node-images).</span>
 
 Mounting [pNFS volumes](../kubernetes/usage/pnfs.md) requires additional kernel features that not every supported
-initiator kernel provides. Red Hat-based distributions are validated, while Debian and Ubuntu are not validated yet.
+initiator kernel provides. Red Hat Enterprise Linux 9.6 and later, Debian 13, and Ubuntu 24.04 and later provide them,
+while Red Hat Enterprise Linux 9.5, Debian 12, and Ubuntu 22.04 do not.
 See [Kernel Requirements for pNFS Clients](supported-linux-kernels.md#kernel-requirements-for-pnfs-clients).
 
 ---
@@ -43620,9 +43346,17 @@ This depends on the kernel build, not on its version number. A node without it s
 all of their data through the metadata server. How to check a node is described in
 [Verifying the Direct Data Path](../kubernetes/usage/pnfs.md#verifying-the-direct-data-path).
 
-| OS                       | Linux Kernel | pNFS Client Support |
-|--------------------------|--------------|---------------------|
-| Red Hat Enterprise Linux | 5.14.0-687   | Yes (RHEL 9.8)      |
+| OS                           | Linux Kernel          | pNFS Client Support |
+|------------------------------|-----------------------|---------------------|
+| Linux                        | 6.11 and later        | Yes                 |
+| Red Hat Enterprise Linux 9.8 | 5.14.0-687.13.1.el9_8 | Yes                 |
+| Red Hat Enterprise Linux 9.7 | 5.14.0-611.13.1.el9_7 | Yes                 |
+| Red Hat Enterprise Linux 9.6 | 5.14.0-570.21.1.el9_6 | Yes                 |
+| Red Hat Enterprise Linux 9.5 | 5.14.0-503.22.1.el9_5 | No                  |
+| Debian 13                    | 6.12.117+deb13-cloud  | Yes                 |
+| Debian 12                    | 6.1.0-56-cloud        | No                  |
+| Ubuntu 26.04 and 24.04       | 7.0.0-1017-gcp        | Yes                 |
+| Ubuntu 22.04                 | 6.8.0-1073-gcp        | No                  |
 
 The metadata server has no requirements on the host kernel beyond KVM, since it runs its own kernel inside a virtual
 machine.
@@ -44245,8 +43979,6 @@ version.
 
 ### New Features in 26.4.0-beta4
 
-- **Control Plane:** Added synchronous replication of a cluster across two sites, with automatic resynchronization,
-  planned promotion, and failover after the loss of a site.
 - **Storage Plane:** Added a metadata journal, which protects metadata against torn writes on a power loss.
 - **Storage Plane:** Added page copy, by which the copy-on-write of a snapshot only touches metadata.
 - **Control Plane:** Added the online growth of Linux block devices, such as a LUN grown on its storage array.
@@ -44297,8 +44029,6 @@ version.
 
 ### New Features in 26.4.0-beta7
 
-- **Control Plane:** Added a stretched control plane for clusters with synchronous replication, with one control
-  plane on each site. Synchronous replication does not work in this release (see [Known Issues](#known-issues)).
 - **Control Plane:** The journal of a Linux block device node with several devices is mirrored across them.
 - **Control Plane:** Added the deletion of a single backup, and the late join of a volume in use to a consistency
   group.
@@ -44411,8 +44141,6 @@ Simplyblock CSI.
   ([Service Classes](../kubernetes/usage/service-classes.md)).
 - **Operator:** Added the health assessment of storage devices, reported in `status.health` of the `StorageDevice`
   ([Device Health](../kubernetes/operations/monitoring/device-health.md)).
-- **Operator:** Added stretched clusters with synchronous replication across two sites, through the new
-  `StretchedCluster`.
 - **Operator:** Added the migration of all volumes of a namespace to another cluster with the `ReplicationOps` scope
   `cluster`.
 - **Operator:** Added keyless S3 backup credentials on Amazon EKS, with `credentials.source: ProviderChain` in
@@ -44750,9 +44478,8 @@ node label it names changes from `simplyblock.io/pool.<namespace>.<cluster>.<poo
 
 ## Known Issues
 
-- Synchronous replication does not work in `26.4.0-beta7`. The storage plane of this release no longer accepts the
-  synchronous replication parameters the control plane sends, so a cluster with synchronous replication, including
-  one with a stretched control plane, cannot be created. Synchronous replication is not to be used with this release.
+- The synchronous replication of `26.4.0-beta4`, with `StretchedCluster` and the stretched control plane, does not
+  work in `26.4.0-beta7` and is not to be used. A new synchronous replication follows in `26.4.0-beta8`.
 - The Simplyblock Operator does not support the Unified DataStore (storage arrays attached to several storage nodes)
   in `26.4.0-beta7`. Support follows in `26.4.0-beta8`.
 - Only one erasure coding scheme can be defined per cluster.

@@ -28,7 +28,7 @@ A scheme `k+m` splits data into `k` data chunks and adds `m` parity chunks, each
 
 | Scheme | FTT | Overhead | IOPS and Latency | Minimum Nodes |
 |--------|-----|----------|------------------|---------------|
-| `1+0`  | 0   | 0%       | Very good        | 1             |
+| `1+0`  | 0   | 0%       | Best             | 1             |
 | `1+1`  | 1   | 100%     | Excellent        | 3             |
 | `2+1`  | 1   | 50%      | Very good        | 4             |
 | `4+1`  | 1   | 25%      | Very good        | 6             |

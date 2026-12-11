@@ -46,8 +46,8 @@ need network interconnectivity.
 !!! note
     For multi-site setups, such as disaster recovery or offsite failover, each site runs its own control plane, so
     that the failure of a site takes no other control plane down with it. Where one control plane serves both sites
-    instead, it is stretched across them: a typical setup is two management nodes on the main site and three
-    management nodes on the failover site, so that quorum is maintained during a site failure.
+    instead, its management nodes are spread across them: a typical setup is two management nodes on the main site
+    and three management nodes on the failover site, so that quorum is maintained during a site failure.
 
 ## Resource Model
 

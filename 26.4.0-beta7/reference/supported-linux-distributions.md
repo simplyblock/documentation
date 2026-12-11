@@ -88,5 +88,6 @@ EKS node image is built without native NVMe multipathing, and Kubernetes nodes t
 use another image, see [EKS](../kubernetes/installation/eks.md#node-images).</span>
 
 Mounting [pNFS volumes](../kubernetes/usage/pnfs.md) requires additional kernel features that not every supported
-initiator kernel provides. Red Hat-based distributions are validated, while Debian and Ubuntu are not validated yet.
+initiator kernel provides. Red Hat Enterprise Linux 9.6 and later, Debian 13, and Ubuntu 24.04 and later provide them,
+while Red Hat Enterprise Linux 9.5, Debian 12, and Ubuntu 22.04 do not.
 See [Kernel Requirements for pNFS Clients](supported-linux-kernels.md#kernel-requirements-for-pnfs-clients).

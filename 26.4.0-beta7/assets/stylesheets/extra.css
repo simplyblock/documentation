@@ -97,61 +97,6 @@ figure {
   border: 0;
 }
 
-.calculator {
-  border: 2px solid var(--md-primary-fg-color);
-  border-radius: .2rem;
-}
-
-.calculator .title {
-  font-weight: bolder;
-  border-radius: 0.1rem 0.1rem 0 0;
-  background-color: color-mix(in srgb, var(--md-primary-fg-color) 50%, transparent);
-  padding: 10px
-}
-
-.calculator .result-title {
-  font-weight: bolder;
-  border-radius: 0 0 0.1rem 0.1rem;
-  background-color: color-mix(in srgb, var(--md-primary-fg-color) 50%, transparent);
-  margin-top: 15px;
-  padding: 5px 5px 5px 10px;
-}
-
-.calculator #calc-result {
-  margin-left: 20px;
-  font-size: 1.1rem;
-  vertical-align: middle;
-}
-
-.calculator div {
-  padding: 0 10px 0 10px;
-}
-
-.calculator label {
-  padding-right: 20px;
-}
-
-.calculator input {
-  background-color: var(--md-code-bg-color);
-  border-radius: .2rem;
-  padding: 10px 15px 10px 10px;
-  width: 100%;
-}
-
-.calculator .table {
-  display: grid;
-  padding-top: 10px;
-}
-
-.calculator .table .row {
-  display: table-row;
-  padding-bottom: 10px;
-}
-
-.calculator .table .row .column {
-  display: table-cell;
-}
-
 input[type=checkbox][disabled] {
     filter: hue-rotate(18deg) brightness(0.5);
 }
