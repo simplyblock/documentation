@@ -13,8 +13,8 @@ provisioning and management of high-performance logical volumes directly from Ku
 deployed by the Simplyblock Operator as the `SimplyblockDriver` resource, under the driver name `csi.simplyblock.io`.
 
 Every volume is provisioned from a `StoragePool` of a `StorageCluster`. The operator creates a StorageClass named
-`simplyblock-<namespace>-<cluster>` for the default pool of each cluster, and further StorageClasses are authored for
-additional pools. This section covers the full lifecycle of simplyblock-backed volumes in Kubernetes.
+`simplyblock-<namespace>-<cluster>` for the default pool of each cluster, and one for every additional pool that sets
+`spec.storageClass`. Further StorageClasses are authored. This section covers the full lifecycle of simplyblock-backed volumes in Kubernetes.
 
 - [Storage Class](storage-class.md)
 - [Provisioning](provisioning.md)
