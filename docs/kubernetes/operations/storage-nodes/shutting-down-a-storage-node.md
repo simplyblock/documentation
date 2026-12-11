@@ -38,12 +38,15 @@ shutdown before it accepts it, and it refuses it while
 - another storage node of the cluster is restarting,
 - another storage node of the cluster is already shutting down,
 - a restart task is open for this node,
-- a migration task is open for this node, unless the cluster tolerates the outage with dual fault tolerance (FTT 2),
+- a migration task is open for this node, unless the cluster has an effective fault tolerance of two,
 - a migration has left data without full fault tolerance, which the cluster reports as `degraded` with every storage
   node online,
 - another storage node is not `online`, or a journal is still replicating, and the fault tolerance of the cluster has
   no room for one more node,
 - the shutdown would leave the cluster below its minimum of online storage nodes, data devices, or failure domains,
+- the node is `online`, the cluster has fewer than `data chunks + 2 × parity chunks` storage nodes or failure domains,
+  and it still rebalances after an earlier outage (see
+  [Fault-Tolerance Tiers](../../../architecture/high-availability-fault-tolerance.md#fault-tolerance-tiers)),
 - the node is in a state other than `online`, `suspended`, or `down`, or
 - the node itself is under a restart that the control plane is still driving.
 

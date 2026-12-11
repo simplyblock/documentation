@@ -20,18 +20,27 @@ A scheme `k+m` splits data into `k` data chunks and adds `m` parity chunks, each
 - **FTT** (failures to tolerate) is the number of storage nodes that can fail at the same time without data loss
   (`m`).
 - **Overhead** is the additional raw capacity stored on top of the usable data.
-- **Minimum nodes** is the number of storage nodes required for full redundancy, including the spare capacity to
-  rebuild a failed node.
+- **Minimum nodes** is the number of storage nodes a cluster can be activated with: `data chunks + 1`, and at least
+  three. With two parity chunks, the cluster then tolerates one failure only, until it is expanded.
+- **Full FTT** is the number of storage nodes for the full fault tolerance of the scheme: `data chunks + parity
+  chunks`. After an outage, the cluster reports `degraded` until the rebuild onto the remaining nodes has completed.
+- **Full FTT while rebalancing** is the number of storage nodes for the full fault tolerance during that rebuild as
+  well: `data chunks + 2 × parity chunks`.
 
-| Scheme | FTT | Overhead | IOPS and Latency | Minimum Nodes |
-|--------|-----|----------|------------------|---------------|
-| `1+0`  | 0   | 0%       | Best             | 1             |
-| `1+1`  | 1   | 100%     | Excellent        | 3             |
-| `2+1`  | 1   | 50%      | Very good        | 4             |
-| `4+1`  | 1   | 25%      | Very good        | 6             |
-| `1+2`  | 2   | 200%     | Very good        | 5             |
-| `2+2`  | 2   | 100%     | Very good        | 6             |
-| `4+2`  | 2   | 50%      | Very good        | 8             |
+| Scheme | FTT | Overhead | IOPS and Latency | Minimum Nodes | Full FTT | Full FTT While Rebalancing |
+|--------|-----|----------|------------------|---------------|----------|----------------------------|
+| `1+0`  | 0   | 0%       | Best             | 1             | 1        | 1                          |
+| `1+1`  | 1   | 100%     | Excellent        | 3             | 3        | 3                          |
+| `2+1`  | 1   | 50%      | Very good        | 3             | 3        | 4                          |
+| `4+1`  | 1   | 25%      | Very good        | 5             | 5        | 6                          |
+| `1+2`  | 2   | 200%     | Very good        | 3             | 3        | 5                          |
+| `2+2`  | 2   | 100%     | Very good        | 3 (FTT 1)     | 4        | 6                          |
+| `4+2`  | 2   | 50%      | Very good        | 5 (FTT 1)     | 6        | 8                          |
+
+See [Fault-Tolerance Tiers](../architecture/high-availability-fault-tolerance.md#fault-tolerance-tiers) for how the
+cluster status follows these numbers. The same numbers apply to the data devices of a cluster with at most one data
+device per node. A cluster needs at least `data chunks + 2 × parity chunks` data devices, or `data chunks + parity
+chunks` when its data devices are protected below simplyblock.
 
 ## Choosing the Scheme
 
@@ -47,9 +56,10 @@ A scheme `k+m` splits data into `k` data chunks and adds `m` parity chunks, each
 ## Failure Domains
 
 With [failure domains](../architecture/concepts/failure-domains.md), the chunks of a stripe are also spread across
-racks or zones. Activation then requires at least `parity chunks + 2` and at least `data chunks + parity chunks`
-domains, whichever is higher, with an equal number of hosts each. `4+1` therefore needs five domains and `4+2` six.
-How many whole domains a scheme survives depends on the number of domains, as shown in
+racks or zones. Activation then requires at least `data chunks + 1` domains, and at least two, with an equal number
+of hosts each. `4+1` and `4+2` therefore need five domains. As with nodes, `data chunks + parity chunks` domains give
+the full fault tolerance once the rebuild after an outage has completed, and `data chunks + 2 × parity chunks`
+domains also while it runs. How many whole domains a scheme survives depends on the number of domains, as shown in
 [Failure Domains and Erasure Coding Schemes](../architecture/concepts/failure-domains.md#failure-domains-and-erasure-coding-schemes).
 
 ## Small Clusters

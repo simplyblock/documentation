@@ -445,9 +445,9 @@ parallel. When the cluster is activated, it is set to what the storage can affor
 
 - **With failure domains:** the number of workers in the largest failure domains, as many domains as the fault
   tolerance of the cluster. At a fault tolerance of one, that is the largest domain. This applies when the scheme
-  has at least one parity chunk and the cluster has a spare domain: more domains than a stripe has chunks, data and
-  parity together, by at least the fault tolerance of the cluster. With a 2+1 scheme and a fault tolerance of one,
-  that is four domains.
+  has at least one parity chunk and the cluster has spare domains: at least as many domains as a stripe has chunks,
+  data and parity together, and still `data chunks + 1` with as many domains down as the fault tolerance of the
+  cluster. With a 2+1 scheme and a fault tolerance of one, that is four domains.
 - **Otherwise:** the fault tolerance of the cluster, counted in workers.
 
 `spec.maxConcurrentWorkerRestarts` of the `StorageCluster`, where set, narrows the value.
