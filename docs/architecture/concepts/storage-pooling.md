@@ -1,7 +1,7 @@
 ---
 title: "Storage Pooling"
 description: "Simplyblock aggregates the devices of all storage nodes into one storage cluster and divides it into storage pools, which carry limits and volume defaults."
-weight: 30000
+weight: 30200
 ---
 <!--
   SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH
