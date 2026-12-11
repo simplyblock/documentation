@@ -103,13 +103,23 @@ No reboot is needed: the pool is applied live, and the kubelet restart makes it 
 count is simplyblock's own sizing for that worker and replaces the key's value; a pool the worker keeps for another
 consumer has to be added to it by hand, since the node only verifies that the total covers its request.
 
-Every NUMA node that runs a storage node needs its own key. Its page count is the sum, over the storage nodes on that
-NUMA node, of H divided by 2 MiB and rounded up to whole pages, where H is the huge page memory of the storage node.
-The SPDK pod of the storage node requests exactly these pages. H is at least 6,980,607,384 bytes (the 6.5 GiB of
-[Storage Node Memory](../../deployment-preparation/sizing.md#storage-node-memory)), more on larger nodes, and at least
-`minHugePagesSize` when it is set. A storage node at that minimum needs 3329 pages, and its SPDK pod requests
-6658 MiB. A worker that runs one storage node on each of two NUMA nodes at that minimum needs 3329 pages on `node0`
-and 3329 on `node1`. The pool and the capacity the kubelet advertises are read as follows:
+Every NUMA node that runs a storage node needs its own key. Reserve 3329 pages (6.5 GiB) for each storage node on
+that NUMA node. Nothing has to be calculated or read off a deployed node: every storage node gets the same huge page
+memory (see [Storage Node Memory](../../deployment-preparation/sizing.md#storage-node-memory)), and its SPDK pod
+requests exactly these pages, 6658 MiB. A worker that runs one storage node on each of two NUMA nodes needs 3329
+pages on `node0` and 3329 on `node1`. Two storage nodes on the same NUMA node need 6658 pages there.
+
+Only larger storage nodes need more. The row is selected by the vCPUs of one storage node (`vcpuCount` divided by
+the storage nodes of the worker, at most 64), the column by `maxSubsystemCount`:
+
+| vCPUs per storage node | `maxSubsystemCount` up to 250 | `maxSubsystemCount` up to 500 |
+|------------------------|-------------------------------|-------------------------------|
+| Up to 32               | 3329 pages (6.5 GiB)          | 4066 pages (7.9 GiB)          |
+| Up to 48               | 3657 pages (7.1 GiB)          | 4394 pages (8.6 GiB)          |
+| Up to 64               | 3985 pages (7.8 GiB)          | 4722 pages (9.2 GiB)          |
+
+When `minHugePagesSize` is set above the value of the row, the storage node needs `minHugePagesSize` instead, divided
+by 2 MiB and rounded up to whole pages. A pool larger than required is accepted. The pool and the capacity the kubelet advertises are read as follows:
 
 ```bash title="Checking the huge page pool of a Talos worker"
 [demo@demo ~]# talosctl -n <WORKER_NODE_IP> read /proc/meminfo | grep -i huge
@@ -120,10 +130,10 @@ and 3329 on `node1`. The pool and the capacity the kubelet advertises are read a
 
 To put the whole fleet in place before adding any node, use the same `machine.sysfs` key with one entry per NUMA
 node that will host a storage node, and the kubelet settings below, in each worker's machine config at install
-time. One way to size a fleet of identical workers is to add the first worker without the patch and read the numbers
-off the refusal, whose patch covers every storage node of the worker. The check behind the refusal compares the
-host's whole pool with the request of one SPDK pod, though. A worker with two storage nodes and a pool that covers
-only one of them is therefore not refused, and the second SPDK pod stays `Pending` with `Insufficient hugepages-2Mi`.
+time, with the page counts of the table above. The patch of a refusal covers every storage node of the worker, but
+the check behind the refusal compares the host's whole pool with the request of one SPDK pod. A worker with two
+storage nodes and a pool that covers only one of them is therefore not refused, and the second SPDK pod stays
+`Pending` with `Insufficient hugepages-2Mi`.
 A pool reserved through `machine.sysctls` `vm.nr_hugepages` is honored as well, as long as it covers the request; do
 not set both.
 
