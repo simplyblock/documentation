@@ -18,15 +18,15 @@ RBAC alone cannot express, such as who may override a readiness verdict.
 |---------------|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
 | `dr-viewer`   | All DR objects | None                                                                                                                                                                     | None                                                                 |
 | `dr-operator` | As `dr-viewer` | ProtectedApplication, RecoveryAction, RecoveryPlan, TestBubble, TestSchedule, DiscoveryRun, BlueprintExport, DRBlueprint, EnvironmentMapping, and requests on DRProposal | None                                                                 |
-| `dr-admin`    | As `dr-viewer` | As `dr-operator`, plus ProtectionPlan, DRPath, DRConfig, RestoreAction, SiteProfile, DHCPServer, LabelRequest, and SRMImport                                             | `override` on RecoveryAction, `approve` and `rollback` on DRProposal |
+| `dr-admin`    | As `dr-viewer` | As `dr-operator`, plus ProtectionPlan, DRPath, DRConfig, SiteProfile, DHCPServer, LabelRequest, and SRMImport                                                            | `override` on RecoveryAction, `approve` and `rollback` on DRProposal |
 
 The division follows the responsibilities in a typical organization:
 
 - **Viewers:** Application owners and auditors see the readiness, actions, and reports of all applications.
 - **Operators:** Platform operators protect applications, run planned failovers, unplanned failovers, and tests. They
   cannot change sites, paths, or the DR configuration, and they cannot move an application that is `NotReady`.
-- **Administrators:** DR administrators define the topology (plans and paths), change the DR configuration, restore
-  applications from backups, and decide on overrides. Without a GitOps repository, they also approve and roll back
+- **Administrators:** DR administrators define the topology (plans and paths), change the DR configuration, and
+  decide on overrides. Without a GitOps repository, they also approve and roll back
   discovery bundles (see [Discovery and Proposals](../discovery/index.md#approval)).
 
 The chart binds none of the roles. They are bound to users or groups with ClusterRoleBindings for access to all
@@ -47,11 +47,11 @@ the kind of binding and on where the DR resources live.
 | ProtectionPlan, DRPath, DRConfig                                                          | Cluster    | None                                                                                 |
 | ProtectedApplication of a managed (GitOps) application                                    | Namespaced | The application's own namespace, next to its Placement                               |
 | ProtectedApplication of a discovered application                                          | Namespaced | The Ramen ops namespace (`ramen-ops` by default, `DRConfig.spec.ramen.opsNamespace`) |
-| RecoveryAction, RecoveryPlan, TestBubble, TestSchedule, and RestoreAction                 | Namespaced | The namespace of the applications they act on                                        |
+| RecoveryAction, RecoveryPlan, TestBubble, and TestSchedule                                | Namespaced | The namespace of the applications they act on                                        |
 | DiscoveryGraph                                                                            | Cluster    | None                                                                                 |
 | DRProposal, DiscoveryRun, DRBlueprint, BlueprintExport, EnvironmentMapping, and SRMImport | Namespaced | The Ramen ops namespace, next to the discovered applications they propose            |
 
-A RecoveryAction, TestBubble, or RestoreAction references its application by name, and only within its own namespace.
+A RecoveryAction or TestBubble references its application by name, and only within its own namespace.
 A RecoveryPlan groups applications of one namespace. The namespace is therefore the boundary of every DR action.
 
 ### Cluster-Wide and Per-Namespace Bindings

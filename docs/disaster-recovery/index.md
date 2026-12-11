@@ -1,6 +1,6 @@
 ---
 title: "Disaster Recovery"
-description: "simplyblock Disaster Recovery protects Kubernetes applications and KubeVirt VMs on simplyblock across sites with failover, relocation, tests, and backups."
+description: "simplyblock Disaster Recovery protects Kubernetes applications and KubeVirt VMs on simplyblock across sites with failover, relocation, and tests."
 weight: 10110
 ---
 <!--
@@ -10,9 +10,8 @@ weight: 10110
 
 simplyblock Disaster Recovery (dr-simplyblock) protects Kubernetes applications (containers and KubeVirt virtual
 machines) that store their data on simplyblock. It replicates an application's volumes and Kubernetes objects from
-one site to another. It moves the application between sites on request (planned or unplanned), rehearses that move
-in an isolated test bubble, and keeps backups in S3 for the case where every cluster is lost. All of it is
-declared as Kubernetes custom resources in the API group `dr.simplyblock.io/v1alpha1` on a central hub cluster.
+one site to another. It moves the application between sites on request (planned or unplanned) and rehearses that
+move in an isolated test bubble. All of it is declared as Kubernetes custom resources in the API group `dr.simplyblock.io/v1alpha1` on a central hub cluster.
 
 ![simplyblock DR with a hub and two site clusters](../assets/images/architecture/deploy-dr-async.svg)
 
@@ -29,12 +28,12 @@ configuration and drives every action. The sites run the applications and the si
 - **Open Cluster Management (OCM):** Registers the sites with the hub and carries all traffic between them.
 - **Ramen:** Orchestrates volume replication, protection of Kubernetes objects, and the promotion of volumes on the
   target site during a failover or relocation.
-- **Velero:** Captures and restores an application's Kubernetes objects and runs the snapshot-s3 backups.
+- **Velero:** Captures and restores an application's Kubernetes objects.
 - **Hub controller (dr-hub):** The simplyblock DR controller on the hub. It computes readiness, runs recovery actions
   and tests, and writes reports and signed state bundles to S3.
 - **Site agent (dr-agent):** The simplyblock DR agent on each site, installed as an OCM addon. It reports status and
-  the site's inventory to the hub and runs the site-side steps: hooks, health probes, test bubbles, cleanup, zone
-  moves, and restarts.
+  the site's inventory to the hub and runs the site-side steps: hooks, health probes, test bubbles, cleanup, and
+  restarts.
 - **Control Center:** The simplyblock web console, with a Disaster recovery section that configures and operates
   all of the above in the browser. See [Control Center](control-center.md).
 
@@ -46,20 +45,14 @@ supported topologies are shown in [Deployment Architectures](../deployment-prepa
 
 ## Replication Types
 
-A protection plan declares one or more replication methods. Each protected application uses one of them.
-
-| Type              | Also known as | How it works                                                                                               | Data loss on unplanned failover |
-|-------------------|---------------|------------------------------------------------------------------------------------------------------------|---------------------------------|
-| `async`           | Regional DR   | Volumes are replicated between two clusters at a fixed `schedulingInterval`, for example, every 5 minutes. | Up to about one interval        |
-| `s3-backup`       | Vault         | Every primary volume is backed up to S3 at an interval. The peer promotes from the newest backup.          | Up to one backup interval       |
-| `async-s3-backup` |               | `async` with backups to S3.                                                                                | Up to about one interval        |
-
-Every application uses exactly one method. Details are in
+A protection plan declares one or more replication methods, and each protected application uses exactly one of them.
+The method type is `async` (regional DR): the volumes are replicated between two clusters at a fixed
+`schedulingInterval`, for example, every 5 minutes. An unplanned failover loses up to about one interval of data. A
+plan can declare several `async` methods with different intervals. Details are in
 [Replication Types](configuration/replication-types.md).
 
 DR uses two kinds of S3 buckets: the DR metadata buckets of the sites for the Kubernetes objects of protected
-applications and the volume backups of the backup method types, and an archive bucket for the hub state and the
-reports. See [S3 Buckets](install/requirements.md#s3-buckets).
+applications, and an archive bucket for the hub state and the reports. See [S3 Buckets](install/requirements.md#s3-buckets).
 
 ## Lifecycle
 
@@ -73,8 +66,7 @@ Protecting an application follows four stages:
    [Discovery and Proposals](discovery/index.md).
 3. **Test:** Rehearse a failover in an isolated bubble on the target site, on demand or on a schedule. See
    [Test](testing/index.md).
-4. **Operate:** Monitor readiness, fail over, fail back, and restore from backups or after
-   the loss of the hub. See [Operations](operations/index.md).
+4. **Operate:** Monitor readiness, fail over, fail back, and recover after the loss of the hub. See [Operations](operations/index.md).
 
 The hub and site requirements are listed in [DR Requirements](install/requirements.md).
 
@@ -82,7 +74,7 @@ The hub and site requirements are listed in [DR Requirements](install/requiremen
 
 The following capabilities are available today:
 
-- **Protection:** Protection plans with the five method types, directed DR paths, and protected applications
+- **Protection:** Protection plans with `async` replication methods, directed DR paths, and protected applications
   (discovered and managed). Asynchronous replication runs on the simplyblock CSI driver's csi-addons replication,
   with the backend pairing derived by dr-hub.
 - **Boot order and workflows:** Tiers with readiness gates (including `exec` gates), health probes, external hooks,
@@ -98,7 +90,6 @@ The following capabilities are available today:
   [Protection Plans](configuration/protection-plans.md#provisioning-the-storageclass).
 - **Test failover:** Isolated test bubbles, with the storage operator's clones, and test schedules for discovered
   applications.
-- **Backup and restore:** Backups by the storage with the backup method types, and restore onto rebuilt sites.
 - **Hub recovery:** Signed DR state bundles and the `dr-restore` command-line tool.
 - **Control Center:** The Disaster recovery section of the simplyblock web console.
 - **Storage deployment from the hub console:** Discovering and deploying a managed site's storage cluster from the

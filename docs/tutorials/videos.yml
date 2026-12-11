@@ -110,10 +110,6 @@ videos:
     category: dr
     title: "Async replication"
     drive_id: 1zjA44-21XdhHwiPJ2IygmOgJv9xJPi9S
-  - id: dr-03
-    category: dr
-    title: "Sync replication (preview)"
-    drive_id: 15vhaH0oK2bcwMaij9e7UXwWMbxeDfmcP
   - id: dr-04
     category: dr
     title: "Architecture and topologies"

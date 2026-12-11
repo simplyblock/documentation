@@ -102,9 +102,9 @@
 <path d="M794,256 L794,304" fill="none" stroke="#57606a" stroke-width="1.25" marker-end="url(#arr-gray)"/>
 <rect x="778.3" y="270" width="31.5" height="19" rx="3" fill="#ffffff" fill-opacity="0.92"/>
 <text x="794" y="284.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="middle">OCM</text>
-<path d="M166,576 Q308,646 450,576" fill="none" stroke="#3949ab" stroke-width="2" stroke-dasharray="7 5" marker-start="url(#arr-sb)" marker-end="url(#arr-sb)"/>
-<rect x="260.1" y="601" width="95.8" height="19" rx="3" fill="#ffffff" fill-opacity="0.92"/>
-<text x="308" y="615.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="middle">sync (metro)</text>
+<path d="M166,576 Q308,646 450,576" fill="none" stroke="#3949ab" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr-sb)"/>
+<rect x="285.1" y="601" width="45.8" height="19" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+<text x="308" y="615.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="middle">async</text>
 <path d="M510,576 Q652,646 794,576" fill="none" stroke="#3949ab" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr-sb)"/>
 <rect x="629.1" y="601" width="45.8" height="19" rx="3" fill="#ffffff" fill-opacity="0.92"/>
 <text x="652" y="615.5" font-size="13" font-weight="400" fill="#424a53" text-anchor="middle">async</text>
