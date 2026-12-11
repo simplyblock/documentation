@@ -496,10 +496,10 @@ spec:
             nvme: ["0000:01:00.0", "0000:02:00.0"]
 ```
 
-Failure-domain mode needs at least as many failure domains as parity chunks plus two, with the same number of
-workers in each. A document that does not meet this is refused with `FailureDomainLayout`. Activation by the control
-plane also needs at least `data chunks + 1` domains, which approval does not check: `4+1` and `4+2` need five
-domains.
+Failure-domain mode needs at least `data chunks + 1` failure domains, and at least two, with the same number of
+workers in each: `4+1` and `4+2` need five domains. A document that does not meet this is refused with
+`FailureDomainLayout`. With two parity chunks and fewer than `data chunks + parity chunks` domains, the cluster
+tolerates the loss of one domain only and reports `degraded` until it is expanded.
 
 For details, see [Failure Domains](../operations/cluster/failure-domains.md).
 
@@ -536,22 +536,26 @@ hand-written one can, and the validation above is the only check a device gets b
 
 ### When Does the Cluster Become Active?
 
-The erasure coding scheme determines the minimum number of storage nodes: enough to place a stripe across, which is
-the data chunks plus the parity chunks, plus one spare per tolerated failure to rebuild onto.
+The erasure coding scheme determines the minimum number of storage nodes: the data chunks plus one, and at least
+three. With two parity chunks, that minimum tolerates one failure only, and the cluster reports `degraded` until it
+is expanded to the full fault tolerance. Below the count in the last column, the cluster also reports `degraded`
+while it rebalances after an outage (see
+[Fault-Tolerance Tiers](../../architecture/high-availability-fault-tolerance.md#fault-tolerance-tiers)). Discovery
+proposes a scheme by that last column.
 
-| Scheme | Minimum storage nodes |
-|--------|-----------------------|
-| 1+0    | 1                     |
-| 1+1    | 3                     |
-| 2+1    | 4                     |
-| 1+2    | 5                     |
-| 4+1    | 6                     |
-| 2+2    | 6                     |
-| 4+2    | 8                     |
+| Scheme | Minimum storage nodes | Full fault tolerance | Full while rebalancing |
+|--------|-----------------------|----------------------|------------------------|
+| 1+0    | 1                     | 1                    | 1                      |
+| 1+1    | 3                     | 3                    | 3                      |
+| 2+1    | 3                     | 3                    | 4                      |
+| 1+2    | 3                     | 3                    | 5                      |
+| 4+1    | 5                     | 5                    | 6                      |
+| 2+2    | 3                     | 4                    | 6                      |
+| 4+2    | 5                     | 6                    | 8                      |
 
 The approval is refused if the document provides fewer nodes, with `StripeBelowMinimumNodes`, or if they sit on too
 few workers, with `StripeBelowMinimumWorkers`. The second is counted separately because a fleet that reaches the
-number by running several nodes per socket on two workers has not bought the independent spare the count asks for:
+number by running several nodes per socket on two workers has not bought the independent nodes the count asks for:
 every node of a worker fails with the worker. An unstated scheme counts as 1+1.
 
 The operator activates the cluster as soon as all storage nodes of the document are `Online`. In a supercluster,

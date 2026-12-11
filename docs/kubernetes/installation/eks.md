@@ -115,8 +115,9 @@ _Spread_, so that no two storage nodes share the same hardware.
 
 !!! important
     A storage cluster spans availability zones with failure domains: the nodes are labeled with the failure domain,
-    which is the zone name. Activation needs at least `parity chunks + 2` zones, with the same number of storage
-    nodes in each: three zones for `1+1` and four for `2+2`. Two zones are refused at activation. With `2+2` across
+    which is the zone name. Activation needs at least `data chunks + 1` zones, and at least two, with the same
+    number of storage nodes in each: two zones for `1+1` and three for `2+2`. With `2+2` across three zones, one
+    zone can be down at a time, and the cluster reports `degraded` until a fourth zone is added. With `2+2` across
     four zones, two zones can be down concurrently. The protection overhead is x2 in both schemes. Still use a
     placement group of type _Spread_ for the nodes in the storage node pool per AZ.
 

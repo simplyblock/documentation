@@ -126,16 +126,12 @@ The activation of a failure-domain cluster waits until the domains are balanced.
 rules of the control plane and holds the `Activate` operation, with a `FailureDomainNotReady` event, while
 
 - no storage node has reported a domain yet,
-- the cluster has fewer distinct domains than the number of parity chunks plus two (a layout of two domains is not
-  supported at any parity level), or
+- the cluster has fewer distinct domains than the data chunks plus one, or fewer than two, or
 - the domains do not all hold the same number of hosts.
 
-!!! warning
-    The control plane also needs at least `data chunks + 1` domains at activation, which the operator checks neither
-    at approval nor before `Activate`. For `4+1` and `4+2`, this is the higher number: five domains. A document with
-    fewer domains passes approval, and its activation is then refused by the control plane. With fewer than
-    `data chunks + parity chunks` domains, the cluster tolerates the loss of one domain only and reports `degraded`
-    until it is expanded (see
+!!! note
+    With two parity chunks and fewer than `data chunks + parity chunks` domains, the cluster tolerates the loss of one
+    domain only and reports `degraded` until it is expanded (see
     [Fault-Tolerance Tiers](../../../architecture/high-availability-fault-tolerance.md#fault-tolerance-tiers)).
 
 See [Activating a Storage Cluster](activating-a-cluster.md) for the activation itself.

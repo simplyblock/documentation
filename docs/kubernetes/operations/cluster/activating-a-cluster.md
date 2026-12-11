@@ -49,7 +49,7 @@ in `Requesting` and emits an event, and it continues on its own once the conditi
 - **Enough storage nodes:** The cluster has at least as many storage nodes as its erasure coding scheme needs. While it
   has fewer, a `StripeNodesNotReady` event is emitted.
 - **Balanced failure domains:** On a cluster with `enableFailureDomains: true`, there are at least as many failure
-  domains as the parity chunks plus two, and they hold an equal number of hosts. While they do not, a
+  domains as the data chunks plus one, and at least two, and they hold an equal number of hosts. While they do not, a
   `FailureDomainNotReady` event names the violation. See
   [Managing Failure Domains](failure-domains.md).
 
