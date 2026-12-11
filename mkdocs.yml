@@ -148,7 +148,6 @@ extra_css:
   - assets/stylesheets/videos.css
   - assets/stylesheets/assistant.css
 extra_javascript:
-  - assets/javascripts/cpumask-calculator.js
   - assets/javascripts/version-selector.js
   - assets/javascripts/videos.js
   - assets/javascripts/assistant.js

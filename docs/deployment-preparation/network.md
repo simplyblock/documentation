@@ -23,9 +23,9 @@ In production, simplyblock works with one of two options:
   [Failover Paths and Network Paths](../architecture/high-availability-fault-tolerance.md#failover-paths-and-network-paths)).
   A redundant network for management traffic is still recommended in this setup, but it is not required.
 
-For production, software-defined switches, such as a Linux bridge or OVS, cannot be used. An interface on top of a
-Linux bond over two ports of the NICs, or an SR-IOV interface, is used instead. At least 10 GBit/s of bandwidth per
-storage node is required.
+For production, software-defined switches, such as a Linux bridge or OVS, should only be used if their performance is
+validated and sufficient. An interface on top of a Linux bond over two ports of the NICs, or an SR-IOV interface, is
+preferred. At least 10 GBit/s of bandwidth per storage node is required.
 
 !!! warning
     Any gateway, firewall, or proxy above layer 2 on the storage network path should be avoided for performance

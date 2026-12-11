@@ -100,7 +100,6 @@ All simplyblock DR resources can be listed with `kubectl` on the hub. Short name
 | RecoveryAction       | `ract`     | Kind, Path, Application, Plan, Phase, RTO (wide) |
 | TestBubble           | `tbub`     | Path, Application, Plan, Phase, Outcome          |
 | TestSchedule         | `tsched`   | Schedule, Path, Suspend, Last                    |
-| RestoreAction        | `rsa`      | Application, Phase, Cluster, Backup              |
 
 Common commands:
 
@@ -128,7 +127,7 @@ kubectl get tbub -A
 
 - **ReadinessChanged:** Emitted on the ProtectedApplication whenever a verdict changes. It is a Warning event naming
   the first blocking check when the verdict becomes NotReady.
-- **Phase transitions:** RecoveryActions, TestBubbles, and RestoreActions emit an event for every phase change, with
+- **Phase transitions:** RecoveryActions and TestBubbles emit an event for every phase change, with
   the reason set to the new phase.
 - **CleanupFailed:** Emitted on the ProtectedApplication when removing the workload from the cluster it left fails.
 

@@ -90,7 +90,6 @@ A restore can be rerun after a partial failure: objects that already exist are l
 | `-kubeconfig`                                                | The kubeconfig of the new hub.                                                                                                                             |
 | `-dry-run`                                                   | Lists what would be restored and writes nothing.                                                                                                           |
 | `-hold`                                                      | Leaves dr-hub in recovery mode at the end.                                                                                                                 |
-| `-fresh-sites`                                               | The sites were rebuilt too. See [Backup and Restore](backup-restore.md#restoring-after-a-total-loss).                                                      |
 
 ## Recovery Mode
 
