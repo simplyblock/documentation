@@ -13,10 +13,10 @@ A single-node seed cluster is activated with one storage node and grown by the o
 minimum number of storage nodes (the node floor) of its erasure coding scheme, which is three for 1+1. A seed cluster
 serves volumes from its first node before the other nodes exist.
 
-The cluster is not highly available before its third node. With one and with two nodes, volumes are served by a single
-node each. Highly available operation on two nodes would be the dual-node mode, whose failover needs the two-node
-arbitration, and a migration that passes through two nodes does not take that on. The third node brings the secondaries
-and makes the volumes highly available, and the cluster is fault tolerant once the node floor is reached.
+The cluster is not highly available before its third node. With one and with two nodes, volumes are served by their
+primary node only, and every journal runs on its single local copy. Highly available operation on two nodes would be
+the dual-node mode, whose failover needs the two-node arbitration, and a migration that passes through two nodes does
+not take that on. The third node brings the journal copies and the secondaries, and the volumes become highly available.
 
 A typical use is a rolling migration, in which the hosts of a new cluster are still running the old system and are freed
 one after another. The first host becomes the seed, volumes are moved onto it, the next host is freed and added, and so
@@ -40,8 +40,29 @@ refused when `--single-node-seed` is combined with any of the following:
 - `--multi-attach`
 - `--stretched-control-plane`
 
-The seed node needs at least two data devices or partitions after the journal has been carved out of its devices. A
-single RAID virtual drive or SAN LUN is sufficient when it is split into partitions.
+### Data Devices
+
+With one and with two nodes, the seed needs n+k data devices or partitions after the journal has been carved out of the
+devices of the seed node, which is two for 1+1. A single RAID virtual drive or SAN LUN is sufficient when it is split
+into partitions.
+
+Below n+2k data devices in the cluster, which is three for 1+1, a device loss leaves no device for the lost chunk. The
+device goes to `cannot_allocate`, and new writes fail until the device is replaced or the cluster grows. The cluster
+status reports `degraded` with this reason while the cluster is in the seed phase.
+
+## High Availability and Fault Tolerance
+
+Two properties grow with the number of nodes, and they follow different rules.
+
+- **High availability:** A secondary for every logical volume store, three journal copies, and failover need three
+  nodes, for any erasure coding scheme and never more. The seed owns this property, and the phase is `seed` until the
+  third node is in.
+- **Data fault tolerance:** The number of lost nodes that a stripe survives follows the number of nodes against the
+  erasure coding scheme, as on any cluster. It is described in the section Fault-Tolerance Tiers of
+  [High Availability and Fault Tolerance](../../../architecture/high-availability-fault-tolerance.md). A seed with fewer
+  than n+1 nodes has no fault tolerance.
+
+For 1+1, both complete with the third node: the cluster becomes highly available, and n+2k is three nodes.
 
 ## Creating a Seed Cluster
 
@@ -66,7 +87,7 @@ The first storage node is added and the cluster is activated as usual.
 {{ cliname }} cluster activate <CLUSTER_ID>
 ```
 
-Activation succeeds with the one node. High-availability journaling stays on, with one journal copy on the local node,
+Activation succeeds with the one node. High-availability journaling stays on, with the journal on its one local copy,
 and no secondary is assigned, since there is no other node to take the role. The status `degraded` is reported from this
 point on, until the growth is complete (see [While Growth Is Pending](#while-growth-is-pending)).
 
@@ -93,21 +114,20 @@ separately. The preconditions of an
 
 Besides the integration of an ordinary expansion, the addition of a node to a seed cluster does the following:
 
-1. **Journal growth:** A copy of the journal of every logical volume store that has fewer copies than required is added
-   on the new node. The copy is added to the running journal in place, without stopping it, by the data-plane operation
-   `jc_add_jm`. The copy is leveled by the normal journal replication, and the expansion waits until it is in sync.
-   This starts with the first expansion, so that the third node finds every journal ready.
-2. **Second node:** The second node gets its own logical volume store, which has no secondary. Its journal takes the
-   journal of the seed node as the remote copy. The pending volumes stay single.
-3. **Third node:** The third node brings the secondary of every logical volume store, and the pending volumes are
-   converted to `ha` volumes in the same expansion. From here on, an expansion is a regular one.
+1. **Second node:** The second node gets its own logical volume store, a primary without a secondary. Its journal runs
+   on its single local copy, like the journal of the seed node. No journal copy is added, and the pending volumes stay
+   single.
+2. **Third node, journal copies:** Every existing journal gets its two missing copies, added in place to the running
+   journal without stopping it, by the data-plane operation `jc_add_jm`. One copy is leveled by the normal journal
+   replication before the next one is added, and the expansion waits until each copy is in sync. The journal of the
+   third node takes its copies the regular way.
+3. **Third node, secondaries:** The third node brings the secondary of every logical volume store, and the pending
+   volumes are converted to `ha` volumes in the same expansion. From here on, an expansion is a regular one.
 
-The data is rebalanced onto the new node afterward by the migration tasks of the expansion, until the fault tolerance
-of 1+1 is met. The rebalancing is the same as after any expansion.
+The data is rebalanced onto the new node afterward by the migration tasks of the expansion, as after any expansion.
 
-With two nodes, a node whose only remote journal copy disappears keeps running instead of aborting. The setting stays
-enabled during the expansion that adds the third node, because the journals still run on two copies until the third
-copies are in sync.
+While the new copies are leveled, a journal keeps writing on its leveled copies, so a journal with one copy keeps
+serving until the new copies are in sync.
 
 ### Growth Phases
 
@@ -122,7 +142,7 @@ The growth is tracked in the `ha_growth` field of the cluster. A seed cluster al
   "single_node_seed": true,
   "ha_growth": {
     "phase": "seed",
-    "target_nodes": 3,
+    "ha_members": 3,
     "jm_copies_pending": []
   }
 }
@@ -130,26 +150,22 @@ The growth is tracked in the `ha_growth` field of the cluster. A seed cluster al
 
 The phase advances after every expansion that completes.
 
-| Phase      | Meaning                                                                                                    |
-|------------|------------------------------------------------------------------------------------------------------------|
-| `seed`     | Fewer than three storage nodes. No secondary, and volumes are served by one node and are pending for HA.   |
-| `complete` | The node floor (`target_nodes`) is reached and every journal holds its copies. The cluster is a normal HA. |
+| Phase      | Meaning                                                                                               |
+|------------|-------------------------------------------------------------------------------------------------------|
+| `seed`     | Fewer than three storage nodes. No secondary, single-copy journals, and volumes that are single.      |
+| `complete` | Three storage nodes (`ha_members`) or more. Every journal holds its copies, and the volumes are `ha`. |
 
-For 1+1, the node floor is three, so the third expansion ends the phase `seed` and records `complete` at once. The
-phase `growing` is laid out between the two for erasure coding schemes whose node floor is above three. It is not used,
-since the seed mode is supported for 1+1 only.
-
-`jm_copies_pending` lists the nodes whose journals still miss a copy. The phase `complete` is only recorded when the
-list is empty.
+`jm_copies_pending` lists the nodes whose journals still miss a copy. It is empty for 1+1 once the third node is in.
 
 ## While Growth Is Pending
 
-As long as the phase is not `complete`, the cluster is not fault tolerant. This is enforced as follows:
+As long as the phase is `seed`, the cluster is not highly available. This is enforced as follows:
 
-- **Status:** The status monitor reports the cluster as `degraded` and names the pending growth, for example
-  `single-node seed growth pending: 2 of 3 nodes (phase seed)`. The report ends when the phase is `complete`.
+- **Status:** The status monitor reports the cluster as `degraded` and names the reason, for example
+  `single-node seed: not highly available before its 3rd node (2 of 3)`. The warning described in
+  [Data Devices](#data-devices) is appended while the cluster has fewer than n+2k data devices. The report ends when
+  the phase is `complete`.
 - **Legacy expansion:** `{{ cliname }} cluster complete-expand` is refused. It pairs new nodes with each other, whereas
   a seed grows one node at a time together with its journals. Nodes are added with `--expansion` instead.
-- **Node removal:** The removal of a storage node is refused, and the refusal names the pending growth. The one or two
-  members of the cluster hold every journal copy and every volume path, so the cluster has to be expanded to its node
-  floor first.
+- **Node removal:** The removal of a storage node is refused in the seed phase. The one or two nodes of the cluster
+  hold every journal copy and every volume path. Shrinking a grown cluster back below three nodes is not supported.
