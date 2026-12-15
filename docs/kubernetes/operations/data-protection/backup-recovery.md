@@ -160,13 +160,14 @@ the background, in four steps:
 
 1. **Wait.** New backups, restores, and deletions of backups are refused from the moment the change is accepted.
    Those already running finish against the old store.
-2. **Copy.** Every object in the old bucket is copied into the new one. Objects that are already in the new bucket
-   at the same size are skipped, so a bucket that was copied in advance (with `rclone` or `aws s3 sync`, for
-   example) costs only the listing. When the bucket stays the same, for example, when only the credentials change,
-   nothing is copied.
+2. **Copy.** Every object in the old bucket is copied into the new one. An object that the new bucket already holds
+   with the same content (the same ETag) is skipped, as is one that an earlier attempt of the change already
+   copied. A bucket that was copied in advance (with `rclone` or `aws s3 sync`, for example) therefore costs mostly
+   the listing. An object whose ETag differs there, for example, one uploaded in parts, is copied again. When the
+   bucket stays the same, for example, when only the credentials change, nothing is copied.
 3. **Switch.** The backups are repointed to the new bucket, and the new store becomes the cluster's store.
-4. **Attach.** Each online storage node starts writing to the new store. A node that is offline does so when it
-   restarts.
+4. **Attach.** Each online storage node starts writing to the new store. A node that is offline does so once it is
+   back online. Until then, a backup on that node fails instead of writing to the old store.
 
 The old bucket is neither written to nor deleted. It stays a complete copy of the backups taken before the change
 until it is removed by hand.
@@ -208,9 +209,9 @@ needed.
     - Only one change runs at a time. Admission refuses another edit of `spec.backup` with `spec.backup cannot be
       changed while a backup store change is in progress` until the `s3_backup_store_change` task has left
       `status.tasks`.
-    - A change can be canceled (see [Cluster Actions](../cluster/cluster-actions.md)) only before its switch step.
-      The cluster then keeps the old store, and backup work resumes. Once the backups are repointed, the change runs
-      to its end.
+    - A change can be canceled (see [Cluster Actions](../cluster/cluster-actions.md)) until the backups start being
+      repointed, early in its switch step. The cluster then keeps the old store, and backup work resumes. Once the
+      repoint has started, the change runs to its end.
     - The credentials of the new store need read and write access to the new bucket, and the credentials of the old
       store keep being used to read the old one during the copy.
     - A control plane that predates backup store changes cannot move a store. Admission then refuses the edit with
