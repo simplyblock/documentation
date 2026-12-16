@@ -144,8 +144,9 @@ discovery:
     driveSizeRange: 1T-16T
 ```
 
-The draft is named `discovered-production` and proposes the storage cluster `discovered-production-cluster`, so
-`discovery.name` is limited to 18 characters. The namespace must exist. The tolerations are copied into the draft as
+The draft is named `discovered-production` and proposes the storage cluster `discovered-production-<ID>-cluster`, where
+`<ID>` is the first 8 characters of the `kube-system` namespace UID. A storage cluster name has at most 63 characters,
+so `discovery.name` is limited to 35 characters. The namespace must exist. The tolerations are copied into the draft as
 well, so the storage nodes tolerate the same taints. See
 [Create a Storage Cluster](../../kubernetes/installation/k8s-storage-plane.md#discover-workers-and-devices).
 
