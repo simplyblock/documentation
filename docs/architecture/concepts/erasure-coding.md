@@ -25,18 +25,23 @@ different devices of the node instead.
 
 The scheme is chosen once, when the cluster is created, and applies to all volumes of the cluster.
 
-| Scheme | Tolerated failures | Capacity overhead | Minimum nodes |
-|--------|--------------------|-------------------|---------------|
-| `1+0`  | 0                  | 0%                | 1             |
-| `1+1`  | 1                  | 100%              | 3             |
-| `2+1`  | 1                  | 50%               | 4             |
-| `4+1`  | 1                  | 25%               | 6             |
-| `1+2`  | 2                  | 200%              | 5             |
-| `2+2`  | 2                  | 100%              | 6             |
-| `4+2`  | 2                  | 50%               | 8             |
+| Scheme | Tolerated failures | Capacity overhead | Minimum nodes | Full fault tolerance | Full while rebalancing |
+|--------|--------------------|-------------------|---------------|----------------------|------------------------|
+| `1+0`  | 0                  | 0%                | 1             | 1                    | 1                      |
+| `1+1`  | 1                  | 100%              | 3             | 3                    | 3                      |
+| `2+1`  | 1                  | 50%               | 3             | 3                    | 4                      |
+| `4+1`  | 1                  | 25%               | 5             | 5                    | 6                      |
+| `1+2`  | 2                  | 200%              | 3             | 3                    | 5                      |
+| `2+2`  | 2                  | 100%              | 3 (FTT 1)     | 4                    | 6                      |
+| `4+2`  | 2                  | 50%               | 5 (FTT 1)     | 6                    | 8                      |
 
-The minimum node count includes spare nodes, so that the cluster can rebuild the data of a failed node onto the
-others and keep full redundancy. A scheme without parity (`1+0`) offers no protection against failures.
+The columns count storage nodes. A cluster can be activated with `data chunks + 1` storage nodes, and at least three
+nodes outside of the [edge topologies](../deployment-topologies/edge-clusters.md). With two parity chunks, that
+minimum tolerates one failure only. With `data chunks + parity chunks` nodes, the cluster has its full fault
+tolerance once the rebuild after an outage has completed, and with `data chunks + 2 × parity chunks` nodes, also
+while it runs (see
+[Fault-Tolerance Tiers](../high-availability-fault-tolerance.md#fault-tolerance-tiers)). A scheme without parity
+(`1+0`) offers no protection against failures.
 
 The number of parity chunks also decides the failover paths of every volume: one parity chunk gives each volume a
 secondary path, and two parity chunks give it a secondary and a tertiary path (see

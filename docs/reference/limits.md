@@ -120,9 +120,9 @@ In practice, the **memory** derived from vCPU count and `--max-subsys` is the si
 | Limit                                                        | Default               | Description                                                                         |
 |--------------------------------------------------------------|----------------------:|-------------------------------------------------------------------------------------|
 | Fault tolerance (FTT)                                        | 1                     | 1 or 2, derived from the parity chunks of the erasure coding scheme.                |
-| Minimum online nodes (activation, volume creation)           | —                     | Data chunks + 2 × parity chunks.                                                    |
+| Minimum online nodes (activation, volume creation)           | —                     | Data chunks + 1. Full fault tolerance from data chunks + parity chunks.             |
 | Minimum online data devices (activation, volume creation)    | —                     | Data chunks + 2 × parity chunks, one or more per node, journals excluded.           |
-| Minimum failure domains (when used)                          | —                     | Data chunks + parity chunks.                                                        |
+| Minimum failure domains (when used)                          | —                     | Data chunks + 1, at least 2. Full fault tolerance from data chunks + parity chunks. |
 | Journal copies (`--ha-jm-count`)                             | 3 (FTT 1) / 4 (FTT 2) | Failure-domain clusters require 4 even at FTT 1.                                    |
 | Minimum volume size                                          | 100 MiB               | Smaller volumes are rejected.                                                       |
 | Provisioning warning (`--prov-cap-warn`)                     | 250 %                 | Warning when total provisioned capacity exceeds this ratio of the cluster capacity. |
@@ -135,7 +135,9 @@ In practice, the **memory** derived from vCPU count and `--max-subsys` is the si
 The node and data device minimums have exceptions: a cluster whose data devices are protected below simplyblock
 (`raid_devices`) needs data chunks + parity chunks data devices, a single-node cluster needs one node, and a two-node
 cluster needs two nodes. Below a minimum, activation, volume creation, planned node shutdown, and node removal are
-refused, and the cluster reports `degraded`.
+refused, and the cluster reports `degraded`. A cluster with fewer than data chunks + 2 × parity chunks nodes or failure domains also reports `degraded`
+while it rebalances after an outage, and one with fewer than data chunks + parity chunks until it is expanded (see
+[Fault-Tolerance Tiers](../architecture/high-availability-fault-tolerance.md#fault-tolerance-tiers)).
 
 There is no built-in limit on the number of storage nodes per cluster, clusters per control plane, or storage
 pools per cluster.
