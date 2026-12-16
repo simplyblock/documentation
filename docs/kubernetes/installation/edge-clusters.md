@@ -40,6 +40,7 @@ kubectl -n simplyblock create secret generic sb-admin-token \
     --from-literal=token="$(openssl rand -hex 32),$(openssl rand -hex 32)"
 
 helm install simplyblock-operator simplyblock/simplyblock-operator \
+    --version 26.4.0-beta7 \
     --namespace simplyblock \
     --set deployment.profile=standalone \
     --set tls.enabled=false \
@@ -85,6 +86,7 @@ edge cluster also needs the default storage node image, because it has no local 
 
 ```bash title="Install the operator in the managed profile"
 helm install simplyblock-operator simplyblock/simplyblock-operator \
+    --version 26.4.0-beta7 \
     --namespace simplyblock \
     --set deployment.profile=managed \
     --set tls.enabled=false \
