@@ -1,7 +1,7 @@
 ---
 title: "Erasure Coding"
 description: "How simplyblock protects data with distributed erasure coding: data and parity chunks on different nodes, the supported schemes, and their overhead."
-weight: 30600
+weight: 30040
 ---
 <!--
   SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH

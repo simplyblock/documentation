@@ -1,7 +1,7 @@
 ---
 title: "ReadWriteMany (pNFS)"
 description: "How simplyblock serves ReadWriteMany volumes through pNFS: a metadata server per storage cluster, direct NVMe-oF data paths, layouts, and takeover."
-weight: 30250
+weight: 30140
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

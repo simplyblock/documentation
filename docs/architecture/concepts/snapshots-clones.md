@@ -1,7 +1,7 @@
 ---
 title: "Snapshots and Clones"
 description: "Simplyblock snapshots capture a volume instantly with copy-on-write, and clones turn any snapshot into a writable volume without copying data."
-weight: 30500
+weight: 30180
 ---
 <!--
   SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH

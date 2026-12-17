@@ -1,7 +1,7 @@
 ---
 title: "Automatic Rebalancing"
 description: "How simplyblock rebalances data across devices and nodes after failures, expansions, and removals, with bounded impact on client I/O."
-weight: 30700
+weight: 30000
 ---
 <!--
   SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH

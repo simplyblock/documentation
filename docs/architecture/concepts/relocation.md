@@ -1,7 +1,7 @@
 ---
 title: "Relocation"
 description: "Restart-based relocation of whole workloads between sites with simplyblock DR, and the online migration of volumes between clusters and nodes."
-weight: 30930
+weight: 30150
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

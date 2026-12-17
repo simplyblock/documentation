@@ -1,7 +1,7 @@
 ---
 title: "Storage Arrays: Pass-Through Mode"
 description: "How simplyblock runs on LUNs of an existing FC, iSCSI, or NVMe-oF storage array, and which tasks stay with the array and which move to simplyblock."
-weight: 30655
+weight: 30190
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

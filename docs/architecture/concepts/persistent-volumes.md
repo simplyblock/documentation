@@ -1,7 +1,7 @@
 ---
 title: "Persistent Volumes"
 description: "How Kubernetes persistent volumes map onto simplyblock logical volumes: provisioning, access modes, reclaim policies, and multipath NVMe-oF connections."
-weight: 30200
+weight: 30120
 ---
 <!--
   SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH

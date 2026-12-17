@@ -1,7 +1,7 @@
 ---
 title: "Linux Block Devices (lblk)"
 description: "How simplyblock clusters use arbitrary Linux block devices, such as SAS or SATA SSDs and cloud volumes, instead of NVMe PCIe devices."
-weight: 30650
+weight: 30080
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

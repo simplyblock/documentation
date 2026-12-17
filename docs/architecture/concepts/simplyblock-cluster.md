@@ -1,7 +1,7 @@
 ---
 title: Simplyblock Cluster
 description: "A simplyblock deployment consists of a control plane and one or more storage clusters, whose storage nodes take primary, secondary, and tertiary roles."
-weight: 30000
+weight: 30160
 ---
 <!--
   SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH

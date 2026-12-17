@@ -1,7 +1,7 @@
 ---
 title: "Snapshot Copy-on-Write"
 description: "Simplyblock turns the copy-on-write after a snapshot into a metadata-only page copy and merges the data back when the snapshot is deleted."
-weight: 30510
+weight: 30170
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

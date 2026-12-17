@@ -1,7 +1,7 @@
 ---
 title: "Distributed File Storage"
 description: "How simplyblock provides shared file storage: pNFS separates file metadata from file data, so many nodes read and write one filesystem directly over NVMe/TCP."
-weight: 30240
+weight: 30010
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH

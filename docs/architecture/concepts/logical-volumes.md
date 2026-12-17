@@ -1,7 +1,7 @@
 ---
 title: "Logical Volumes"
 description: "Logical volumes in simplyblock are thin-provisioned virtual NVMe devices, carved from a storage pool and spread across all devices of a storage cluster."
-weight: 30100
+weight: 30090
 ---
 <!--
   SPDX-FileCopyrightText: 2025-2026 simplyblock GmbH

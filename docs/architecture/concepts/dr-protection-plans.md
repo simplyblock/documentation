@@ -1,7 +1,7 @@
 ---
 title: "DR Protection Plans"
 description: "A protection plan declares the DR sites, the storage classes to protect, the replication methods, and the S3 stores. DR paths declare the allowed directions."
-weight: 30900
+weight: 30030
 ---
 <!--
   SPDX-FileCopyrightText: 2026 simplyblock GmbH
