@@ -46,9 +46,9 @@ quay.io/simplyblock-io/cert-manager-webhook:v1.16.2
 quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
 quay.io/simplyblock-io/local-path-provisioner:v0.0.30
 quay.io/simplyblock-io/busybox:1.37.0
-quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
-quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7
-quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7
+quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7.2
+quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7.2
+quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7.2
 quay.io/simplyblock-io/numa-resource-plugin:v1.0.0
 quay.io/simplyblock-io/csi-provisioner:v5.1.0
 quay.io/simplyblock-io/csi-attacher:v4.7.0
@@ -83,7 +83,7 @@ Upgrades run by the Helm chart (`upgrade.enabled=true`) additionally pull the up
 version:
 
 ```plain title="Image of the release upgrade jobs"
-quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7
+quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7.2
 ```
 
 The `kubectl`, `alpine`, `alpine-tools`, and

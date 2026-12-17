@@ -93,7 +93,7 @@ metadata:
 spec:
   source:
     local:
-      image: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
+      image: quay.io/simplyblock-io/simplyblock:26.4.0-beta7.2
 ```
 
 ```bash title="Creating the control plane"
@@ -262,14 +262,14 @@ mirror:
         - name: simplyblock-operator
           channels:
             - name: alpha
-              minVersion: 26.4.0-beta7
-              maxVersion: 26.4.0-beta7
+              minVersion: 26.4.0-beta7.2
+              maxVersion: 26.4.0-beta7.2
   additionalImages:
-    - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7
-    - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
-    - name: quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7
-    - name: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
-    - name: quay.io/simplyblock-io/ultra:26.4.0-beta7
+    - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/simplyblock:26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/ultra:26.4.0-beta7.2
     - name: quay.io/simplyblock-io/fdb-kubernetes-operator:v2.13.0
     - name: quay.io/simplyblock-io/fdb-kubernetes-monitor:7.3.63
     - name: quay.io/simplyblock-io/foundationdb-exporter:3.1.0
@@ -282,8 +282,8 @@ mirror:
     - name: quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
     - name: quay.io/simplyblock-io/local-path-provisioner:v0.0.30
     - name: quay.io/simplyblock-io/busybox:1.37.0
-    - name: quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7
-    - name: quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7
+    - name: quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7.2
     - name: quay.io/simplyblock-io/numa-resource-plugin:v1.0.0
     - name: quay.io/simplyblock-io/csi-provisioner:v5.1.0
     - name: quay.io/simplyblock-io/csi-attacher:v4.7.0
