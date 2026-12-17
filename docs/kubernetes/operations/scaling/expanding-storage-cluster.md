@@ -31,6 +31,10 @@ One expansion runs per cluster at a time. Several workers may be listed in the s
 after another, since the control plane refuses the addition of the next worker while an expansion is open, and the
 operator retries it.
 
+A cluster that was created with the single-node seed mode is grown one node at a time, and its expansion also grows the
+journals and converts the volumes of the seed phase. It is described in
+[Single-Node Seed Cluster](single-node-seed-cluster.md).
+
 ## Preconditions
 
 The role rotation is only safe on a quiescent and fully redundant cluster, so the control plane refuses an expansion
