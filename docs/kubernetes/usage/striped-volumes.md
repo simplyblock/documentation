@@ -45,9 +45,9 @@ before anything is created, and the claim stays `Pending`.
 
 ## Enabling Striping Through a Storage Pool
 
-The operator writes the StorageClass of a pool it manages from the pool's `spec.volumeDefaults`. `stripeWidth` and
-`stripeSize` become `stripe_width` and `stripe_size`. An authored class for a pool uses the same parameters (see
-[Storage Class](storage-class.md#pool-volume-defaults-and-class-parameters)).
+The operator writes the StorageClass of a pool that sets `spec.storageClass` from the pool's `spec.volumeDefaults`.
+`stripeWidth` and `stripeSize` become `stripe_width` and `stripe_size`. An authored class for a pool uses the same
+parameters (see [Storage Class](storage-class.md#pool-volume-defaults-and-class-parameters)).
 
 ```yaml title="Example of a striped StoragePool (striped-pool.yaml)"
 apiVersion: storage.simplyblock.io/v1alpha2
@@ -61,6 +61,7 @@ spec:
     stripeWidth: 4
     stripeSize: 64Ki
     filesystem: xfs
+  storageClass: {}
 ```
 
 `spec.volumeDefaults` is immutable, so the stripe width of a pool is fixed when the pool is created. A pool with

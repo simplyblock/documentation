@@ -22,8 +22,11 @@ Two kinds of StorageClass provision simplyblock volumes:
   `simplyblock`, the class is `simplyblock-production`. It uses
   `WaitForFirstConsumer`, the reclaim policy `Delete`, and allows volume expansion. It is not marked as the default
   StorageClass of the Kubernetes cluster.
-- **Authored class:** for every other pool, the StorageClass is written by an administrator and assigned to the pool by
-  labels, as described in [Storage Class](storage-class.md).
+- **Pool class:** for any other pool that sets `spec.storageClass`, the operator creates the StorageClass
+  `simplyblock-<namespace>-<cluster>-<pool>`, with the reclaim policy, binding mode, expansion, and mount options that
+  block states.
+- **Authored class:** for every pool, further StorageClasses can be written by an administrator and assigned to the
+  pool by labels, as described in [Storage Class](storage-class.md).
 
 The classes of a pool are listed in its status:
 

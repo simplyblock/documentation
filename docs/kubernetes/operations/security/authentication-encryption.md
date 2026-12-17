@@ -53,7 +53,7 @@ Authentication is only enforced once `allowedNodes` is non-empty. A non-empty `a
 `enableDHCHAP` belongs in the manifest that creates the pool. `allowedNodes` stays mutable.
 
 The default pool that is created with a cluster (`<cluster>-default`) carries no DHCHAP setting. DHCHAP is therefore
-configured on an additional pool, together with a StorageClass assigned to it.
+configured on an additional pool, which gets its StorageClass from the operator or from an administrator.
 
 ## StorageClass of a DHCHAP Pool
 
@@ -70,9 +70,31 @@ The pool UUID is known once the pool is `Ready`:
 kubectl get storagepool pool-a -n simplyblock -o jsonpath='{.status.uuid}'
 ```
 
-The operator only writes a StorageClass for a cluster's default pool. For any other pool, the StorageClass is authored
-and assigned to the pool by the three labels described in [Storage Class](../../usage/storage-class.md). For a DHCHAP
-pool it also carries `dhchap_node_selector`:
+A pool that sets `spec.storageClass` gets its StorageClass from the operator, with `dhchap_node_selector` already set
+(see [Storage Class](../../usage/storage-class.md#storageclass-created-by-a-storage-pool)). The operator writes the
+class once the pool UUID is known, so the class never lacks the selector:
+
+```yaml title="Example of a DHCHAP pool that has the operator write its StorageClass (pool-a.yaml)"
+apiVersion: storage.simplyblock.io/v1alpha2
+kind: StoragePool
+metadata:
+  name: pool-a
+  namespace: simplyblock
+spec:
+  clusterRef: production
+  allowedNodes:
+    - worker-1
+    - worker-2
+  volumeDefaults:
+    enableDHCHAP: true
+  storageClass: {}
+```
+
+`allowedNodes` has to be non-empty when the class is written. A class written for a pool without allowed nodes
+carries no `dhchap_node_selector`, and it cannot gain one later.
+
+For a pool without `spec.storageClass`, the StorageClass is authored and assigned to the pool by the three labels
+described in [Storage Class](../../usage/storage-class.md). For a DHCHAP pool it also carries `dhchap_node_selector`:
 
 ```yaml title="Example of a StorageClass for the DHCHAP pool (pool-a-class.yaml)"
 apiVersion: storage.k8s.io/v1
