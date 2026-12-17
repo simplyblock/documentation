@@ -383,12 +383,12 @@ The supercluster records its events on its own `StorageCluster`:
 
 The operator exports the following metrics:
 
-| Metric                                                | Description                                                          |
-|-------------------------------------------------------|----------------------------------------------------------------------|
-| `simplyblock_supercluster_member_count`               | Placement groups by state: `eligible`, `cordoned`, and `notServing`. |
-| `simplyblock_supercluster_capacity_bytes`             | The combined `total`, `used`, and `provisioned` bytes.               |
-| `simplyblock_supercluster_placement_decisions_total`  | Volume placements by chosen placement group, or `exhausted`.         |
-| `simplyblock_supercluster_placement_duration_seconds` | Time taken to choose a placement group for a new volume.             |
+| Metric                                                | Description                                                                     |
+|-------------------------------------------------------|---------------------------------------------------------------------------------|
+| `simplyblock_supercluster_member_count`               | Placement groups by state: `eligible`, `cordoned`, `notServing`, and `missing`. |
+| `simplyblock_supercluster_capacity_bytes`             | The combined `total`, `used`, and `provisioned` bytes.                          |
+| `simplyblock_supercluster_placement_decisions_total`  | Volume placements by chosen placement group, or `exhausted`.                    |
+| `simplyblock_supercluster_placement_duration_seconds` | Time taken to choose a placement group for a new volume.                        |
 
 `simplyblock_supercluster_placement_decisions_total` shows a skewed placement: one placement group receiving every new
 volume while another stays empty. A rising `notServing` count shows a supercluster that runs on fewer placement groups

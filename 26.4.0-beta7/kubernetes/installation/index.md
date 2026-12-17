@@ -58,7 +58,7 @@ The operator manages the following resources. All of them use the API version `s
 | `ControlPlane`              | `cp`       | Entity   | The control plane, either installed locally by the operator or managed elsewhere. Created by the Helm chart.                                      |
 | `SimplyblockDriver`         | `sbd`      | Entity   | The CSI driver deployment. Created by the Helm chart.                                                                                             |
 | `ClusterDeploymentConfig`   | `cdc`      | Entity   | A complete deployment in one document. Once approved, it is expanded into a storage cluster and its nodes.                                        |
-| `StorageCluster`            | `stc`      | Entity   | One simplyblock storage cluster or supercluster. Several can share a namespace. Owns its nodes and pools.                                         |
+| `StorageCluster`            | `stc`      | Entity   | One simplyblock storage cluster, at most one per namespace. Owns its nodes and pools.                                                             |
 | `StorageNode`               | `sn`       | Entity   | One storage node on a worker and socket. Normally generated from a `ClusterDeploymentConfig`.                                                     |
 | `StoragePool`               | `sp`       | Entity   | A tenancy unit with capacity and QoS limits. StorageClasses attach to it by label.                                                                |
 | `StorageBackupPolicy`       | `sbp`      | Entity   | Backup schedule and retention for the claims its selector matches.                                                                                |
@@ -79,6 +79,7 @@ The operator manages the following resources. All of them use the API version `s
 | `S3Bucket`                  | `s3bkt`    | Entity   | One S3 bucket and its backing volume.                                                                                                             |
 | `TestFailover`              | `tfo`      | Entity   | One non-disruptive test-failover drill.                                                                                                           |
 | `StorageSiteDeployment`     | `sbsd`     | Entity   | The storage deployment of a managed site, requested from the hub.                                                                                 |
+| `StretchedCluster`          | `sbstr`    | Entity   | A stretched cluster across two sites, requested from the hub.                                                                                     |
 | `StorageFenceRemediation`   | `sfr`      | Entity   | The remediation of a storage-fenced node on a two-node cluster, created by NodeHealthCheck from the template `sfrt`.                              |
 
 Every `*Ops` resource shares one shape: an immutable `spec.action`, a mutable `spec.abort`, and a `status.phase` of

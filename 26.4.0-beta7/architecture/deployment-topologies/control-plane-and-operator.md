@@ -58,7 +58,7 @@ resolve.
 
 Characteristics of a control plane per site:
 
-- **Independent quorum:** Neither control plane depends on the other site, or on the link between the sites,
+- **No stretched control plane:** Neither control plane depends on the other site, or on the link between the sites,
   for its quorum. The loss of a site takes down only the control plane of that site.
 - **Failover from the copies:** When a site is lost, the control plane of the other site fails consistency groups over
   from the replicated copies it holds, without any record of the lost control plane.
@@ -79,9 +79,8 @@ manages the storage clusters of many managed clusters.
 
 ![Centralized control plane and operator on a hub cluster](../../assets/images/architecture/topology-cp-hub.svg)
 
-- **Managed cluster to hub:** The operator of a managed cluster reaches the Management API of the hub over HTTPS, or
-  over HTTP where the hub runs without TLS, as for [edge clusters](edge-clusters.md), and authenticates with a bearer
-  token. It discovers the workers and devices of its cluster, creates the storage
+- **Managed cluster to hub:** The operator of a managed cluster reaches the Management API of the hub over HTTPS and
+  authenticates with a bearer token. It discovers the workers and devices of its cluster, creates the storage
   cluster, its storage nodes, and pools through the hub, and maintains the CSI configuration.
 - **Hub to managed cluster:** The hub control plane reaches the storage nodes of every managed cluster on the storage
   node API and RPC ports. It configures and monitors them and runs restarts and recovery.

@@ -96,7 +96,7 @@ metadata:
 spec:
   source:
     local:
-      image: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
+      image: quay.io/simplyblock-io/simplyblock:26.4.0-beta7.2
 ```
 
 ```bash title="Creating the control plane"
@@ -151,8 +151,8 @@ oc -n simplyblock get operatorops discover-now -w
 The run probes every schedulable worker and ends `Succeeded`. It writes a draft `ClusterDeploymentConfig` named
 `discovered-discover-now`. Nothing is deployed from a draft. To limit the run to labeled workers or to certain
 devices, see [Create a Storage Cluster](k8s-storage-plane.md).
-Control-plane nodes are left out unless `spec.discover.enableControlPlaneNodes` is set to `true`, or the cluster is
-compact, and their taints are tolerated, as described in [Storage Nodes on Control-Plane Nodes](#storage-nodes-on-control-plane-nodes).
+Control-plane nodes are left out unless `spec.discover.enableControlPlaneNodes` is set to `true` and their taints
+are tolerated, as described in [Storage Nodes on Control-Plane Nodes](#storage-nodes-on-control-plane-nodes).
 
 Devices that carry a partition table are not reported. A device whose table is stale, such as one left by an earlier
 simplyblock cluster, is reported once `spec.discover.enablePartitionedDevices` is set to `true`.
@@ -265,14 +265,14 @@ mirror:
         - name: simplyblock-operator
           channels:
             - name: alpha
-              minVersion: 26.4.0-beta7
-              maxVersion: 26.4.0-beta7
+              minVersion: 26.4.0-beta7.2
+              maxVersion: 26.4.0-beta7.2
   additionalImages:
-    - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7
-    - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
-    - name: quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7
-    - name: quay.io/simplyblock-io/simplyblock:26.4.0-beta7
-    - name: quay.io/simplyblock-io/ultra:26.4.0-beta7
+    - name: quay.io/simplyblock-io/simplyblock-operator:v26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/simplyblock-upgrade:26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/simplyblock:26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/ultra:26.4.0-beta7.2
     - name: quay.io/simplyblock-io/fdb-kubernetes-operator:v2.13.0
     - name: quay.io/simplyblock-io/fdb-kubernetes-monitor:7.3.63
     - name: quay.io/simplyblock-io/foundationdb-exporter:3.1.0
@@ -285,8 +285,8 @@ mirror:
     - name: quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
     - name: quay.io/simplyblock-io/local-path-provisioner:v0.0.30
     - name: quay.io/simplyblock-io/busybox:1.37.0
-    - name: quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7
-    - name: quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7
+    - name: quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7.2
+    - name: quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7.2
     - name: quay.io/simplyblock-io/numa-resource-plugin:v1.0.0
     - name: quay.io/simplyblock-io/csi-provisioner:v5.1.0
     - name: quay.io/simplyblock-io/csi-attacher:v4.7.0
@@ -451,7 +451,8 @@ parallel. When the cluster is activated, it is set to what the storage can affor
   has at least one parity chunk and the cluster has a spare domain: more domains than a stripe has chunks, data and
   parity together, by at least the fault tolerance of the cluster. With a 2+1 scheme and a fault tolerance of one,
   that is four domains.
-- **Otherwise:** the fault tolerance of the cluster, counted in workers.
+- **Otherwise:** the fault tolerance of the cluster, counted in workers. This includes a stretched cluster, where a
+  failure domain is a site, and a cluster with synchronous replication.
 
 `spec.maxConcurrentWorkerRestarts` of the `StorageCluster`, where set, narrows the value.
 
@@ -525,9 +526,8 @@ the node is reported with a `WorkerDeclined` event. The tolerations of the run a
 `spec.cluster.tolerations`, so that the storage node DaemonSet can schedule onto the same nodes.
 
 **2. Discovery must be told to include control-plane nodes.** Even when their taints are tolerated, control-plane
-nodes are declined until `spec.discover.enableControlPlaneNodes` is set. On a compact cluster, where every node is a
-control-plane node that also carries the worker role, discovery includes them unless the field is set to `false`. An
-included node is reported with a `ControlPlaneNodeIncluded` event.
+nodes are declined until `spec.discover.enableControlPlaneNodes` is set. An included node is reported with a
+`ControlPlaneNodeIncluded` event.
 
 ```yaml title="discover-control-plane.yaml"
 apiVersion: storage.simplyblock.io/v1alpha2

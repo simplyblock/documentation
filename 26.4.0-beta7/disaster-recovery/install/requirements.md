@@ -137,10 +137,8 @@ Every site cluster must provide:
 - **Snapshot support:** The external snapshot controller with the VolumeSnapshot and VolumeGroupSnapshot CRDs. They
   are part of every simplyblock installation: the Simplyblock Operator Helm chart installs them by default
   (`snapshotcontroller.create`), independent of DR.
-- **csi-addons:** The csi-addons controller and CRDs, which the simplyblock CSI driver uses for replication, volume
-  group replication, and network fencing. The Simplyblock Operator Helm chart installs them, together with the
-  csi-addons sidecar of the CSI driver, only with `csiaddons.create=true`. The value is `false` by default, so it must
-  be set on every site.
+- **csi-addons:** The csi-addons controller and CRDs, which the simplyblock CSI driver uses for replication, fencing,
+  and space reclamation. They are installed together with simplyblock storage, independent of DR.
 - **Unique cluster name:** Every site joins the hub under a cluster name that is unique on the hub. The same name is
   used in the protection plans and must be reused when a site rejoins after a hub recovery.
 - **Hub reachability:** Outbound HTTPS access to the hub API server (see [Networking](#networking)).
@@ -172,10 +170,10 @@ A disaster recovery setup uses two kinds of S3 buckets. They hold different data
 are configured in different places. The storage-level backups of a simplyblock storage cluster, described in
 [Backup and Recovery](../../kubernetes/operations/data-protection/backup-recovery.md), are independent of DR.
 
-| Bucket             | Content                                                                               | Used for                                                                                    | Configured in | Configured when |
-|--------------------|---------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|---------------|-----------------|
-| DR metadata bucket | Kubernetes objects of protected applications and volume metadata                      | Restoring the application objects on the target site during a failover, relocation, or test |               |                 |
-| Archive bucket     | Signed DR state bundles of the hub, and the reports of all recovery actions and tests | Rebuilding a lost hub, recovery after a cyberattack, and audit                              |               |                 |
+| Bucket             | Content                                                                                                          | Used for                                                                                                                              | Configured in | Configured when |
+|--------------------|------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|---------------|-----------------|
+| DR metadata bucket | Kubernetes objects of protected applications, volume metadata, and the volume backups of the backup method types | Restoring the application objects on the target site during a failover, relocation, or test, and restoring volumes after a total loss |               |                 |
+| Archive bucket     | Signed DR state bundles of the hub, and the reports of all recovery actions and tests                            | Rebuilding a lost hub, recovery after a cyberattack, and audit                                                                        |               |                 |
 
 The buckets can be served by the same object store, but they should not be the same bucket. The archive bucket in
 particular belongs in a location that survives the loss of the hub and of every site.
@@ -185,7 +183,8 @@ particular belongs in a location that survives the loss of the hub and of every 
 Every site of a protection plan names a DR metadata bucket. One bucket with one credential can serve all sites of all
 plans, and this is the simplest setup. Separate buckets per site or per plan are possible as well. During a failover or
 relocation, the Kubernetes objects of the application are restored from it on the target site, and tests read from it
-as well.
+as well. With a backup method type, the storage writes the backups of the site's primary volumes into the site's
+store, so a plan with such a method declares its stores per site (`spec.s3Profiles`).
 
 - **Configuration:** Declared per site in the protection plan (`spec.s3Profiles` with bucket, endpoint, region, and
   credential Secret), or referenced as an existing profile (`spec.s3Profile`). The credential Secret is created by the
@@ -209,23 +208,25 @@ and the sites, and therefore the one that needs object lock.
 ### Simplyblock Backup Buckets
 
 Simplyblock storage clusters back up volumes as incremental copy-on-write snapshots to S3, independent of DR (see
-[Backup and Recovery](../../kubernetes/operations/data-protection/backup-recovery.md)). Their buckets are configured
-with the storage clusters and are not used by DR.
+[Backup and Recovery](../../kubernetes/operations/data-protection/backup-recovery.md)). The backup method types of a
+protection plan use the same mechanism, but with the site's DR metadata store as the target and the interval and
+retention of the method, so no separate bucket is needed for DR.
 
 ## Networking
 
 Every connection between the hub and the sites is opened from the site to the hub. The hub
 never opens a connection to a site and does not store a kubeconfig of any site.
 
-| Direction                                                   | Source                                      | Destination                               | Port                         | Protocol | Purpose                                 |
-|-------------------------------------------------------------|---------------------------------------------|-------------------------------------------|------------------------------|----------|-----------------------------------------|
-| Within the hub cluster, between nodes                       | Hub API server                              | dr-hub webhook Service                    | 9443                         | HTTPS    | Admission webhooks for DR objects       |
-| Within the hub cluster, between nodes                       | Prometheus                                  | dr-hub metrics                            | 8443                         | HTTPS    | DR metrics                              |
-| Within the hub cluster, between nodes                       | Kubelet (hub)                               | dr-hub                                    | 8081                         | HTTP     | Liveness and readiness probes           |
-| Between clusters: egress from each site, ingress to the hub | OCM klusterlet and addon agents (each site) | Hub API server                            | 6443 or 443                  | HTTPS    | Registration, status, and DR tasks      |
-| Egress from the hub and every site                          | Hub and sites                               | DR metadata buckets                       | 443 (or the endpoint's port) | HTTPS    | Application objects and volume metadata |
-| Egress from the hub                                         | Hub                                         | Archive bucket                            | 443 (or the endpoint's port) | HTTPS    | State bundles and reports               |
-| Between clusters: site to site, both directions             | Storage nodes (each storage cluster)        | Storage nodes of the peer storage cluster | 4420-4499                    | NVMe/TCP | Storage-level replication               |
+| Direction                                                   | Source                                      | Destination                               | Port                         | Protocol | Purpose                                                                         |
+|-------------------------------------------------------------|---------------------------------------------|-------------------------------------------|------------------------------|----------|---------------------------------------------------------------------------------|
+| Within the hub cluster, between nodes                       | Hub API server                              | dr-hub webhook Service                    | 9443                         | HTTPS    | Admission webhooks for DR objects                                               |
+| Within the hub cluster, between nodes                       | Prometheus                                  | dr-hub metrics                            | 8443                         | HTTPS    | DR metrics                                                                      |
+| Within the hub cluster, between nodes                       | Kubelet (hub)                               | dr-hub                                    | 8081                         | HTTP     | Liveness and readiness probes                                                   |
+| Between clusters: egress from each site, ingress to the hub | OCM klusterlet and addon agents (each site) | Hub API server                            | 6443 or 443                  | HTTPS    | Registration, status, and DR tasks                                              |
+| Egress from the hub and every site                          | Hub and sites                               | DR metadata buckets                       | 443 (or the endpoint's port) | HTTPS    | Application objects, volume metadata, volume backups of the backup method types |
+| Egress from the hub                                         | Hub                                         | Archive bucket                            | 443 (or the endpoint's port) | HTTPS    | State bundles and reports                                                       |
+| Egress from the storage nodes of each site                  | Storage nodes                               | DR metadata buckets                       | 443 (or the endpoint's port) | HTTPS    | Volume backups of the backup method types                                       |
+| Between clusters: site to site, both directions             | Storage nodes (each storage cluster)        | Storage nodes of the peer storage cluster | 4420-4499                    | NVMe/TCP | Storage-level replication                                                       |
 
 No ingress into a site cluster is needed from the hub. A site only accepts inbound connections from the storage
 nodes of its peer storage cluster, for replication.
@@ -295,8 +296,7 @@ requirement.
   EKS).
 - The hub nodes meet the sizing recommendation, and etcd runs on fast local disks.
 - Every site runs Kubernetes 1.30 or later and meets the simplyblock software and hardware requirements.
-- The simplyblock CSI driver on every site supports csi-addons replication, and the Simplyblock Operator chart is
-  installed with `csiaddons.create=true`.
+- The simplyblock CSI driver on every site supports csi-addons replication.
 - Every site has a unique cluster name.
 - Storage class names and zone names used by applications are identical on source and target sites. Network
   attachment definitions of virtual machines are either identical or bound to the same role in the site profiles.
@@ -305,6 +305,8 @@ requirement.
 - Versioning, object lock (compliance mode), and server-side encryption are enabled on the buckets.
 - Write-only credentials are issued to the hub and sites, and a read-only restore credential and the bundle
   public key are stored offline.
+- For a backup method type, the plan declares its stores per site, and the storage nodes of every site reach the
+  site's store.
 - Every site reaches the hub API server over HTTPS (6443 or 443). No inbound connection to the sites is needed.
 - The storage clusters that replicate have network connectivity on the simplyblock storage ports.
 - A site that runs its own control plane is declared on the hub with its `simplyblock-control-plane` Secret, and the
