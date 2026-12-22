@@ -254,18 +254,17 @@ kubectl -n simplyblock patch clusterdeploymentconfig discovered-initial-discover
 
 ## Storage for the Control Plane
 
-FoundationDB and Prometheus of the control plane store their data on persistent volumes. GKE provides the Compute
-Engine persistent disk CSI driver and the default StorageClass `standard-rwo`, which can be used for the control plane.
-Host-local storage is not suitable, because an upgrade of a node pool replaces its nodes.
+FoundationDB and Prometheus of the control plane store their data on persistent volumes. On GKE, they use the
+Compute Engine persistent disk CSI driver (`pd.csi.storage.gke.io`). The operator chooses the default StorageClass of
+the cluster when it belongs to this driver, and `standard-rwo` otherwise. Node-local storage is not used, because an
+upgrade of a node pool replaces its nodes. See [Storage for the Control Plane](control-plane-storage.md).
 
-The class is set with the Helm value `controlplane.storageclass.name`. Left empty, the claims of the control plane
-carry no class and bind to the default class of the cluster, and the operator still installs local-path-provisioner,
-which the control plane then does not use.
+Another class is set with the Helm value `controlplane.storageclass.name`, and the operator then does not choose one.
 
 ```yaml title="Helm values naming the StorageClass of the control plane on GKE"
 controlplane:
   storageclass:
-    name: standard-rwo
+    name: premium-rwo
 ```
 
 ## Upgrades and Repairs
