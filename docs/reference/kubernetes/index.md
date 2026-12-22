@@ -111,15 +111,17 @@ controlplane:
         operator: Exists
         effect: NoSchedule
   storageclass:
-    name: local-path
+    name: fast-block
   foundationdb:
     redundancyMode: triple
     nodeSelector:
       storage.simplyblock.io/foundationdb: ""
 ```
 
-The StorageClass in `controlplane.storageclass.name` backs the FoundationDB volumes. It should not be a simplyblock
-StorageClass, because the storage cluster depends on the control plane.
+The StorageClass in `controlplane.storageclass.name` backs the FoundationDB and Prometheus volumes. It must not be a
+simplyblock StorageClass, because the storage cluster depends on the control plane. When the value is left empty, the
+class is chosen by the operator, see
+[Storage for the Control Plane](../../kubernetes/installation/control-plane-storage.md).
 
 ### Narrowing the First Discovery Run
 
@@ -202,7 +204,7 @@ installation.
 ```yaml title="Example of values enabling observability with Slack notifications (values.yaml)"
 controlplane:
   storageclass:
-    name: local-path
+    name: fast-block
   observability:
     enabled: true
     graylog:

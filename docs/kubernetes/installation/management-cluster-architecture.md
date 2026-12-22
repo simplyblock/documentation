@@ -50,7 +50,8 @@ spec:
 ```
 
 The `local` member also accepts `replicas` for the management API (default 2), `resources`, `tolerations`,
-`nodeSelector`, and `foundationDB.storageClassName` and `foundationDB.resources`.
+`nodeSelector`, `foundationDB.storageClassName` and `foundationDB.resources`, and `localStorage` (see
+[Storage for the Control Plane](control-plane-storage.md)).
 
 `foundationDB.nodeSelector` and `foundationDB.tolerations` place the FoundationDB processes apart from the rest of the
 control plane and replace `nodeSelector` and `tolerations` for them. Adding a storage node reboots its worker, so two
@@ -67,8 +68,11 @@ database.
 ## Installation Order
 
 For a local control plane, the operator applies the components in a fixed order, reported in `status.step.state`:
-`ApplyingFoundationDB`, `AwaitingFoundationDB`, `BuildingIndices`, `ApplyingAPI`, `AwaitingAPI`, and `Installed`. The database
-has to reach quorum before the management API starts, so the first installation takes a few minutes.
+`ApplyingStorage`, `AwaitingStorage`, `ApplyingFoundationDB`, `AwaitingFoundationDB`, `BuildingIndices`, `ApplyingAPI`,
+`AwaitingAPI`, and `Installed`. In the two storage steps, the StorageClass of the control plane's volumes is chosen,
+and the [node-local storage driver](control-plane-storage.md#node-local-storage-driver) is installed where it is
+needed. The database has to reach quorum before the management API starts, so the first installation takes a few
+minutes.
 
 ```bash title="Watch the control plane"
 kubectl -n simplyblock get controlplane simplyblock -w
@@ -94,6 +98,7 @@ replicas and whether the component is essential.
 | `simplyblock-admin-control`          | No        | A long-lived administrative pod with the control plane tooling.                                                                                                                                                                                         |
 | `simplyblock-prometheus`             | No        | The control plane's Prometheus, a `Prometheus` resource run by the prometheus-operator. It keeps 90 days of metrics, capped at 18 GB of its 20 GiB volume.                                                                                              |
 | `simplyblock-fdb-exporter`           | No        | Exports FoundationDB status as Prometheus metrics.                                                                                                                                                                                                      |
+| `controlplane-storage`               | No        | The [node-local storage driver](control-plane-storage.md#node-local-storage-driver) for the FoundationDB and Prometheus volumes. Only installed when the StorageClass `simplyblock-controlplane-storage` is in use.                                     |
 
 In addition, the Helm chart installs the `simplyblock-operator`, which reconciles the simplyblock custom resources into
 Management API calls. With `controlplane.observability.enabled`, the chart also installs the optional logging and
@@ -106,7 +111,7 @@ dashboard stack with Graylog, Grafana, and a log collector. It is only available
 | `simplyblock-webappapi` | 2 replicas by default, spread across nodes and rolled one at a time |
 | FoundationDB            | 3 or 5 coordinators, depending on the redundancy mode               |
 | Tasks and monitoring    | Task queue in FoundationDB survives pod restarts                    |
-| Prometheus              | StatefulSet with persistent volume                                  |
+| Prometheus              | 2 replicas, each with a persistent volume of its own                |
 
 The FoundationDB redundancy is set with the Helm value `controlplane.foundationdb.redundancyMode`, which the chart
 translates into `spec.source.local.foundationDB.replicas`:
@@ -114,7 +119,8 @@ translates into `spec.source.local.foundationDB.replicas`:
 - **`double` (default):** 3 coordinators. Suitable for 3 workers, tolerates the loss of one.
 - **`triple`:** 5 coordinators. Suitable for 5 or more workers, tolerates the loss of two.
 
-FoundationDB stores its data on persistent volumes of the StorageClass set with `controlplane.storageclass.name`.
+FoundationDB stores its data on persistent volumes. Their StorageClass is chosen by the operator, or set with
+`controlplane.storageclass.name`. See [Storage for the Control Plane](control-plane-storage.md).
 
 ## Control Plane Operations
 

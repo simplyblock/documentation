@@ -25,8 +25,8 @@ On OpenShift, the operator is installed through OperatorHub instead, as describe
   is synced. Without it, the chart refuses to render, and TLS must be disabled explicitly with `tls.enabled=false`.
   See [Securing the Control Plane](security.md).
 
-The FoundationDB CRDs, the CSI snapshot controller, and a local-path provisioner do not have to be installed first.
-The `ControlPlane` installs the ones the cluster lacks, as set by `controlplane.local.prerequisites` (see
+The FoundationDB CRDs, the CSI snapshot controller, and a StorageClass for the control plane do not have to be
+installed first. The `ControlPlane` installs what the cluster lacks, as set by `controlplane.local.prerequisites` (see
 [Install the Control Plane](k8s-control-plane.md#key-helm-values)).
 
 ## Operator and Control Plane
