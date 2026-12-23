@@ -12,12 +12,13 @@ Simplyblock exports its I/O statistics, capacity, status, CPU utilization, and r
 metrics. They are the source of the Grafana dashboards, and any Prometheus-compatible system can scrape and query them
 directly, for example, to build its own dashboards, alert rules, or capacity reports.
 
-There are two sources:
+There are three sources:
 
 - The **control plane exporter** publishes the state of every cluster, storage node, device, pool, logical volume,
   and replication relationship. It is scraped by the Prometheus of the control plane's observability stack.
 - The **Simplyblock Operator** publishes the state of the Kubernetes resources it manages and of the operations it
   runs.
+- The **CSI sidecars** publish the result and the duration of every call to the CSI driver.
 
 ## Control Plane Exporter
 
@@ -37,21 +38,24 @@ exported, and every instance of the management API returns the same values.
 
 ### Labels
 
-| Level          | Labels                                                                          |
-|----------------|---------------------------------------------------------------------------------|
-| Cluster        | `cluster`, `cluster_name`                                                       |
-| Storage node   | `cluster`, `cluster_name`, `snode`, `hostname`                                  |
-| Device         | `cluster`, `cluster_name`, `snode`, `device`                                    |
-| Pool           | `cluster`, `cluster_name`, `pool`, `pool_name`                                  |
-| Logical volume | `cluster`, `cluster_name`, `pool`, `pool_name`, `lvol`, `lvol_name`, `pvc_name` |
-| Replication    | The logical volume labels, and `policy`, `policy_name`, `peer_cluster`          |
-| CPU core       | The storage node labels, and `core_id`                                          |
-| CPU thread     | The CPU core labels, and `thread_name`                                          |
+| Level          | Labels                                                                                                                |
+|----------------|-----------------------------------------------------------------------------------------------------------------------|
+| Cluster        | `cluster`, `cluster_name`                                                                                             |
+| Storage node   | `cluster`, `cluster_name`, `snode`, `hostname`                                                                        |
+| Device         | `cluster`, `cluster_name`, `snode`, `device`                                                                          |
+| Pool           | `cluster`, `cluster_name`, `pool`, `pool_name`                                                                        |
+| Logical volume | `cluster`, `cluster_name`, `pool`, `pool_name`, `lvol`, `lvol_name`, `pvc_name`, `namespace`, `persistentvolumeclaim` |
+| Replication    | The logical volume labels, and `policy`, `policy_name`, `peer_cluster`                                                |
+| CPU core       | The storage node labels, and `core_id`                                                                                |
+| CPU thread     | The CPU core labels, and `thread_name`                                                                                |
 
 The labels `cluster`, `snode`, `device`, `pool`, `lvol`, and `policy` hold UUIDs, so series of different levels join on
 them. For example, the `pool` label of a logical volume series matches the `pool` label of its pool. The `*_name`
-labels and `pvc_name` hold the human-readable names for filters and legends. `pvc_name` is the PersistentVolumeClaim
-the volume belongs to.
+labels and `pvc_name` hold the human-readable names for filters and legends.
+
+`pvc_name` is the PersistentVolumeClaim the volume belongs to, as `<namespace>/<claim>`. The labels `namespace` and
+`persistentvolumeclaim` hold its two parts. They have the names the kubelet uses, so the volume series join with the
+`kubelet_volume_stats_*` series. The three labels are empty for a volume without a claim.
 
 ### I/O Statistics
 
@@ -191,14 +195,13 @@ with small random writes. Its results are scraped through the `simplyblock-rebal
 The operator registers its metrics with its own metrics endpoint. The endpoint is turned on with the operator
 argument `--metrics-bind-address`, for example, `:8443` for HTTPS, and is off when the argument is not set.
 
-The Helm chart sets the argument when the Helm value `operatorMetrics.enabled` is `true`, on the port in
-`operatorMetrics.port` (`8443` by default). The endpoint is served over HTTPS behind Kubernetes authentication and
-authorization, so a scraper presents a service account token bound to the `simplyblock-operator-metrics-reader`
-ClusterRole.
+The Helm chart turns the endpoint on by default. The Helm value `operatorMetrics.enabled` set to `false` turns it off,
+and `operatorMetrics.port` sets the port (`8443` by default). The endpoint is served over HTTPS behind Kubernetes
+authentication and authorization, so a scraper presents a service account token bound to the
+`simplyblock-operator-metrics-reader` ClusterRole.
 
-!!! note
-    `operatorMetrics.enabled` is `false` by default, so these metrics are not exposed by a default installation, and
-    the Prometheus of the control plane does not scrape them.
+The Prometheus of the control plane scrapes the endpoint without further setup when the operator runs in the namespace
+of the control plane.
 
 The metrics are named after the resource they describe. The `*_phase_state` gauges are 1 on the series whose `phase`
 label is the current phase and 0 on the others. The `*_operations_total` counters and `*_duration_seconds` histograms
@@ -222,3 +225,25 @@ cover the `*Ops` resources, with the labels `action` and `result` (`succeeded`, 
 
 In the table, a name that starts with an underscore continues the prefix of the first metric of its row. The device
 health metrics are described in [Device Health](device-health.md#events-and-metrics).
+
+## CSI Sidecar Metrics
+
+The sidecars of the CSI controller call the CSI driver to provision, resize, and snapshot volumes, and to check their
+health. Each sidecar publishes its calls as the histogram `csi_sidecar_operations_seconds`, with these labels:
+
+| Label              | Description                                                              |
+|--------------------|--------------------------------------------------------------------------|
+| `container`        | The sidecar, for example, `csi-provisioner`.                             |
+| `method_name`      | The CSI call, for example, `/csi.v1.Controller/CreateVolume`.            |
+| `grpc_status_code` | The result of the call. `OK` is a success, any other value is a failure. |
+| `driver_name`      | The name of the CSI driver.                                              |
+
+```plain title="Failed CSI calls per second, by call and result"
+sum by (method_name, grpc_status_code) (rate(csi_sidecar_operations_seconds_count{grpc_status_code!="OK"}[5m]))
+```
+
+The Prometheus of the control plane scrapes the sidecars through the `simplyblock-csi-sidecars` PodMonitor when the CSI
+driver runs in the namespace of the control plane.
+
+The metrics do not cover attaching a volume. The CSI driver connects a volume on the worker node, without a call from a
+sidecar.
