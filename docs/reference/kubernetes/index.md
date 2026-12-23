@@ -199,7 +199,7 @@ The observability stack is installed for the `standalone` profile. Graylog's ret
 and is divided across its indices: 14 days over 7 indices rotates every 48 hours. A later change reaches only a new
 installation.
 
-```yaml title="Example of values enabling observability with Slack notifications (values.yaml)"
+```yaml title="Example of values enabling observability, with a Slack receiver for alerts (values.yaml)"
 controlplane:
   storageclass:
     name: local-path
@@ -208,15 +208,17 @@ controlplane:
     graylog:
       retentionPeriod: 14d
       maxNumberIndex: "7"
-    grafana:
-      notifications:
-        slack:
-          enabled: true
-          url: https://hooks.slack.com/services/T000/B000/XXXX
+  alerting:
+    receivers:
+    - name: oncall
+      slack:
+        webhookURL: https://hooks.slack.com/services/T000/B000/XXXX
 ```
 
-The notification credentials are rendered into a ConfigMap, so read access to the release namespace is read access to
-them. Slack, Microsoft Teams, PagerDuty, Opsgenie, and a generic webhook are supported. See
+The alerts of the installation are Prometheus alert rules, delivered by the Alertmanager of the control plane to the
+receivers under `controlplane.alerting`. They do not depend on the observability stack. Slack, Microsoft Teams, e-mail,
+PagerDuty, and a generic webhook are supported. A credential given as a value is written into a Secret. The channels
+under `controlplane.observability.grafana.notifications` only serve alert rules created in Grafana. See
 [Alerts](../../kubernetes/operations/monitoring/alerts.md).
 
 !!! warning

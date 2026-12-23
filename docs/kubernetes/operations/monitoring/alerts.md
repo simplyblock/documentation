@@ -1,6 +1,6 @@
 ---
 title: "Alerting"
-description: "Pre-defined Grafana alert rules of the simplyblock control plane on Kubernetes, their notification channels configured through Helm, and the alerts endpoint."
+description: "Pre-defined alert rules of simplyblock on Kubernetes, their delivery through the Alertmanager, its receivers, and the alerts endpoint."
 weight: 10630
 ---
 <!--
@@ -8,28 +8,70 @@ weight: 10630
   SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
 -->
 
-Simplyblock uses Grafana to evaluate and deliver alerts. On Kubernetes, Grafana is part of the optional observability
-stack of a local control plane, installed when the Helm value `controlplane.observability.enabled` is `true`. The alert
-rules are provisioned by the chart, and the notification channels are configured through Helm values. Independently of
-Grafana, the control plane exposes the currently active conditions through a REST endpoint.
+On Kubernetes, the alerts of a simplyblock installation are Prometheus alert rules. The Prometheus of a local control
+plane evaluates them and sends every firing alert to an Alertmanager that runs next to it. The Alertmanager groups
+the alerts, mutes the symptoms of a cause that is already alerted on, and delivers them to the receivers configured
+through Helm values. Independently of that, the control plane exposes the currently active conditions through a REST
+endpoint.
+
+The rules and the Alertmanager are part of every local control plane. They do not depend on the optional
+observability stack (`controlplane.observability.enabled`), and Grafana takes no part in alerting.
+
+!!! info
+    Prometheus and the Alertmanager run through the Prometheus Operator, which the installation installs when
+    `controlplane.local.prerequisites.installPrometheusOperator` is `true` and the cluster does not already serve
+    `monitoring.coreos.com` resources. On a cluster that serves none, the installation leaves both out, and no alert
+    is evaluated.
 
 ## Pre-Defined Alerts
 
-The following alert rules are provisioned into Grafana and evaluated every minute:
+Every alert carries the label `severity`, which is `critical` or `warning`, and fires once its condition has lasted
+for the time in the column _For_.
 
-| Alert rule                                 | Trigger                                                                   |
-|--------------------------------------------|---------------------------------------------------------------------------|
-| `Device_status_online_to_unavailable`      | A storage device became unavailable.                                      |
-| `Device_status_online_to_read_only`        | A storage device changed to status read-only.                             |
-| `Cluster_status_online_to_degraded`        | The cluster changed to status degraded.                                   |
-| `Cluster_status_online_to_suspended`       | The cluster changed to status suspended.                                  |
-| `StorageNode_status_online_to_unreachable` | A storage node became unreachable.                                        |
-| `StorageNode_status_online_to_down`        | A storage node became unavailable.                                        |
-| `StorageNode_health_check_false`           | A storage node reports a negative health check.                           |
-| `Cluster_provisioned_capacity_reached`     | The critical provisioned capacity utilization of the cluster was reached. |
-| `Cluster_absolute_capacity_reached`        | The critical absolute capacity utilization of the cluster was reached.    |
-| `Lvol_status_online_to_offline`            | A logical volume became unavailable.                                      |
-| `Root Filesystem Low Space Alert`          | Free space of a root filesystem fell below 20%.                           |
+### Storage Nodes
+
+| Alert                                     | Severity | Fires when                                                          | For |
+|-------------------------------------------|----------|---------------------------------------------------------------------|-----|
+| `SimplyblockStorageNodeFailed`            | critical | A storage node failed, became unreachable, or is down.              | 1m  |
+| `SimplyblockStorageNodeOffline`           | critical | A storage node is offline.                                          | 5m  |
+| `SimplyblockStorageNodeDegraded`          | warning  | A storage node serves with devices or connections lost.             | 10m |
+| `SimplyblockStorageNodeNotProvisioned`    | warning  | A storage node did not come online.                                 | 30m |
+| `SimplyblockStorageNodeImagesOutOfDate`   | warning  | A storage node runs images other than its desired ones.             | 2h  |
+| `SimplyblockStorageNodeNetworkDetached`   | warning  | A declared network is not attached and verified.                    | 10m |
+| `SimplyblockStorageNodeHostUnreachable`   | warning  | The worker cannot reach the storage node on a network.              | 10m |
+| `SimplyblockStorageNodeHealthCheckFailed` | warning  | A storage node is online, but its health check fails.               | 10m |
+| `SimplyblockStorageNodeDrainBlocked`      | warning  | A node removal is held by volumes no PersistentVolume accounts for. | 5m  |
+
+### Storage Devices
+
+| Alert                                       | Severity | Fires when                                                     | For |
+|---------------------------------------------|----------|----------------------------------------------------------------|-----|
+| `SimplyblockStorageDeviceFailed`            | critical | A storage device failed.                                       | 1m  |
+| `SimplyblockStorageDeviceDegraded`          | warning  | A storage device is unavailable, read-only, or cannot be read. | 10m |
+| `SimplyblockStorageDeviceSMARTFailing`      | critical | The SMART data of a device says it is failing.                 | 5m  |
+| `SimplyblockStorageDeviceSMARTWarning`      | warning  | The SMART data of a device carries a warning.                  | 30m |
+| `SimplyblockStorageDeviceSlow`              | warning  | A device is slow against the other devices of the cluster.     | 30m |
+| `SimplyblockStorageDeviceHealthCheckFailed` | warning  | A storage device is online, but its health check fails.        | 10m |
+| `SimplyblockStorageDeviceNearlyFull`        | warning  | A device holds more than the capacity warning threshold.       | 15m |
+| `SimplyblockStorageDeviceReadLatencyHigh`   | warning  | The mean read latency of a device is over 50 ms.               | 15m |
+| `SimplyblockStorageDeviceWriteLatencyHigh`  | warning  | The mean write latency of a device is over 50 ms.              | 15m |
+
+### Storage Clusters, Pools, and Volumes
+
+| Alert                                     | Severity | Fires when                                                             | For |
+|-------------------------------------------|----------|------------------------------------------------------------------------|-----|
+| `SimplyblockStorageClusterUnavailable`    | critical | The cluster is not serving.                                            | 1m  |
+| `SimplyblockStorageClusterSuspended`      | critical | The cluster changed to status suspended.                               | 1m  |
+| `SimplyblockStorageClusterReadOnly`       | critical | The cluster changed to status read-only.                               | 1m  |
+| `SimplyblockStorageClusterDegraded`       | warning  | The cluster changed to status degraded.                                | 5m  |
+| `SimplyblockStorageClusterNotProvisioned` | warning  | The cluster did not come online.                                       | 1h  |
+| `SimplyblockClusterCapacityCritical`      | critical | The critical absolute capacity utilization of the cluster was reached. | 5m  |
+| `SimplyblockClusterCapacityWarning`       | warning  | The warning absolute capacity utilization of the cluster was reached.  | 5m  |
+| `SimplyblockStoragePoolInactive`          | warning  | A storage pool is inactive.                                            | 5m  |
+| `SimplyblockStoragePoolNearlyFull`        | warning  | A capacity-limited pool has used 90% of its limit.                     | 15m |
+| `SimplyblockStoragePoolFullyProvisioned`  | warning  | The volumes of a capacity-limited pool are promised its whole limit.   | 5m  |
+| `SimplyblockStoragePoolNotReady`          | warning  | A storage pool did not become ready.                                   | 30m |
+| `SimplyblockVolumeOffline`                | warning  | A logical volume changed to status offline.                            | 5m  |
 
 The capacity thresholds are set on the `StorageCluster`, in `spec.warningThreshold` and `spec.criticalThreshold`, each
 with a `capacity` and a `provisionedCapacity` value:
@@ -44,42 +86,126 @@ spec:
     provisionedCapacity: 200
 ```
 
-## Notification Channels
+### Control Plane and CSI Driver
 
-Every enabled channel receives every simplyblock alert. The channels are configured under
-`controlplane.observability.grafana.notifications` in the Helm values. With none of them enabled, no contact point is
-provisioned and the default notification policy of Grafana stays in place.
+| Alert                                      | Severity | Fires when                                                          | For |
+|--------------------------------------------|----------|---------------------------------------------------------------------|-----|
+| `SimplyblockControlPlaneNotReady`          | critical | The readiness probe of the control plane fails.                     | 5m  |
+| `SimplyblockControlPlaneComponentNotReady` | warning  | A control plane component has fewer ready replicas than desired.    | 10m |
+| `SimplyblockCSIControllerDown`             | critical | No replica of the CSI controller serves.                            | 5m  |
+| `SimplyblockCSINodePluginsNotReady`        | warning  | Fewer workers run a ready CSI node plugin than should.              | 15m |
+| `SimplyblockAPIRequestLatencyHigh`         | warning  | Requests to the management API take more than 5 s on average.       | 10m |
+| `SimplyblockAPIErrorRateHigh`              | warning  | More than 5% of the requests to the management API fail with a 5xx. | 10m |
 
-| Channel   | Values                                                                                                                             |
-|-----------|------------------------------------------------------------------------------------------------------------------------------------|
-| Slack     | `slack.enabled`, `slack.url` (incoming webhook URL)                                                                                |
-| Teams     | `teams.enabled`, `teams.url` (incoming webhook or workflow URL)                                                                    |
-| PagerDuty | `pagerduty.enabled`, `pagerduty.integrationKey`, `pagerduty.severity`, and the optional `class`, `component`, and `group`          |
-| Opsgenie  | `opsgenie.enabled`, `opsgenie.apiKey`, `opsgenie.apiUrl`, `opsgenie.autoClose`, `opsgenie.overridePriority`, `opsgenie.sendTagsAs` |
-| Webhook   | `webhook.enabled`, `webhook.url`, `webhook.httpMethod`, basic or authorization-header credentials, `webhook.maxAlerts`             |
+Further alerts cover replication, backups, two-node arbitration, fencing, the object store, pNFS, and the
+reconciliation of the Simplyblock Operator. The Alertmanager lists every alert of the installation.
 
-```yaml title="Example of Helm values enabling Slack notifications"
+### Alerts of the Control Plane
+
+The control plane derives alerts of its own, which the [alerts endpoint](#querying-alerts-directly) returns. They
+fire as the alert `SimplyblockControlPlaneAlert`, which carries the kind and the severity of the control plane's alert
+in the labels `kind` and `severity`:
+
+| Kind                                    | Severity | Fires when                                                                |
+|-----------------------------------------|----------|---------------------------------------------------------------------------|
+| `node_restart_hung`                     | critical | A storage node has been restarting for more than 3 minutes.               |
+| `node_restart_refused`                  | critical | A storage node is offline, and its restart was refused for good.          |
+| `node_unrecoverable_io_error`           | critical | A storage node reported an I/O error it could not recover.                |
+| `node_unrecoverable_jc_error`           | critical | A storage node reported a journal error.                                  |
+| `node_jc_compression_error`             | critical | A storage node reported a journal compression error.                      |
+| `device_unavailable`                    | critical | A device of an online storage node was removed without a request.         |
+| `device_shrunk`                         | critical | The block device of a storage device is smaller than the device.          |
+| `cluster_provisioned_capacity_critical` | warning  | The critical provisioned capacity utilization of the cluster was reached. |
+
+The other kinds of the alerts endpoint, such as `node_offline` and `cluster_degraded`, are states one of the alerts
+above reports. They do not fire a second time as `SimplyblockControlPlaneAlert`.
+
+`SimplyblockControlPlaneAlertsNotEvaluated` (warning) fires when the control plane cannot evaluate the alerts of a
+cluster. `SimplyblockControlPlaneAlert` is then silent for that cluster, whatever its state.
+
+## Receivers
+
+Without a receiver, a firing alert is visible in the Alertmanager and is sent nowhere. Receivers are configured under
+`controlplane.alerting.receivers` in the Helm values. Each receiver sets a `name`, exactly one channel, and optionally
+`severities` (`critical` and `warning`, both when absent) and `sendResolved` (`true` when absent).
+
+| Channel     | Values                                                                                     | Credential                |
+|-------------|--------------------------------------------------------------------------------------------|---------------------------|
+| `slack`     | `channel` (optional, overrides the channel of the webhook)                                 | `webhookURL`              |
+| `msteams`   | none (takes a Teams Workflows webhook)                                                     | `webhookURL`              |
+| `email`     | `to`, `from`, `smarthost` (`host:port`), `authUsername`, `requireTLS` (`true` when absent) | `authPassword` (optional) |
+| `pagerduty` | none (an Events API v2 integration)                                                        | `routingKey`              |
+| `webhook`   | none (receives the JSON payload of the Alertmanager)                                       | `url`                     |
+
+A credential is either the value itself, which the chart writes into the Secret `simplyblock-alert-receiver-<name>`,
+or the name and key of a Secret that already exists:
+
+```yaml title="Example of Helm values with a Slack receiver for critical alerts and a Teams receiver"
 controlplane:
-  observability:
-    enabled: true
-    grafana:
-      notifications:
-        slack:
-          enabled: true
-          url: https://hooks.slack.com/services/<WEBHOOK_PATH>
+  alerting:
+    receivers:
+    - name: oncall
+      severities: [critical]
+      slack:
+        channel: "#storage-alerts"
+        webhookURL: https://hooks.slack.com/services/<WEBHOOK_PATH>
+    - name: teams
+      msteams:
+        webhookURL: {name: teams-webhook, key: url}
 ```
 
-!!! warning
-    The channel credentials are rendered into the `simplyblock-grafana-alerting` ConfigMap, so read access to the
-    release namespace is read access to them.
+Every receiver gets every alert of its severities. To see the firing alerts and the configuration the Alertmanager
+runs, forward its port and open `http://localhost:9093`:
 
-E-mail notifications require an SMTP server, which is not part of the control plane and has to be provided
-separately.
+```bash title="Reach the Alertmanager"
+kubectl -n simplyblock port-forward svc/simplyblock-alertmanager 9093
+```
+
+### Other Channels
+
+A channel the receivers do not offer, such as Opsgenie, is added with an `AlertmanagerConfig` in the namespace of the
+control plane that carries the label `storage.simplyblock.io/alertmanager: simplyblock`. To replace the whole
+configuration of the Alertmanager, name a Secret that holds it under the key `alertmanager.yaml` in
+`controlplane.alerting.configSecret`.
+
+### Muted Alerts
+
+The Alertmanager mutes the symptoms of a cause that is already alerted on, for the same object. A failed device mutes
+the degraded, slow, and SMART alerts of that device. A storage node that failed or is offline mutes its degraded and
+network alerts and the degraded alerts of its devices. A suspended or read-only cluster mutes its degraded alert. A
+control plane that is not ready mutes the alerts on the management API and on the reconciliation of the operator.
+
+## Upgrading From Grafana Alerts
+
+Earlier versions provisioned alert rules into the Grafana of the observability stack and delivered them through the
+channels under `controlplane.observability.grafana.notifications`. The chart no longer provisions alert rules into
+Grafana. Each of the earlier rules has an alert above:
+
+| Earlier Grafana rule                                                            | Alert                                                                        |
+|---------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| `Device_status_online_to_unavailable`, `Device_status_online_to_read_only`      | `SimplyblockStorageDeviceDegraded`                                           |
+| `Cluster_status_online_to_degraded`                                             | `SimplyblockStorageClusterDegraded`                                          |
+| `Cluster_status_online_to_suspended`                                            | `SimplyblockStorageClusterSuspended`                                         |
+| `StorageNode_status_online_to_unreachable`, `StorageNode_status_online_to_down` | `SimplyblockStorageNodeFailed`                                               |
+| `StorageNode_health_check_false`                                                | `SimplyblockStorageNodeHealthCheckFailed`                                    |
+| `Cluster_absolute_capacity_reached`                                             | `SimplyblockClusterCapacityCritical`                                         |
+| `Cluster_provisioned_capacity_reached`                                          | `SimplyblockControlPlaneAlert`, kind `cluster_provisioned_capacity_critical` |
+| `Lvol_status_online_to_offline`                                                 | `SimplyblockVolumeOffline`                                                   |
+| `Root Filesystem Low Space Alert`                                               | none (it is not specific to simplyblock)                                     |
+
+The channels under `controlplane.observability.grafana.notifications` remain, for alert rules created in Grafana that
+carry the label `app=simplyblock`. They deliver none of the alerts above.
+
+!!! warning
+    An installation that was notified through a Grafana channel has to move that channel to
+    `controlplane.alerting.receivers` before the upgrade. The chart refuses to render with a Grafana channel enabled
+    while `controlplane.alerting` has neither `receivers` nor a `configSecret`, so that an upgrade cannot leave the
+    alerts delivered to nobody. Opsgenie has no receiver and is delivered to with an `AlertmanagerConfig`.
 
 ## Querying Alerts Directly
 
 The control plane also exposes the currently active conditions as a REST resource, which answers what is wrong right
-now without going through Grafana:
+now without going through Prometheus:
 
 ```plain title="Alerts endpoint"
 GET /api/v2/clusters/<CLUSTER_UUID>/alerts/
@@ -95,5 +221,6 @@ the query parameters, and how to forward the alerts to a Slack webhook.
 The Simplyblock Operator checks every storage device for slow performance against the rest of the cluster and for
 SMART health, and reports the results to the control plane. The alerts endpoint raises them as `device_slow` and
 `device_unhealthy`, with the same raising and resolving as every other alert. The same results are exported as
-Prometheus metrics of the operator, so an Alertmanager that watches the Kubernetes cluster can alert on them as well.
+Prometheus metrics of the operator, and the installation alerts on them as `SimplyblockStorageDeviceSlow`,
+`SimplyblockStorageDeviceSMARTFailing`, and `SimplyblockStorageDeviceSMARTWarning`.
 See [Device Health](device-health.md) for the checks, the metrics, and example alert rules.
