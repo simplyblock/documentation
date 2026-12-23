@@ -228,8 +228,8 @@ health metrics are described in [Device Health](device-health.md#events-and-metr
 
 ## CSI Sidecar Metrics
 
-The sidecars of the CSI controller call the CSI driver to provision, attach, resize, and snapshot volumes, and to check
-their health. Each sidecar publishes its calls as the histogram `csi_sidecar_operations_seconds`, with these labels:
+The sidecars of the CSI controller call the CSI driver to provision, resize, and snapshot volumes, and to check their
+health. Each sidecar publishes its calls as the histogram `csi_sidecar_operations_seconds`, with these labels:
 
 | Label              | Description                                                              |
 |--------------------|--------------------------------------------------------------------------|
@@ -244,3 +244,6 @@ sum by (method_name, grpc_status_code) (rate(csi_sidecar_operations_seconds_coun
 
 The Prometheus of the control plane scrapes the sidecars through the `simplyblock-csi-sidecars` PodMonitor when the CSI
 driver runs in the namespace of the control plane.
+
+The metrics do not cover attaching a volume. The CSI driver connects a volume on the worker node, without a call from a
+sidecar.
