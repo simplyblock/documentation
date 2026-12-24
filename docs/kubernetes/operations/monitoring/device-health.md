@@ -209,7 +209,9 @@ are served by the metrics endpoint of the operator, which has to be turned on (s
 | `simplyblock_storagedevice_relative_latency_count`    | The latency of the device over the fleet latency.                     |
 | `simplyblock_storagedevice_relative_iops_share_count` | The IOPS of the device over its share.                                |
 
-A Prometheus Alertmanager that already watches the Kubernetes cluster can alert on the metrics directly:
+The installation alerts on these metrics itself, as `SimplyblockStorageDeviceSlow`,
+`SimplyblockStorageDeviceSMARTFailing`, and `SimplyblockStorageDeviceSMARTWarning` (see [Alerting](alerts.md)). A
+Prometheus that watches the Kubernetes cluster from outside the installation can alert on the metrics directly:
 
 ```yaml title="Example of Prometheus alert rules for device health"
 groups:

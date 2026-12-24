@@ -166,9 +166,13 @@ poll.
 
 ## Sending Alerts to Slack
 
-Simplyblock clusters already send Grafana alerts to Slack through the contact point configured at cluster
-creation, described in [Alerting](../../kubernetes/operations/monitoring/alerts.md). That covers the pre-defined
-metric and event log rules. To get the alerts endpoint itself into Slack, use one of the following.
+On Kubernetes, the alerts of the endpoint are delivered by the Alertmanager of the control plane, together with
+every other alert of the installation, to the receivers described in
+[Alerting](../../kubernetes/operations/monitoring/alerts.md). Nothing else is needed there.
+
+On a Docker or plain Linux installation, simplyblock sends Grafana alerts to Slack through the contact point
+configured at cluster creation. That covers the pre-defined metric and event log rules. To get the alerts endpoint
+itself into Slack on such an installation, use one of the following.
 
 ### Option 1: Grafana Event Log Rules
 
