@@ -18,10 +18,14 @@ The rules and the Alertmanager are part of every local control plane. They do no
 observability stack (`controlplane.observability.enabled`), and Grafana takes no part in alerting.
 
 !!! info
-    Prometheus and the Alertmanager run through the Prometheus Operator, which the installation installs when
-    `controlplane.local.prerequisites.installPrometheusOperator` is `true` and the cluster does not already serve
-    `monitoring.coreos.com` resources. On a cluster that serves none, the installation leaves both out, and no alert
-    is evaluated.
+    Prometheus and the Alertmanager run through the Prometheus Operator. With
+    `controlplane.local.prerequisites.installPrometheusOperator` set to `true`, the default, the installation installs
+    one when the cluster does not serve `monitoring.coreos.com` resources and uses the existing one when it does. On
+    OpenShift, which always serves them, it installs its own Prometheus Operator in the control plane's namespace,
+    because the platform's operator does not run the control plane's Prometheus and Alertmanager.
+
+    With the value `false`, no alert is evaluated on a cluster without a Prometheus Operator, where the installation
+    leaves Prometheus and the Alertmanager out, or on OpenShift, where it creates both but nothing runs them.
 
 ## Pre-Defined Alerts
 
@@ -65,6 +69,7 @@ for the time in the column _For_.
 | `SimplyblockStorageClusterReadOnly`       | critical | The cluster changed to status read-only.                               | 1m  |
 | `SimplyblockStorageClusterDegraded`       | warning  | The cluster changed to status degraded.                                | 5m  |
 | `SimplyblockStorageClusterNotProvisioned` | warning  | The cluster did not come online.                                       | 1h  |
+| `SimplyblockClusterBelowFloor`            | critical | The online nodes or devices are below an erasure-coding floor.         | 1m  |
 | `SimplyblockClusterCapacityCritical`      | critical | The critical absolute capacity utilization of the cluster was reached. | 5m  |
 | `SimplyblockClusterCapacityWarning`       | warning  | The warning absolute capacity utilization of the cluster was reached.  | 5m  |
 | `SimplyblockStoragePoolInactive`          | warning  | A storage pool is inactive.                                            | 5m  |
@@ -97,8 +102,13 @@ spec:
 | `SimplyblockAPIRequestLatencyHigh`         | warning  | Requests to the management API take more than 5 s on average.       | 10m |
 | `SimplyblockAPIErrorRateHigh`              | warning  | More than 5% of the requests to the management API fail with a 5xx. | 10m |
 
-Further alerts cover replication, backups, two-node arbitration, fencing, the object store, pNFS, and the
-reconciliation of the Simplyblock Operator. The Alertmanager lists every alert of the installation.
+Further alerts cover replication, backups, two-node arbitration, fencing, superclusters, the object store, pNFS, and
+the reconciliation of the Simplyblock Operator. The Alertmanager shows only the alerts that are firing. Prometheus
+lists every alert rule of the installation with its state: forward its port and open `http://localhost:9090/alerts`.
+
+```bash title="Reach Prometheus"
+kubectl -n simplyblock port-forward svc/simplyblock-prometheus 9090
+```
 
 ### Alerts of the Control Plane
 
