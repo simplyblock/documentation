@@ -214,8 +214,8 @@ addons:
   - name: vpc-cni
   - name: coredns
   - name: kube-proxy
-  # Provisions the gp3 volumes of the control plane. The operator detects it and
-  # creates the gp3 StorageClass for it.
+  # Provisions the EBS volumes of the control plane. The operator detects it, and
+  # creates a gp3 StorageClass when the cluster has no class to use.
   - name: aws-ebs-csi-driver
     wellKnownPolicies:
       ebsCSIController: true
@@ -476,13 +476,24 @@ when the node group is replaced by one that carries them, or from simplyblock, a
 
 ## Storage for the Control Plane
 
-FoundationDB, the object store, and Prometheus of the control plane store their data on persistent volumes. On EKS,
-they use gp3 volumes of the EBS CSI driver. The operator prepares them itself and only adds what is missing:
+FoundationDB, the object store, and Prometheus of the control plane store their data on persistent volumes. On EKS, the
+operator chooses their StorageClass from the classes of the cluster. The first match in this order is used:
 
-| What             | Used when it exists                                                                                   | Installed by the operator when it is missing                                       |
-|------------------|-------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| EBS CSI driver   | Any `CSIDriver` named `ebs.csi.aws.com`: the EKS add-on from `cluster.yaml`, or an install of its own | The upstream driver, into `kube-system`                                            |
-| gp3 StorageClass | Any StorageClass with the provisioner `ebs.csi.aws.com` and `type: gp3`, whatever its name            | `simplyblock-gp3`, made the default class only if the cluster has no default class |
+1. **An encrypted EBS class:** A class of the EBS CSI driver, or of EKS Auto Mode, with the parameter
+   `encrypted: "true"`. Of several, the default class is used, then the first by name.
+2. **The default class of the cluster:** Any class marked as the default, whichever driver provisions it.
+3. **A gp3 class:** Any class with the provisioner `ebs.csi.aws.com` and `type: gp3`, whatever its name. When there is
+   none, the operator creates the encrypted class `simplyblock-gp3`, and makes it the default class if the cluster has
+   none.
+
+StorageClasses of simplyblock itself, and classes that provision no volumes (`kubernetes.io/no-provisioner`), are never
+chosen.
+
+!!! warning "An unencrypted default class is used as it is"
+    On a cluster with an unencrypted default class and no encrypted EBS class, the volumes of the control plane are not
+    encrypted. For encrypted volumes, an EBS class with `encrypted: "true"` is created before the operator is installed.
+    It does not have to be the default class. A class that names a KMS key also requires that the EBS CSI driver is
+    allowed to use the key. Otherwise, the volumes stay `Pending`.
 
 The operator records the class it chose in the `ControlPlane` resource before the first volume is created, and keeps
 it. It never moves the volumes of an existing control plane to another class.
@@ -491,12 +502,26 @@ it. It never moves the volumes of an existing control plane to another class.
 kubectl -n simplyblock get controlplane simplyblock -o jsonpath="{.status.storageClassName}"
 ```
 
-A class of its own is set with `controlplane.storageclass.name` in the Helm values, and the operator then does not
-choose one. If the operator installs the driver itself, the IAM role of the node the driver's controller runs on
-needs the AWS managed policy `AmazonEBSCSIDriverPolicy`. The driver's controller tolerates the taint of the control
-plane node group, so in `cluster.yaml`, this is `iam: {withAddonPolicies: {ebs: true}}` on the system and the control
-plane node groups. Alternatively, the role in
-`controlplane.local.eksRoleARN` carries the policy.
+A specific class is set with `controlplane.storageclass.name` in the Helm values, and the operator then does not choose
+one.
+
+### The EBS CSI Driver
+
+When the chosen class needs the EBS CSI driver and the cluster has none, the operator installs the upstream driver into
+`kube-system`. Any existing driver, meaning a `CSIDriver` named `ebs.csi.aws.com`, is used and not changed. This includes
+the EKS add-on from `cluster.yaml`.
+
+If the operator installs the driver itself, the IAM role of the node the driver's controller runs on needs the AWS
+managed policy `AmazonEBSCSIDriverPolicy`. The driver's controller tolerates the taint of the control plane node group,
+so in `cluster.yaml`, this is `iam: {withAddonPolicies: {ebs: true}}` on the system and the control plane node groups.
+Alternatively, the role in `controlplane.local.eksRoleARN` carries the policy.
+
+!!! warning "Operator 26.4.0-beta6 to 26.4.0-beta7.2"
+    These operator versions use an existing gp3 class, or create `simplyblock-gp3`, even when the cluster has an
+    encrypted or a default class. Another class is set with `controlplane.storageclass.name`.
+
+    Their own installation of the EBS CSI driver fails, and the control plane does not start. The driver is installed
+    beforehand, for example, as the EKS add-on from `cluster.yaml`.
 
 !!! warning "Operator 26.4.0-beta4 and earlier"
     These operator versions neither detect EKS nor create the class. The EBS CSI driver add-on comes from
