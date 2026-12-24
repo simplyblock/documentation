@@ -195,11 +195,15 @@ nvme discover -t tcp -a <STORAGE-NODE-DATA-IP> -s <PORT>
 
 ## Installing With the Managed Profile
 
+The managed profile needs chart version 26.4.0-beta1 or later. Without `--version`, Helm skips pre-releases and
+installs the latest stable chart. The 26.3 charts ignore `deployment.profile` and install a local control plane.
+
 ```bash title="Install the operator and CSI driver with the managed profile (consumer cluster)"
 helm repo add simplyblock https://install.simplyblock.io/helm
 helm repo update
 
 helm install simplyblock-operator simplyblock/simplyblock-operator \
+    --version 26.4.0-beta7 \
     --namespace simplyblock --create-namespace \
     --set deployment.profile=managed \
     --set controlplane.managed.endpoint=https://storage-api.example.com \
