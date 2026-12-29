@@ -44,7 +44,6 @@ quay.io/simplyblock-io/cert-manager-controller:v1.16.2
 quay.io/simplyblock-io/cert-manager-cainjector:v1.16.2
 quay.io/simplyblock-io/cert-manager-webhook:v1.16.2
 quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
-quay.io/simplyblock-io/local-path-provisioner:v0.0.30
 quay.io/simplyblock-io/busybox:1.37.0
 quay.io/simplyblock-io/simplyblock-rebalancer:v26.4.0-beta7
 quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7
@@ -97,8 +96,12 @@ snapshot metadata sidecar is needed only with `enableSnapshotMetadata`. The CSI-
 `enableCSIAddons`, and the CSI-Addons controller only when the Helm chart installs
 it with `csiaddons.create`.
 
-The add-on images (the snapshot controller, cert-manager, the local path provisioner, and the prometheus-operator with
-its config reloader) are needed only for the add-ons the operator installs. For OpenShift, the ImageSetConfiguration
+The add-on images (the snapshot controller, cert-manager, and the prometheus-operator with its config reloader) are
+needed only for the add-ons the operator installs. The
+[node-local storage driver](control-plane-storage.md#node-local-storage-driver) of the control plane runs from the
+`spdkcsi` image with the `csi-provisioner` and `csi-node-driver-registrar` sidecars, and needs no further image. An
+installation that was upgraded from an earlier release and still uses the local-path-provisioner installed by the
+operator additionally needs `quay.io/simplyblock-io/local-path-provisioner:v0.0.30`. For OpenShift, the ImageSetConfiguration
 for `oc-mirror` is described in [Air-Gapped Installation](openshift.md#air-gapped-installation).
 
 ## Local Container Repository

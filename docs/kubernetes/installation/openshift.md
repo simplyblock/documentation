@@ -42,9 +42,9 @@ oc label namespace simplyblock \
   pod-security.kubernetes.io/warn=privileged
 ```
 
-This step is mandatory. SPDK and the storage containers need the privileges for NVMe device access, and the
-local-path provisioner the operator installs for the control plane's volumes runs in the same namespace and needs
-them for its host directories.
+This step is mandatory. SPDK and the storage containers need the privileges for NVMe device access. The
+[node-local storage driver](control-plane-storage.md#node-local-storage-driver) of the control plane, where it is
+installed, runs in the same namespace and needs them to mount its volumes.
 
 ## Installation of Simplyblock
 
@@ -183,16 +183,15 @@ without repeating a leading `simplyblock`, so in the `simplyblock` namespace it 
 
 ## Prerequisite Add-ons
 
-The control plane depends on five cluster add-ons. Each is detected before the installation starts, and installed
+The control plane depends on four cluster add-ons. Each is detected before the installation starts, and installed
 from manifests built into the operator only when it is missing:
 
-| Add-on                           | Detected by                                                 | Required when                                              |
-|----------------------------------|-------------------------------------------------------------|------------------------------------------------------------|
-| FoundationDB CRDs (v2.13.0)      | `apps.foundationdb.org/v1beta2` is served                   | always                                                     |
-| cert-manager (v1.16.2)           | `cert-manager.io/v1` is served                              | TLS is on and issued by cert-manager                       |
-| local-path-provisioner (v0.0.30) | a StorageClass uses the `rancher.io/local-path` provisioner | `spec.source.local.foundationDB.storageClassName` is empty |
-| CSI snapshot controller (v8.2.0) | `snapshot.storage.k8s.io/v1` is served                      | always, without holding the control plane                  |
-| prometheus-operator (v0.95.2)    | the ClusterRole `simplyblock-prometheus-operator` exists    | always, without holding the control plane                  |
+| Add-on                           | Detected by                                              | Required when                             |
+|----------------------------------|----------------------------------------------------------|-------------------------------------------|
+| FoundationDB CRDs (v2.13.0)      | `apps.foundationdb.org/v1beta2` is served                | always                                    |
+| cert-manager (v1.16.2)           | `cert-manager.io/v1` is served                           | TLS is on and issued by cert-manager      |
+| CSI snapshot controller (v8.2.0) | `snapshot.storage.k8s.io/v1` is served                   | always, without holding the control plane |
+| prometheus-operator (v0.95.2)    | the ClusterRole `simplyblock-prometheus-operator` exists | always, without holding the control plane |
 
 OpenShift ships its own snapshot controller, so the operator does not install one there.
 
@@ -211,11 +210,11 @@ come to depend on them, and they are not removed with the `ControlPlane`. After 
 operator installed is re-applied from the newer manifest, except cert-manager, whose upgrades go one minor version
 at a time. An outdated cert-manager is reported with a `PrerequisiteOutdated` event instead.
 
-local-path-provisioner is installed into the `simplyblock` namespace, where the SCC and Pod Security grants from
-[Prerequisites](#prerequisites) cover its privileged helper pods. Its StorageClass becomes the default only when the
-cluster has no default class. A local-path volume lives on one node's disk without a quota, so production clusters
-set `spec.source.local.foundationDB.storageClassName` to a class of their own, which also skips the local-path
-install.
+The StorageClass of the control plane's volumes is not an add-on. On OpenShift on AWS, Google Cloud, or Azure, the
+class of the platform's CSI driver is chosen. On any other OpenShift cluster, such as a bare-metal one, the
+node-local storage driver is installed into the `simplyblock` namespace, where the SCC and Pod Security grants from
+[Prerequisites](#prerequisites) cover its privileged pods. A class of its own is set with
+`spec.source.local.foundationDB.storageClassName`. See [Storage for the Control Plane](control-plane-storage.md).
 
 Each install can be turned off. An add-on whose flag is `false` is only checked, and the installation holds with a
 message naming it until it is installed separately:
@@ -227,7 +226,6 @@ spec:
       prerequisites:
         installFoundationDBCRDs: false
         installCertManager: false
-        installLocalPathProvisioner: false
         installSnapshotController: false
         installPrometheusOperator: false
 ```
@@ -280,7 +278,6 @@ mirror:
     - name: quay.io/simplyblock-io/cert-manager-cainjector:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-webhook:v1.16.2
     - name: quay.io/simplyblock-io/cert-manager-acmesolver:v1.16.2
-    - name: quay.io/simplyblock-io/local-path-provisioner:v0.0.30
     - name: quay.io/simplyblock-io/busybox:1.37.0
     - name: quay.io/simplyblock-io/spdkcsi:v26.4.0-beta7
     - name: quay.io/simplyblock-io/spdkcsi:pnfs-mds-v26.4.0-beta7
@@ -642,9 +639,8 @@ ClusterRoleBinding of the same name are cluster-scoped and stay behind. Both car
 [cleanup script](k8s-control-plane.md#removing-a-previous-installation) removes them. The platform's monitoring
 CRDs and its `prometheus-operator` ClusterRole and ClusterRoleBinding are never touched.
 
-Deleting local-path-provisioner stops new local-path volumes for every workload that uses its StorageClass, and
-deleting cert-manager breaks every other certificate it issues, so both are removed only when nothing else depends
-on them.
+Deleting cert-manager breaks every other certificate it issues, so it is removed only when nothing else depends on
+it.
 
 ## Installation with Helm
 

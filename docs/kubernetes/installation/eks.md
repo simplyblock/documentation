@@ -521,8 +521,8 @@ plane node groups. Alternatively, the role in
     kubectl apply -f ebs-gp3.yaml
     ```
 
-Host-local storage, such as a hostPath StorageClass, is not suitable for the control plane on EKS. An upgrade of a
-managed node group replaces its nodes with new instances, and data on the replaced instance is lost. An EBS volume is
+Node-local storage is not used for the control plane on EKS. An upgrade of a managed node group replaces its nodes
+with new instances, and data on the replaced instance is lost. An EBS volume is
 attached to the replacement node in the same availability zone.
 
 ## cert-manager
