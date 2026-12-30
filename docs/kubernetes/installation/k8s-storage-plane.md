@@ -81,7 +81,7 @@ A fresh installation with the `standalone` profile creates the `OperatorOps` run
 chart. The run is configured with the Helm values under `discovery`, and it is skipped with `discovery.enabled=false`.
 By default, it inspects every schedulable worker and writes the draft `discovered-initial-discovery`. The run is
 created once: a `helm upgrade` never repeats it, and a deleted run is not recreated. A further run is requested with
-a new `OperatorOps`, see [Manual Discovery](#manual-discovery), or with a new `discovery.name` of at most 18 characters.
+a new `OperatorOps`, see [Manual Discovery](#manual-discovery), or with a new `discovery.name` of at most 35 characters.
 
 ```bash title="Follow the initial discovery"
 kubectl -n simplyblock get operatorops initial-discovery -w
