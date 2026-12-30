@@ -7,8 +7,10 @@ repo_url: https://github.com/simplyblock/documentation
 edit_uri: edit/main/docs/
 copyright: "&copy; 2024-2026 Simplyblock GmbH"
 # Sections that are temporarily disabled. They stay in the repository but are not built.
+# release-notes/unreleased.md is the staging area of the release notes (see the release-notes skill).
 exclude_docs: |
   kubernetes/operations/data-protection/data-migration.md
+  release-notes/unreleased.md
 extra:
   homepage: https://www.simplyblock.io
   homepage_name: Simplyblock

@@ -279,6 +279,13 @@ sentence to paste.
 
 ## Harvesting the entries
 
+The harvest starts at `docs/release-notes/unreleased.md`, the staging area that
+merged changes write their entries to before a release exists. Its entries are
+moved onto the new page under the same headings, verified against the release
+branch like every other entry, and removed from the staging page in the same
+pull request. A staged entry whose change is not on the release branch stays
+where it is.
+
 The harvest turns a git range into topics, not into a bullet per commit. Several
 commits on one feature are one entry, and a feature is worth one entry no matter
 how long it took to land.
