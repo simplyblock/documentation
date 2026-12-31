@@ -159,6 +159,9 @@ survives one further node or device failure in another domain.
 For example, a cluster spread across six racks with `4+2` survives the loss of one entire rack together with a node
 or drive failure in another rack, at a capacity overhead of 50%.
 
+The effect of racks, failure domains, placement groups, and erasure coding schemes on availability can be tried in the
+[Fault Tolerance Simulator](fault-tolerance-simulator.md).
+
 ## Control Plane
 
 The control plane runs as replicated pods: the management API with two replicas by default, and a FoundationDB

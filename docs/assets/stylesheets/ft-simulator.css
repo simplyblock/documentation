@@ -1,0 +1,266 @@
+/*
+ * SPDX-FileCopyrightText: 2026 simplyblock GmbH
+ * SPDX-License-Identifier: LicenseRef-simplyblock-Proprietary
+ */
+
+/* Fault tolerance simulator of docs/architecture/fault-tolerance-simulator.md.
+   Markup: assets/javascripts/ft-simulator.js. Page colors come from the
+   Material palette; the racks are dark hardware in both color schemes. */
+
+.sb-ftsim {
+  --sb-ftsim-ok: #1b7a43;
+  --sb-ftsim-warn: #b57a00;
+  --sb-ftsim-bad: #c62828;
+  --sb-ftsim-rack: #23272c;
+  --sb-ftsim-unit: #464e57;
+  --sb-ftsim-unit-ink: #e9edf0;
+  margin: 1.2em 0 2em;
+  font-size: .7rem;
+}
+[data-md-color-scheme="slate"] .sb-ftsim {
+  --sb-ftsim-ok: #4caf7a;
+  --sb-ftsim-warn: #f0b429;
+  --sb-ftsim-bad: #ef5350;
+  --sb-ftsim-rack: #15191d;
+  --sb-ftsim-unit: #343c44;
+}
+
+/* ---- Controls ---- */
+.sb-ftsim-controls,
+.sb-ftsim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .8rem;
+  align-items: flex-end;
+}
+.sb-ftsim-actions {
+  margin-top: .7rem;
+  gap: .4rem;
+}
+.sb-ftsim-field {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  color: var(--md-default-fg-color--light);
+}
+.sb-ftsim[data-layout="groupsInRack"] [data-field="groups"],
+.sb-ftsim[data-layout="rackIsDomain"] [data-field="groupsPerRack"],
+.sb-ftsim[data-layout="rackIsDomain"] [data-field="domainsPerGroup"] {
+  display: none;
+}
+.sb-ftsim input,
+.sb-ftsim select {
+  font: inherit;
+  font-size: .75rem;
+  height: 2rem;
+  min-width: 4.5rem;
+  padding: 0 .4rem;
+  border: .05rem solid var(--md-default-fg-color--lighter);
+  border-radius: .2rem;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+.sb-ftsim button {
+  font: inherit;
+  min-height: 1.8rem;
+  padding: 0 .6rem;
+  border: .05rem solid var(--md-default-fg-color--lighter);
+  border-radius: .2rem;
+  background: var(--md-code-bg-color);
+  color: var(--md-default-fg-color);
+  cursor: pointer;
+}
+.sb-ftsim button:hover {
+  border-color: var(--md-default-fg-color--light);
+}
+.sb-ftsim button:focus-visible,
+.sb-ftsim input:focus-visible,
+.sb-ftsim select:focus-visible {
+  outline: .1rem solid var(--md-accent-fg-color);
+  outline-offset: .1rem;
+}
+.sb-ftsim-notice {
+  margin: .6rem 0 0;
+  padding-left: .5rem;
+  border-left: .15rem solid var(--sb-ftsim-warn);
+}
+
+/* ---- Supercluster verdict ---- */
+.sb-ftsim-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1.6rem;
+  align-items: center;
+  margin-top: 1rem;
+  padding: .8rem 1rem;
+  border-radius: .3rem;
+  background: var(--sb-ftsim-ok);
+  color: #fff;
+}
+.sb-ftsim-verdict[data-status="warn"] { background: var(--sb-ftsim-warn); color: #1a1200; }
+.sb-ftsim-verdict[data-status="bad"] { background: var(--sb-ftsim-bad); }
+.sb-ftsim-verdict > div { flex: 1 1 16rem; }
+.sb-ftsim-verdict strong { font-size: 1rem; }
+.sb-ftsim-verdict p { margin: .3rem 0 0; }
+.sb-ftsim-verdict dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.2rem;
+  margin: 0;
+}
+.sb-ftsim-verdict dl div { display: flex; flex-direction: column-reverse; }
+.sb-ftsim-verdict dt { font-size: .6rem; opacity: .9; }
+.sb-ftsim-verdict dd { margin: 0; font-size: 1rem; font-weight: 700; }
+
+/* ---- Racks ---- */
+.sb-ftsim-racks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin-top: 1rem;
+}
+.sb-ftsim-rack {
+  width: 8.6rem;
+  padding: .35rem .35rem .5rem;
+  border-radius: .3rem;
+  background: var(--sb-ftsim-rack);
+}
+.sb-ftsim-rack[data-dead="true"] { box-shadow: 0 0 0 .15rem var(--sb-ftsim-bad); }
+.sb-ftsim-rack-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 .15rem .3rem;
+  color: var(--sb-ftsim-unit-ink);
+  font-weight: 700;
+}
+.sb-ftsim .sb-ftsim-rack-head button {
+  min-height: 1.3rem;
+  padding: 0 .35rem;
+  font-size: .6rem;
+  background: #ffffff14;
+  border-color: #ffffff33;
+  color: var(--sb-ftsim-unit-ink);
+}
+.sb-ftsim-block {
+  margin-top: .3rem;
+  padding: .2rem;
+  border: .1rem solid transparent;
+  border-radius: .2rem;
+  background: #ffffff08;
+}
+.sb-ftsim-block[data-status="warn"] { border-color: var(--sb-ftsim-warn); }
+.sb-ftsim-block[data-status="bad"] {
+  border-color: var(--sb-ftsim-bad);
+  background: repeating-linear-gradient(135deg, #e5262d26 0 .3rem, transparent .3rem .6rem);
+}
+.sb-ftsim-block-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 .1rem .2rem;
+  color: #c9d0d6;
+  font-size: .6rem;
+}
+.sb-ftsim-block[data-status="ok"] b { color: #5ee0a3; }
+.sb-ftsim-block[data-status="warn"] b { color: #ffc93d; }
+.sb-ftsim-block[data-status="bad"] b { color: #ff7a7f; }
+
+.sb-ftsim .sb-ftsim-server {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  width: 100%;
+  min-height: 1.25rem;
+  margin: 0 0 .15rem;
+  padding: 0 .3rem 0 0;
+  border: 0;
+  border-radius: .1rem;
+  overflow: hidden;
+  background: var(--sb-ftsim-unit);
+  color: var(--sb-ftsim-unit-ink);
+  font-size: .6rem;
+  text-align: left;
+}
+.sb-ftsim .sb-ftsim-server:hover { filter: brightness(1.2); }
+.sb-ftsim .sb-ftsim-server[data-free="true"] { background: #5d5126; }
+.sb-ftsim .sb-ftsim-server[data-down="true"] { background: var(--sb-ftsim-bad); }
+.sb-ftsim-server[data-down="true"] .sb-ftsim-name { text-decoration: line-through; }
+.sb-ftsim-tag {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  background: var(--tag);
+  color: #0b0b10;
+  font-weight: 700;
+}
+.sb-ftsim-dot {
+  flex: none;
+  width: .35rem;
+  height: .35rem;
+  margin-left: auto;
+  border-radius: 50%;
+}
+.sb-ftsim-dot[data-status="ok"] { background: #5ee0a3; }
+.sb-ftsim-dot[data-status="warn"] { background: #ffc93d; }
+.sb-ftsim-dot[data-status="bad"] { background: #ff7a7f; }
+.sb-ftsim-server[data-down="true"] .sb-ftsim-dot { background: #2b0003; }
+
+/* ---- Placement group cards ---- */
+.sb-ftsim-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: .6rem;
+  margin-top: 1rem;
+}
+.sb-ftsim-card {
+  padding: .6rem .7rem;
+  border-radius: .3rem;
+  border-left: .2rem solid var(--sb-ftsim-ok);
+  background: var(--md-code-bg-color);
+}
+.sb-ftsim-card[data-status="warn"] { border-left-color: var(--sb-ftsim-warn); }
+.sb-ftsim-card[data-status="bad"] { border-left-color: var(--sb-ftsim-bad); }
+.sb-ftsim-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: .4rem;
+  color: var(--md-default-fg-color--light);
+}
+.sb-ftsim-card-head b { color: var(--md-default-fg-color); }
+.sb-ftsim-card-head em { font-style: normal; font-weight: 700; color: var(--sb-ftsim-ok); }
+.sb-ftsim-card[data-status="warn"] em { color: var(--sb-ftsim-warn); }
+.sb-ftsim-card[data-status="bad"] em { color: var(--sb-ftsim-bad); }
+.sb-ftsim-card p { margin: .4rem 0 0; }
+.sb-ftsim-tier { color: var(--md-default-fg-color--light); }
+.sb-ftsim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-top: .5rem;
+}
+.sb-ftsim .sb-ftsim-chips button {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: 1.4rem;
+  font-size: .6rem;
+  background: var(--md-default-bg-color);
+}
+.sb-ftsim .sb-ftsim-chips button[data-hit="true"] {
+  border-color: var(--sb-ftsim-bad);
+  color: var(--sb-ftsim-bad);
+}
+.sb-ftsim-chips i {
+  display: inline-block;
+  width: .5rem;
+  height: .5rem;
+  border-radius: .1rem;
+}
+.sb-ftsim-finding,
+.sb-ftsim-note {
+  padding-left: .5rem;
+  border-left: .15rem solid var(--md-default-fg-color--lighter);
+  color: var(--md-default-fg-color--light);
+}
+.sb-ftsim-finding { border-left-color: var(--sb-ftsim-bad); color: var(--md-default-fg-color); }
