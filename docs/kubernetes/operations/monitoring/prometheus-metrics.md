@@ -57,6 +57,12 @@ labels and `pvc_name` hold the human-readable names for filters and legends.
 `persistentvolumeclaim` hold its two parts. They have the names the kubelet uses, so the volume series join with the
 `kubelet_volume_stats_*` series. The three labels are empty for a volume without a claim.
 
+!!! warning "Scraping with another Prometheus"
+    A Prometheus that finds its targets through Kubernetes, for example, with a `ServiceMonitor`, adds its own
+    `namespace` label. Set `honorLabels: true` on the endpoint, or `honor_labels: true` in a scrape job. Otherwise,
+    `namespace` holds the namespace of the control plane, the namespace of the claim moves to `exported_namespace`, and
+    a join with `kubelet_volume_stats_*` returns nothing. The Prometheus of the control plane needs no change.
+
 ### I/O Statistics
 
 The following counters exist for each of the levels `cluster`, `snode`, `device`, `pool`, and `lvol`, so the name of
