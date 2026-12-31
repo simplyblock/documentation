@@ -114,13 +114,15 @@
 
 /* ---- Racks ---- */
 .sb-ftsim-racks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .8rem;
+  /* Racks share the row: four fit side by side in the content column, and
+     fewer widen to fill it instead of leaving a gap. */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: .6rem;
   margin-top: 1rem;
 }
 .sb-ftsim-rack {
-  width: 8.6rem;
+  min-width: 0;
   padding: .35rem .35rem .5rem;
   border-radius: .3rem;
   background: var(--sb-ftsim-rack);
